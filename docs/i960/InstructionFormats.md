@@ -155,10 +155,9 @@ either a global or local register or a literal as determined by mode bit `m1`. (
 `src1` field is the same as is shown in Table B-1 for the non-floating point instructions.) The
 `src2` field can only specify a local or global register.
 
-The displacement field contains a signed, twos complement number that specifies a word
-displacement. The processor uses this value to compute the address of a target instruction that
-the processor goes to as the result of a comparison. The displacement field can range from -2^10
-to (2^(10) - 1). To determine the IP of the target instruction, the processor converts the displacement value to a byte displacement (i.e., multiplies the value by 4). 
+The displacement field contains a signed, twos complement number that specifies a word displacement. 
+The processor uses this value to compute the address of a target instruction that the processor goes to as the result of a comparison. 
+The displacement field can range from -2^10 to (2^(10) - 1). To determine the IP of the target instruction, the processor converts the displacement value to a byte displacement (i.e., multiplies the value by 4). 
 It then adds the resulting byte displacement to the IP of the current instruction.
 
 #### NOTE
@@ -185,15 +184,19 @@ The processor ignores the displacement field for the return (**ret**) instructio
 The MEM format is used for instructions that require a memory address to be computed.
 These instructions include the load, store, and Ida instructions. Also, the extended versions of
 the branch, branch-and-link, and call instructions (**bx**, **balx**, and **callx**) uses this format.
+
 There are two MEM formats, MEMA and MEMB. The MEMB format offers the option of
 including a 32-bit displacement (contained in a second word) to the instruction. Bit 12 of the
 first word of the instruction determines whether the format is MEMA (clear) or MEMB (set).
+
 For both formats the opcode field is 8 bits long. The src/dst field specifies a global or local
 register. For load instructions, the src/dst field specifies the destination register for a word
 loaded into the processor from memory or, for operands larger than one word, the first of
 successive destination registers. For store instructions, this field specifies the register or group
 of registers that contain the source operand to be stored in memory.
-The mode bit (or bits for the MEMB format) determine the address mode used for the instruction. Table B-3 summarizes the addressing modes for the two versions of the MEM format.
+
+The mode bit (or bits for the MEMB format) determine the address mode used for the instruction. 
+Table B-3 summarizes the addressing modes for the two versions of the MEM format.  
 The fields used in these addressing modes are described in the following sections.
 
 
@@ -213,7 +216,7 @@ The fields used in these addressing modes are described in the following section
 > | MEMB   | 0b1111        | `(abase) + (index)*2^scale + displacement` |
 > 
 > Note:
-> 1. In the address computations above, a field in parentheses (e.g., (abase» indicates that the value in the specified register is used in the computation.
+> 1. In the address computations above, a field in parentheses (e.g., (abase)) indicates that the value in the specified register is used in the computation.
 > 2. The use of a reserved encoding causes an invalid opcode fault to be signaled.
 
 ### MEMA Format Addressing
@@ -221,19 +224,15 @@ The MEMA format provides two addressing modes:
 - absolute offset
 - register indirect with offset
 
-The offset field specifies an unsigned byte offset from 0 to 4096. The abase field specifies a
-global or local register that contains an address in memory. The address is interpreted as either
-a virtual address or a physical address depending on whether the processor is operating in
-virtual-addressing or physical-addressing mode, respectively.
-For the absolute offset addressing mode (the mode bit is clear), the processor interprets the
-offset field as an offset from byte 0 of the current process address space. The abase field is
-ignored. Using this addressing mode along with the Ida instruction allows a constant of from 0
-to 4096 to be loaded into a register.
+The offset field specifies an unsigned byte offset from 0 to 4096. 
+The abase field specifies a global or local register that contains an address in memory. 
+The address is interpreted as either a virtual address or a physical address depending on whether the processor is operating in virtual-addressing or physical-addressing mode, respectively.
 
-For the register indirect with offset addressing mode (the mode bit is set), the value in the
-offset field is added to the address in the abase register. Setting the offset value to zero creates
-a register indirect addressing mode; however, this operation can generally be carried out faster
-by using the MEMB version of this addressing mode.
+For the absolute offset addressing mode (the mode bit is clear), the processor interprets the offset field as an offset from byte 0 of the current process address space. 
+The abase field is ignored. Using this addressing mode along with the Ida instruction allows a constant of from 0 to 4096 to be loaded into a register.
+
+For the register indirect with offset addressing mode (the mode bit is set), the value in the offset field is added to the address in the abase register. 
+Setting the offset value to zero creates a register indirect addressing mode; however, this operation can generally be carried out faster by using the MEMB version of this addressing mode.
 
 ### MEMB Format Addressing
 The MEMB format provides the following seven addressing modes:
@@ -246,11 +245,10 @@ The MEMB format provides the following seven addressing modes:
 - index with displacement
 - IP with displacement
 
-The abase and index fields specify local or global registers, the contents of which are used in
-the address computation. When the index field is used in an addressing mode, the processor
-automatically scales the value in the index register by the amount specified in the scale field.
-Table B-4 gives the encoding of the scale field. The optional displacement field is contained in
-the word following the instruction word. The displacement is a 32-bit, signed, twos complement value.
+The abase and index fields specify local or global registers, the contents of which are used in the address computation. 
+When the index field is used in an addressing mode, the processor automatically scales the value in the index register by the amount specified in the scale field.  
+Table B-4 gives the encoding of the scale field. The optional displacement field is contained in the word following the instruction word. 
+The displacement is a 32-bit, signed, twos complement value.
 
 #### Table B-4: Encoding of Scale Field
 >
