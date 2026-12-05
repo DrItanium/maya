@@ -1,0 +1,450 @@
+# Machine-Level Instruction Formats
+
+This appendix describes the machine-level format for 80960MC instructions. Included is a
+description of the four instruction formats and how the addressing modes relate to these
+formats. Also, a table is given that shows the relationship between the machine-level instruction operands and the assembly-language-level instruction operands.
+
+## GENERAL INSTRUCTION FORMAT
+
+At the machine-level, all the 80960MC instructions are one word long and begin on word boundaries. (One group of instructions allows a second word, which contains a 32-bit displacement. )
+There are four basic instruction formats: REG, COBR, CTRL, and MEM.  Each instruction has only one format, which is defined by the opcode field of the instruction.
+
+```
+    union Instruction {
+        uint32_t word;
+        struct REG {
+            uint32_t src1 : 5;
+            uint32_t unused : 2;
+            uint32_t opcodeSecondary : 4;
+            uint32_t m1 : 1;
+            uint32_t m2 : 1;
+            uint32_t m3 : 1;
+            uint32_t src2 : 5;
+            uint32_t srcDest : 5;
+            uint32_t opcode : 8;
+        };
+        struct COBR {
+            uint32_t unused : 2;
+            int32_t displacement : 10; // this is a bit of a hack since you actually read the unused bits to provide automatic alignment
+            uint32_t m1 : 1;
+            uint32_t src2 : 5;
+            uint32_t srcDest : 5;
+            uint32_t opcode : 8;
+        };
+        struct CTRL {
+            uint32_t unused : 2;
+            int32_t displacement : 22; // this is a bit of a hack since you actually read the unused bits to provide automatic alignment
+            uint32_t opcode : 8;
+        };
+        // MEM is comprised of two different forms, MEMA and MEMB. Bit 12 denotes if it is mema or memb
+        struct MEMA {
+            uint32_t offset : 12;
+            uint32_t discriminant : 1; // if 0 then MEMA else MEMB
+            uint32_t mode : 1; 
+            uint32_t abase : 5; 
+            uint32_t srcDest : 5;
+            uint32_t opcode : 8;
+        };
+        struct MEMB {
+            uint32_t index : 5;
+            uint32_t unused : 2;
+            uint32_t scale : 3;
+            uint32_t mode : 4; // bit 12 will always be 1 when it is a MEMB format instruction
+            uint32_t abase : 5; 
+            uint32_t srcDest : 5;
+            uint32_t opcode : 8;
+            int32_t displacement; // optional 
+        };
+    };
+```
+
+The following sections describe the fields in the instruction word for each format.
+
+
+## REG FORMAT
+
+The REG format is for operations that are performed on data contained in the global, local, and
+floating-point registers. The majority of the 80960MC instructions use this format.
+
+The opcode for the REG instructions is 12 bits long (3 hexadecimal digits) and is split between
+bits 7 through 10 and bits 24 through 31. 
+
+For example, the opcode for the addi instruction is 0x591. Here, 0x59 is contained in bits 24 through 31 and 0x1 is contained in bits 7 through 10.
+
+The src1 and src2 fields specify source operands for the instruction. 
+The operands can be either registers or literals. The mode bits (m1 for src1 and m2 for src2) and the instruction type
+(non-floating point or floating point) determine whether an operand is a register or a literal. 
+The following table shows the relation between instruction type, the mode bits, and the src1 and src2 operands.
+
+| Instruction Type | M1 or M2 | Src1 or Src2 operand value | register number | literal value |
+| ---------------- | -------- | -------------------------- | --------------- | ------------- |
+| Non FP           | 0        | 0b00000                    | pfp (or r0)     |               |
+| Non FP           | 0        | 0b00001                    | sp  (or r1)     |               |
+| Non FP           | 0        | 0b00010                    | rip (or r2)     |               |
+| Non FP           | 0        | 0b00011                    | r3              |               |
+| Non FP           | 0        | ...                        | ...             |               |
+| Non FP           | 0        | 0b01111                    | r15             |               |
+| Non FP           | 0        | 0b10000                    | g0              |               |
+| Non FP           | 0        | ...                        | ...             |               |
+| Non FP           | 0        | 0b11111                    | fp (or g15)     |               |
+| Non FP           | 1        | 0b00000                    |                 | 0             |
+| Non FP           | 1        | ...                        |                 | ...           |
+| Non FP           | 1        | 0b11111                    |                 | 31            |
+
+
+Table B-1: Encoding of Src1 and Src2 Fields in REG Format
+
+Inst. Type
+
+Non-FP
+
+FP
+
+Ml or M2
+
+Src1 or Src2
+Operand
+Value
+
+Register
+Number
+
+00000
+
+rO
+
+01111
+10000
+
+r15
+gO
+
+11111
+00000
+
+g15
+
+1
+
+0
+
+11111
+00000
+
+rO
+
+01111
+10000
+
+r15
+gO
+
+11111
+00000
+
+g15
+fpO
+
+00011
+00100 to
+01111
+10000
+10001 to
+10101
+10110
+10111 to
+11111
+
+fp3
+reserved
+
+0
+
+1
+
+B-2
+
+Literal
+Value
+
+0
+31
+
++0.0
+reserved
++1.0
+reserved
+
+MACHINE-LEVEL INSTRUCTION FORMATS
+
+For non-floating-point instructions, if a mode bit is set to 0, the respective src1 or src2 field
+specifies a global or local register. If the mode bit is set to 1, the field specifies an ordinal
+li teral in the range of 0 to 31.
+For floating-point instructions, if the mode bit is set to 0, the respective src1 or src2 field
+specifies a global or local register (just as it does for non-floating-point instructions). If the
+mode bit is set to 1, the field specifies either a floating-point register or one of two real-number
+literals (+0.0 or + 1.0). All of the other encoding when the mode bit is set to 1 are reserved.
+When a reserved encoding is used as a source, the processor either signals an invalid opcode
+fault or produces an undefined value.
+The src!dst field can specify either a source operand or a destination operand or both, depending on the instruction. Here again, the mode bit (m3) and the instruction type (non-floating
+point or floating point) determine how this field is used. Table B-2 shows this relationship.
+Table B-2: Encoding of Src/Ost Field in REG Format
+
+Inst. Type
+Non-FP
+
+m3
+
+SrclDst
+
+Src Only
+
+Dst Only
+
+0
+
+gO .. g15
+rO .. r15
+
+gO .. gI5
+rO .. r15
+
+gO .. gI5
+rO .. r15
+
+FP
+
+1
+0
+
+NA
+NA
+
+Literal
+NA
+
+NA
+gO .. g15
+rO .. r15
+
+1
+
+NA
+
+NA
+
+fpO .. fp3
+
+Note: NA means not allowed
+For non-floating-point instructions, if M3 is clear, the src!dst operand is a global or local
+register that is encoded as shown in Table B-l. If M3 is set, the src!dst operand can be used
+only as a src operand that is an ordinal literal.
+For floating-point instructions, the src!dst field is only used to encode destination operands.
+Here, the encoding is the same as shown in Table B-1, except that the encodings for floatingpoint literals are not allowed. That is, if M3 is clear, the destination operand is a global or
+local register; if M3 is set, the destination operand is a floating-point register. When a reserved
+encoding or literal encoding is used as a destination, the processor either signals an invalid
+opcode fault or produces an undefined result.
+COBR FORMAT
+
+The COBR format is used primarily for control-and-branch instructions. (The test-if instructions also use this format.) The opcode field for this format is 8 bits (two hexadecimal digits).
+The srcl and src2 fields specify source operands for the instruction. The srcl field can specify
+either a global or local register or a literal as determined by mode bit mI. (The encoding of the
+srcl field is the same as is shown in Table B-1 for the non-floating point instructions.) The
+src2 field can only specify a local or global register.
+
+8·3
+
+MACHINE·lEVElINSTRUCTION FORMATS
+
+The displacement field contains a signed, twos complement number that specifies a word
+displacement. The processor uses this value to compute the address of a target instruction that
+the processor goes to as the result of a comparison. The displacement field can range from _2 10
+to (210 -1). To determine the JP of the target instruction, the processor converts the displacement value to a byte displacement (i.e., mUltiplies the value by 4). It then adds the resulting
+byte displacement to the JP of the current instruction.
+NOTE
+To allow labels or absolute addresses to be used in the assembly-language version of the COBR
+format instructions, the Intel 80960MC Assembler converts a targ (target) operand value in an
+assembly-language instruction into the displacement value required for the COBR format, using
+the following calculation:
+displacement =(targ - IP)!4
+
+For the test-if instructions, only the src1 field is used. Here, this field specifies a destination
+global or local register (m I is ignored).
+CTRL FORMAT
+
+The CTRL format is used for instructions that branch to a new JP, including the branch,
+branch-if, bal, and call instructions. The return instruction also uses this format. The opcode
+field for this format is 8 bits (two hexadecimal digits).
+The target address for a branch is specified with the displacement field in the same manner as
+is done with the COBR format instructions. Here, the displacement field specifies a word
+displacement (also a signed, twos complement number) that can range from _22 to 221 -1.
+The processor ignores the displacement field for the return instruction.
+MEM FORMAT
+
+The MEM format is used for instructions that require a memory address to be computed.
+These instructions include the load, store, and Ida instructions. Also, the extended versions of
+the branch, branch-and-link, and call instructions (bx, balx, and calix) uses this format.
+There are two MEM formats, MEMA and MEMB. The MEMB format offers the option of
+including a 32-bit displacement (contained in a second word) to the instruction. Bit 12 of the
+first word of the instruction determines whether the format is MEMA (clear) or MEMB (set).
+For both formats the opcode field is 8 bits long. The srcldst field specifies a global or local
+register. For load instructions, the srcldst field specifies the destination register for a word
+loaded into the processor from memory or, for operands larger than one word, the first of
+successive destination registers. For store instructions, this field specifies the register or group
+of registers that contain the source operand to be stored in memory.
+The mode bit (or bits for the MEMB format) determine the address mode used for the instruction. Table B-3 summarizes the addressing modes for the two versions of the MEM format.
+The fields used in these addressing modes are described in the following sections.
+8-4
+
+MACHINE-LEVEL INSTRUCTION FORMATS
+
+Table 8-3: Addressing Modes for MEM Format Instructions
+
+Format
+
+Mode
+Bit(s)
+
+Address Computation
+
+MEMA
+
+0
+1
+
+offset
+
+MEMB
+
+0100
+0101
+
+(abase) + offset
+(abase)
+(lP) + displacement + 8
+
+0110
+
+reserved
+
+0111
+
+(abase) + (index) * 2scale
+
+1100
+1101
+
+displacement
+
+1110
+
+(index) * 2scale + displacement
+
+1111
+
+(abase) + (index) * 2scale + displacement
+
+(abase) + displacement
+
+Note:
+1. In the address computations above, a field in
+parentheses (e.g., (abase» indicates that the value
+in the specified register is used in the computation.
+2. The use of a reserved encoding causes an invalid
+opcode fault to be signaled.
+
+MEMA Format Addressing
+The MEMA format provides two addressing modes:
+•
+
+absolute offset
+
+•
+
+register indirect with offset
+
+The offset field specifies an unsigned byte offset from 0 to 4096. The abase field specifies a
+global or local register that contains an address in memory. The address is interpreted as either
+a virtual address or a physical address depending on whether the processor is operating in
+virtual-addressing or physical-addressing mode, respectively.
+For the absolute offset addressing mode (the mode bit is clear), the processor interprets the
+offset field as an offset from byte 0 of the current process address space. The abase field is
+ignored. Using this addressing mode along with the Ida instruction allows a constant of from 0
+to 4096 to be loaded into a register.
+For the register indirect with offset addressing mode (the mode bit is set), the value in the
+offset field is added to the address in the abase register. Setting the offset value to zero creates
+a register indirect addressing mode; however, this operation can generally be carried out faster
+by using the MEMB version of this addressing mode.
+8-5
+
+MACHINE-lEVEL INSTRUCTION FORMATS
+
+MEMB Format Addressing
+The MEMB format provides the following seven addressing modes:
+•
+
+absolute displacement
+
+•
+
+register indirect
+
+•
+
+register indirect with displacement
+
+•
+
+register indirect with index
+
+•
+
+register indirect with index and displacement
+
+•
+
+index with displacement
+
+•
+
+IP with displacement
+
+The abase and index fields specify local or global registers, the contents of which are used in
+the address computation. When the index field is used in an addressing mode, the processor
+automatically scales the value in the index register by the amount specified in the scale field.
+Table B-4 gives the encoding of the scale field. The optional displacement field is contained in
+the word following the instruction word. The displacement is a 32-bit, signed, twos complement value.
+Table 8-4: Encoding of Scale Field
+
+Scale
+
+Scale Factor
+(Multiplier)
+
+000
+
+1
+
+001
+
+2
+
+010
+
+4
+
+all
+
+8
+
+100
+
+16
+
+101 to 111 reserved
+Note:
+The use of a reserved encoding
+causes an invalid opcode fault
+to be signaled.
+For the IP with displacement mode, the value of the displacement field plus 8 is added to the
+address of the current instruction.
