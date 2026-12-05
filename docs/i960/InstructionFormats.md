@@ -74,8 +74,9 @@ For example, the opcode for the addi instruction is 0x591. Here, 0x59 is contain
 The src1 and src2 fields specify source operands for the instruction. 
 The operands can be either registers or literals. The mode bits (m1 for src1 and m2 for src2) and the instruction type
 (non-floating point or floating point) determine whether an operand is a register or a literal. 
-The following table shows the relation between instruction type, the mode bits, and the src1 and src2 operands.
+The following table shows the relation between instruction type, the mode bits, and the src1 and src2 operands. (Table B-1)
 
+### Table B-1
 | Instruction Type | M1 or M2 | Src1 or Src2 operand value | register number | literal value |
 | ---------------- | -------- | -------------------------- | --------------- | ------------- |
 | Non FP           | 0        | 0b00000                    | pfp (or r0)     |               |
@@ -122,45 +123,43 @@ When a reserved encoding is used as a source, the processor either signals an in
 fault or produces an undefined value.
 
 The src/dst field can specify either a source operand or a destination operand or both, depending on the instruction. Here again, the mode bit (m3) and the instruction type (non-floating point
-or floating point) determine how this field is used.  The following table shows this relationship.
+or floating point) determine how this field is used.  The following table shows this relationship (Table B-2)
 
-| Instruction Type | m3 | src/dst   | src only  | dest only |
-| ---------------  | -- | ----       | -------   | --------- |
-| Non-FP           | 0  | g0 .. g15  | g0 .. g15 | g0 .. g15 |
-| Non-FP           | 0  | r0 .. r15  | r0 .. r15 | r0 .. r15 |
-| Non-FP           | 1  | N/A        | LITERAL   | N/A       |
-| FP               | 0  | N/A        | N/A       | g0 .. g15 |
-| FP               | 0  | N/A        | N/A       | r0 .. r15 |
-| FP               | 1  | N/A        | N/A       | fp0 .. fp3 |
+### Table B-2
+| Instruction Type | m3  | src/dst    | src only  | dest only |
+| ---------------  | --- | ----       | -------   | --------- |
+| Non-FP           | 0   | g0 .. g15  | g0 .. g15 | g0 .. g15 |
+| Non-FP           | 0   | r0 .. r15  | r0 .. r15 | r0 .. r15 |
+| Non-FP           | 1   | N/A        | LITERAL   | N/A       |
+| FP               | 0   | N/A        | N/A       | g0 .. g15 |
+| FP               | 0   | N/A        | N/A       | r0 .. r15 |
+| FP               | 1   | N/A        | N/A       | fp0 .. fp3 |
 
 NOTE: N/A means not allowed
 
 
 For non-floating-point instructions, if M3 is clear, the src/dst operand is a global or local
-register that is encoded as shown in Table B-l. If M3 is set, the src!dst operand can be used
+register that is encoded as shown in Table B-1. If M3 is set, the src/dst operand can be used
 only as a src operand that is an ordinal literal.
-For floating-point instructions, the src!dst field is only used to encode destination operands.
-Here, the encoding is the same as shown in Table B-1, except that the encodings for floatingpoint literals are not allowed. That is, if M3 is clear, the destination operand is a global or
-local register; if M3 is set, the destination operand is a floating-point register. When a reserved
-encoding or literal encoding is used as a destination, the processor either signals an invalid
-opcode fault or produces an undefined result.
-COBR FORMAT
+
+For floating-point instructions, the src/dst field is only used to encode destination operands.
+Here, the encoding is the same as shown in Table B-1, except that the encodings for floating-point literals are not allowed. That is, if M3 is clear, the destination operand is a global or
+local register; if M3 is set, the destination operand is a floating-point register. When a reserved encoding or literal encoding is used as a destination, the processor either signals an invalid opcode fault or produces an undefined result.
+
+## COBR FORMAT
 
 The COBR format is used primarily for control-and-branch instructions. (The test-if instructions also use this format.) The opcode field for this format is 8 bits (two hexadecimal digits).
-The srcl and src2 fields specify source operands for the instruction. The srcl field can specify
-either a global or local register or a literal as determined by mode bit mI. (The encoding of the
-srcl field is the same as is shown in Table B-1 for the non-floating point instructions.) The
+The src1 and src2 fields specify source operands for the instruction. The src1 field can specify
+either a global or local register or a literal as determined by mode bit m1. (The encoding of the
+src1 field is the same as is shown in Table B-1 for the non-floating point instructions.) The
 src2 field can only specify a local or global register.
 
-8·3
-
-MACHINE·lEVElINSTRUCTION FORMATS
 
 The displacement field contains a signed, twos complement number that specifies a word
 displacement. The processor uses this value to compute the address of a target instruction that
-the processor goes to as the result of a comparison. The displacement field can range from _2 10
-to (210 -1). To determine the JP of the target instruction, the processor converts the displacement value to a byte displacement (i.e., mUltiplies the value by 4). It then adds the resulting
-byte displacement to the JP of the current instruction.
+the processor goes to as the result of a comparison. The displacement field can range from -2^10
+to (2^(10) - 1). To determine the IP of the target instruction, the processor converts the displacement value to a byte displacement (i.e., mUltiplies the value by 4). It then adds the resulting
+byte displacement to the IP of the current instruction.
 NOTE
 To allow labels or absolute addresses to be used in the assembly-language version of the COBR
 format instructions, the Intel 80960MC Assembler converts a targ (target) operand value in an
@@ -187,8 +186,8 @@ the branch, branch-and-link, and call instructions (bx, balx, and calix) uses th
 There are two MEM formats, MEMA and MEMB. The MEMB format offers the option of
 including a 32-bit displacement (contained in a second word) to the instruction. Bit 12 of the
 first word of the instruction determines whether the format is MEMA (clear) or MEMB (set).
-For both formats the opcode field is 8 bits long. The srcldst field specifies a global or local
-register. For load instructions, the srcldst field specifies the destination register for a word
+For both formats the opcode field is 8 bits long. The src/dst field specifies a global or local
+register. For load instructions, the src/dst field specifies the destination register for a word
 loaded into the processor from memory or, for operands larger than one word, the first of
 successive destination registers. For store instructions, this field specifies the register or group
 of registers that contain the source operand to be stored in memory.
