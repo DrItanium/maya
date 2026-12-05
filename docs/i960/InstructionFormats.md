@@ -15,21 +15,21 @@ There are four basic instruction formats: REG, COBR, CTRL, and MEM.  Each instru
         struct REG {
             uint32_t src1 : 5;
             uint32_t unused : 2;
-            uint32_t opcodeSecondary : 4;
+            uint32_t opcode_lo : 4; // lower four bits of the opcode
             uint32_t m1 : 1;
             uint32_t m2 : 1;
             uint32_t m3 : 1;
             uint32_t src2 : 5;
-            uint32_t srcDest : 5;
-            uint32_t opcode : 8;
+            uint32_t srcDst : 5; // src/dst
+            uint32_t opcode : 8; // the normal opcode is shifted to the left by four places and combined with opcode_lo. All other instructions just use this field
         };
         struct COBR {
             uint32_t unused : 2;
             int32_t displacement : 10; // this is a bit of a hack since you actually read the unused bits to provide automatic alignment
             uint32_t m1 : 1;
             uint32_t src2 : 5;
-            uint32_t srcDest : 5;
-            uint32_t opcode : 8;
+            uint32_t srcDst : 5; // src/dst
+            uint32_t opcode : 8; 
         };
         struct CTRL {
             uint32_t unused : 2;
@@ -42,7 +42,7 @@ There are four basic instruction formats: REG, COBR, CTRL, and MEM.  Each instru
             uint32_t discriminant : 1; // if 0 then MEMA else MEMB
             uint32_t mode : 1; 
             uint32_t abase : 5; 
-            uint32_t srcDest : 5;
+            uint32_t srcDst : 5; // src/dst
             uint32_t opcode : 8;
         };
         struct MEMB {
@@ -51,7 +51,7 @@ There are four basic instruction formats: REG, COBR, CTRL, and MEM.  Each instru
             uint32_t scale : 3;
             uint32_t mode : 4; // bit 12 will always be 1 when it is a MEMB format instruction
             uint32_t abase : 5; 
-            uint32_t srcDest : 5;
+            uint32_t srcDst : 5; // src/dst
             uint32_t opcode : 8;
             int32_t displacement; // optional 
         };
@@ -112,7 +112,7 @@ The following table shows the relation between instruction type, the mode bits, 
 
 For non-floating-point instructions, if a mode bit is set to 0, the respective src1 or src2 field
 specifies a global or local register. If the mode bit is set to 1, the field specifies an ordinal
-li teral in the range of 0 to 31.
+literal in the range of 0 to 31.
 
 For floating-point instructions, if the mode bit is set to 0, the respective src1 or src2 field
 specifies a global or local register (just as it does for non-floating-point instructions). If the
@@ -121,57 +121,22 @@ literals (+0.0 or + 1.0). All of the other encoding when the mode bit is set to 
 When a reserved encoding is used as a source, the processor either signals an invalid opcode
 fault or produces an undefined value.
 
-The src/dst field can specify either a source operand or a destination operand or both, depending on the instruction. Here again, the mode bit (m3) and the instruction type (non-floating
-point or floating point) determine how this field is used. Table B-2 shows this relationship.
-Table B-2: Encoding of Src/Ost Field in REG Format
+The src/dst field can specify either a source operand or a destination operand or both, depending on the instruction. Here again, the mode bit (m3) and the instruction type (non-floating point
+or floating point) determine how this field is used.  The following table shows this relationship.
 
-Inst. Type
-Non-FP
+| Instruction Type | m3 | src/dst   | src only  | dest only |
+| ---------------  | -- | ----       | -------   | --------- |
+| Non-FP           | 0  | g0 .. g15  | g0 .. g15 | g0 .. g15 |
+| Non-FP           | 0  | r0 .. r15  | r0 .. r15 | r0 .. r15 |
+| Non-FP           | 1  | N/A        | LITERAL   | N/A       |
+| FP               | 0  | N/A        | N/A       | g0 .. g15 |
+| FP               | 0  | N/A        | N/A       | r0 .. r15 |
+| FP               | 1  | N/A        | N/A       | fp0 .. fp3 |
 
-m3
+NOTE: N/A means not allowed
 
-SrclDst
 
-Src Only
-
-Dst Only
-
-0
-
-gO .. g15
-rO .. r15
-
-gO .. gI5
-rO .. r15
-
-gO .. gI5
-rO .. r15
-
-FP
-
-1
-0
-
-NA
-NA
-
-Literal
-NA
-
-NA
-gO .. g15
-rO .. r15
-
-1
-
-NA
-
-NA
-
-fpO .. fp3
-
-Note: NA means not allowed
-For non-floating-point instructions, if M3 is clear, the src!dst operand is a global or local
+For non-floating-point instructions, if M3 is clear, the src/dst operand is a global or local
 register that is encoded as shown in Table B-l. If M3 is set, the src!dst operand can be used
 only as a src operand that is an ordinal literal.
 For floating-point instructions, the src!dst field is only used to encode destination operands.
