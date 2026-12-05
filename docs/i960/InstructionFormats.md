@@ -90,103 +90,38 @@ The following table shows the relation between instruction type, the mode bits, 
 | Non FP           | 1        | 0b00000                    |                 | 0             |
 | Non FP           | 1        | ...                        |                 | ...           |
 | Non FP           | 1        | 0b11111                    |                 | 31            |
+| FP               | 0        | 0b00000                    | pfp (or r0)     |               |
+| FP               | 0        | 0b00001                    | sp  (or r1)     |               |
+| FP               | 0        | 0b00010                    | rip (or r2)     |               |
+| FP               | 0        | 0b00011                    | r3              |               |
+| FP               | 0        | ...                        | ...             |               |
+| FP               | 0        | 0b01111                    | r15             |               |
+| FP               | 0        | 0b10000                    | g0              |               |
+| FP               | 0        | ...                        | ...             |               |
+| FP               | 0        | 0b11111                    | fp (or g15)     |               |
+| FP               | 1        | 0b00000                    | fp0             |               |
+| FP               | 1        | 0b00001                    | fp1             |               |
+| FP               | 1        | 0b00010                    | fp2             |               |
+| FP               | 1        | 0b00011                    | fp3             |               |
+| FP               | 1        | 0b00100 to 0b01111         | reserved        |               |
+| FP               | 1        | 0b10000                    |                 | +0.0          |
+| FP               | 1        | 0b10001 to 0b10101         | reserved        |               |
+| FP               | 1        | 0b10110                    |                 | +1.0          |
+| FP               | 1        | 0b11111 to 0b10111         | reserved        |               |
 
-
-Table B-1: Encoding of Src1 and Src2 Fields in REG Format
-
-Inst. Type
-
-Non-FP
-
-FP
-
-Ml or M2
-
-Src1 or Src2
-Operand
-Value
-
-Register
-Number
-
-00000
-
-rO
-
-01111
-10000
-
-r15
-gO
-
-11111
-00000
-
-g15
-
-1
-
-0
-
-11111
-00000
-
-rO
-
-01111
-10000
-
-r15
-gO
-
-11111
-00000
-
-g15
-fpO
-
-00011
-00100 to
-01111
-10000
-10001 to
-10101
-10110
-10111 to
-11111
-
-fp3
-reserved
-
-0
-
-1
-
-B-2
-
-Literal
-Value
-
-0
-31
-
-+0.0
-reserved
-+1.0
-reserved
-
-MACHINE-LEVEL INSTRUCTION FORMATS
 
 For non-floating-point instructions, if a mode bit is set to 0, the respective src1 or src2 field
 specifies a global or local register. If the mode bit is set to 1, the field specifies an ordinal
 li teral in the range of 0 to 31.
+
 For floating-point instructions, if the mode bit is set to 0, the respective src1 or src2 field
 specifies a global or local register (just as it does for non-floating-point instructions). If the
 mode bit is set to 1, the field specifies either a floating-point register or one of two real-number
 literals (+0.0 or + 1.0). All of the other encoding when the mode bit is set to 1 are reserved.
 When a reserved encoding is used as a source, the processor either signals an invalid opcode
 fault or produces an undefined value.
-The src!dst field can specify either a source operand or a destination operand or both, depending on the instruction. Here again, the mode bit (m3) and the instruction type (non-floating
+
+The src/dst field can specify either a source operand or a destination operand or both, depending on the instruction. Here again, the mode bit (m3) and the instruction type (non-floating
 point or floating point) determine how this field is used. Table B-2 shows this relationship.
 Table B-2: Encoding of Src/Ost Field in REG Format
 
