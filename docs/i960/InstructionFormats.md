@@ -126,16 +126,16 @@ The `src/dst` field can specify either a source operand or a destination operand
 or floating point) determine how this field is used.  The following table shows this relationship (Table B-2)
 
 ### Table B-2 (Encoding of Src/Dst Field in REG Format)
-| Instruction Type | `m3`  | `src/dst`    | src only  | dest only |
-| ---------------  | --- | ----       | -------   | --------- |
-| Non-FP           | 0   | g0 .. g15  | g0 .. g15 | g0 .. g15 |
-| Non-FP           | 0   | r0 .. r15  | r0 .. r15 | r0 .. r15 |
-| Non-FP           | 1   | N/A        | LITERAL   | N/A       |
-| FP               | 0   | N/A        | N/A       | g0 .. g15 |
-| FP               | 0   | N/A        | N/A       | r0 .. r15 |
-| FP               | 1   | N/A        | N/A       | fp0 .. fp3 |
-
-NOTE: N/A means not allowed
+> | Instruction Type | `m3`  | `src/dst`    | src only  | dest only |
+> | ---------------  | --- | ----       | -------   | --------- |
+> | Non-FP           | 0   | g0 .. g15  | g0 .. g15 | g0 .. g15 |
+> | Non-FP           | 0   | r0 .. r15  | r0 .. r15 | r0 .. r15 |
+> | Non-FP           | 1   | N/A        | LITERAL   | N/A       |
+> | FP               | 0   | N/A        | N/A       | g0 .. g15 |
+> | FP               | 0   | N/A        | N/A       | r0 .. r15 |
+> | FP               | 1   | N/A        | N/A       | fp0 .. fp3 |
+> 
+> NOTE: N/A means not allowed
 
 
 For non-floating-point instructions, if M3 is clear, the `src/dst` operand is a global or local
@@ -170,17 +170,14 @@ It then adds the resulting byte displacement to the IP of the current instructio
 >   displacement = (targ - IP)/4
 > 
 
-For the test-if instructions, only the `src1` field is used. Here, this field specifies a destination
-global or local register (`m1` is ignored).
+For the test-if instructions, only the `src1` field is used. Here, this field specifies a destination global or local register (`m1` is ignored).
 
 ## CTRL FORMAT
 
-The CTRL format is used for instructions that branch to a new IP, including the branch,
-branch-if, **bal**, and **call** instructions. The return (**ret**) instruction also uses this format. The opcode
-field for this format is 8 bits (two hexadecimal digits).
-The target address for a branch is specified with the displacement field in the same manner as
-is done with the COBR format instructions. Here, the displacement field specifies a word
-displacement (also a signed, twos complement number) that can range from -2^21 to 2^(21) -1.
+The CTRL format is used for instructions that branch to a new IP, including the branch, branch-if, **bal**, and **call** instructions. The return (**ret**) instruction also uses this format. The opcode field for this format is 8 bits (two hexadecimal digits).
+
+The target address for a branch is specified with the displacement field in the same manner as is done with the COBR format instructions. Here, the displacement field specifies a word displacement (also a signed, twos complement number) that can range from -2^21 to 2^(21) -1.
+
 The processor ignores the displacement field for the return (**ret**) instruction.
 
 ## MEM FORMAT
