@@ -1,0 +1,132 @@
+In lang0, there are multiple basic data types including:
+
+- integers
+- floats
+- symbols 
+- strings
+- addresses
+- registers
+- booleans
+
+Registers are a special kind of symbol in that it always refers to a fixed
+on-chip storage location. Generally, most builtin functions do _not_ support
+registers directly. Only the functions that provide a pseudo-assembler allow
+registers to be passed in directly. Very rarely should you be manipulating
+registers directly. 
+
+Some structures like branches and compares can _only_ be done through higher
+level constructs to make sure that the user cannot cause hard to track problems
+by getting too creative.
+
+---
+
+Some other design choices include the fixed assignment of certain registers to
+specific roles beyond the i960 instruction set semantics.
+
+g14 is generally going to be a temporary except in the very very very rare case
+where it is deemed to be a link register. In the actual lang0 runtime, the
+branch and link functionality will not be used since it basically violates the
+premise of how the i960 works. It requires extra functionality inside of
+routines to support _both_ leaves and call versions of a given function. This
+is nasty so only call/callx is directly supported by lang0.
+
+The only use I have for g14 as a non temporary / varargs is in the very early
+phases of boot where I needed to reuse a function body multiple times to transfer data.
+
+Otherwise, I do not use bal/balx because it doesn't fit well into the i960
+execution model.
+
+Because of this, we can use g14 as a temporary or variadic temporary. However,
+this can cause problems with interrupts or faults, so the local registers are
+still very important.  We also can use r3 as another temporary register.
+
+So r3 and g14 are two registers we can use as temporaries when doing register
+allocation as well.
+
+
+Another design choice is to lock specific assembly instructions to specific
+registers for the purposes of execution. 
+
+For example, using a synmov, synmovl, synmovq, and synld all should use
+specific local registers when it is being used for a specific purpose. 
+
+For example, r12 can always contain the destination address and r13 can always
+be the source address. This may make register allocation simpler but may also
+make it far more complex too!
+
+
+Another design choice is around the register allocator as well. With the
+exception of hardware reserved registers, we need to have a register allocator
+that keeps track of available resources across time. While also understanding
+the calling convention as well.
+
+This includes:
+
+1. Pass arguments from g0-g11
+2. Return values in g0-g3 
+3. g14 is the link register but also the variadic register as well, it is the responsibility of the 
+4. Always maintain register "alignment" when dealing with values that take up more than one register. It is okay to have holes in the design.
+
+
+When dealing with register allocation we need to make a graph which allows us to raise and lower expressions based on their starting points in the "chain".
+
+For example 
+
+(deffunction foo
+             (?a ?b)
+             (+ ?a ?b))
+=>
+addo g0, g1, g0
+ret
+
+in terms of register allocation there are some implicit understandings
+
+1. we always save the result of a function at the end to g0 (up to g3) 
+2. Each source argument has its own register assigned to it (more than one is possible) 
+3. If using $? then it means that the last argument uses g14 as the "varargs" pointer
+3a. If too many arguments are provided plus varargs then it means that the 
+
+
+We can also create a very simple syntax and use that to figure out end points and such
+
+
+Given a very simple language that consists of 
+
+(deffunction <?name>
+             ($?args)
+             <*body>)
+
+With the only operations allowed within the body being expressions of 0, 1, 2,
+or more args with the name of the operation not being important for the
+allocator purposes (it could become valid later on though).
+
+- "unary": single
+- "nonary": zero
+- "binary": binary
+- "variadic": many
+- ldconst
+- return
+
+- you cannot call subfunctions yet
+
+Ordinal numbers which are in the range [0, 32) are not touched but any number outside that range needs to be allocated as register as well.
+At the end of this, the registers g0, g1, g2, and g3 can be used to send data _out_ of the function with a maximum number of input arguments being 8 right now. Beyond that we use variadic arguments bound to g14
+We also assume there is an implied return at the bottom as well but for our purposes we won't care
+
+
+The idea of this algorithm is to start at the variables as walk our way up through the network choosing registers to use while keeping track of the registers available for use. When too many registers are needed then we need to spill and fill as well.
+
+Once the first prototype is implemented then we can start adding special
+constructs and inner declarations to enhance the register allocator.
+
+
+This is a symbolic selection algorithm for me at this point.
+
+We have access to the following always free variables:
+
+[g0,g12]+[r3,r15] (26 registers)
+
+
+The goal is to allocate space using these registers to choose an intermediary register to stash the result and use it in another part of the expression.
+This is similar to SSA but we have a limited number of cells to work with and also once we introduce wider builtin types the allocator will get more complex as well.
+

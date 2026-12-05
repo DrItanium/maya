@@ -1,0 +1,184 @@
+; understanding guide:
+; ?foo -> variable
+; ?*foo* -> address of foo
+; foo -> symbol used to define the name of something or allow for symbolic manipulation
+; "foo" -> string
+; $?foo -> macro expand
+; $?*foo* -> direct register access
+; defaddress will act as an alias
+(defmacro clear-g14
+  ()
+  (bind ?*g14*
+        0))
+
+(defmacro def-system-call
+  ((?index INTEGER)
+   (?name SYMBOL))
+  (defbody $?name
+           (placement-info (alignment 4))
+           (global $?name)
+           (calls* $?index) ; calls determines if a temporary register is needed or not
+           (ret*)))
+; defmacro will return all of the actions but with $?a replaced with the contents of ?a
+(defmacro declare-segment
+  (?a ?b ?c ?d)
+  (word $?a)
+  (word $?b)
+  (word $?c)
+  (word $?d))
+
+(defmacro null-segment () 
+  (space 16))
+(defmacro segment-selector
+  (?base)
+  (word (bitwise-or (<< $?base 6) 
+                    0x3f)))
+
+(defmacro simple-region
+  (?address)
+  (declare-segment 0 
+                   0 
+                   $?address 
+                   0x00fc00a3))
+(defmacro paged-region 
+  (?address ?size)
+  (space 8)
+  (word $?address)
+  (word (bitwise-or (<< $?size 
+                         18)
+                     0x5)))
+(defmacro bipaged-region
+  (?address ?size)
+  (space 8)
+  (word $?address)
+  (word (bitwise-or (<< $?size 
+                         18)
+                     0x7)))
+
+(defmacro page-entry
+  (?addr)
+  (word (bitwise-or $?addr
+                    0xc7)))
+
+(defmacro page-entry
+  (?addr)
+  (word (bitwise-or $?addr
+                    0xc7)))
+
+(defaddress interrupt-port
+            0xff000004)
+
+(defaddress iac-port
+            0xff000010)
+(defleaf-function move-data
+  ((?size ORDINAL)
+   (?src ADDRESS)
+   (?dest ADDRESS)
+   (?offset ORDINAL))
+  (while (> ?size 
+            ?offset) do
+        (store (load (effective-address abase: ?src
+                                        index: ?offset
+                                        scale: 1))
+               (effective-address base: ?dest
+                                  index: ?offset
+                                  scale: 1))
+
+        (bind ?offset
+              (+ ?offset
+                 16)))
+  (return))
+
+(defbody start_ip
+         (clear-g14)
+         (move-data 1028
+                    ?*intr-table*
+                    ?*intr-ram*
+                    0)
+         (move-data 176
+                    ?*prcb-ptr*
+                    ?*_prcb-ram*
+                    0)
+         (store ?*intr-ram*
+                (effective-address offset: 20
+                                   base: ?*_prcb-ram*))
+         (synchronized-move ?*iac-port*
+                            ?*reinitialize-iac*))
+
+(defbody reinitialize-iac
+         (placement-info (alignment 4))
+         (word 0x93000000) ; reinitialize IAC message
+         (word ?*system-address-table*)
+         (word ?*_prcb_ram*) 
+         (word ?*start-again-ip*))
+
+
+(defbody start-again-ip
+         ; bump the stack to make room for a simulated frame
+         (bind $?*sp*
+               (+ $?*sp* 
+                  64))
+         (fix-stack)
+         ; bind is a place holder for now
+         (bind $?*fp*
+               (effective-address base: ?*_user-stack*))
+         (bind $?*pfp*
+               (effective-address displacement: -0x40
+                                  base: $?*fp*))
+         (bind $?*sp*
+               (effective-address displacement: 0x40
+                                  base: $?*fp*))
+         (init-fp)
+         (setup-interrupt-handler)
+         (clear-g14)
+         (main)
+         (defbody exec-fallthrough
+                  (while TRUE)))
+(defbody initial-interrupt-contents
+         (placement-info (alignment 4))
+         (word 0xfcfdfeff))
+; all of these asm-routines imply align 6
+(defbody init-fp
+         (placement-info (alignment 6))
+                (cvtir* 0 
+                        $?*fp0*)
+                (movre* $?*fp0*
+                        $?*fp1*)
+                (movre* $?*fp1*
+                        $?*fp2*)
+                (movre* $?*fp2*
+                        $?*fp3*)
+                (ret*))
+(defbody setup-interrupt-handler
+         (placement-info (alignment 6))
+         (synchronized-move ?*interrupt-port*
+                            ?*initial-interrupt-contents*)
+         (ret*))
+
+(defbody fix-stack
+         (placement-info (alignment 6))
+         (flush-registers)
+         (or* $?*pfp*
+              7
+              $?*pfp*)
+         ; store contrived PC
+         (store 0x1f0002
+                (effective-address base: $?*fp*
+                                   displacement: -16))
+         ; store contrived AC
+         (store 0x3b001000
+                (effective-address base: $?*fp*
+                                   displacement: -12))
+         (ret*))
+
+
+
+
+
+
+
+
+
+
+
+
