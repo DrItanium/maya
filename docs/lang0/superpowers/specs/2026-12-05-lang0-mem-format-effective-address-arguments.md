@@ -91,6 +91,8 @@ The displacement component specifies a signed byte displacement loaded from the 
 
 **Zero-displacement handling:** Because stating a displacement declares the intent to use a full 32-bit signed integer, its presence signals a second 32-bit instruction word in the final encoding. A zero displacement therefore costs space that a mode not requiring displacement could avoid. lang0 accepts any displacement value as written, but the compiler should **honor the request and emit a warning** that a zero displacement is a waste of space, rather than silently dropping it. This preserves the programmer's explicit intent while alerting them to the inefficiency. (This is a compiler behavior, not a lang0 representation concern.)
 
+**Exception for IP-relative addressing:** When the address uses IP-relative mode (`(abase ip)`), a zero displacement is **not** wasteful. IP-relative mode computes `(IP) + displacement + 8`, so a zero displacement deliberately targets the address of the *next* instruction (at `IP + 8`). In this case no warning should be emitted. The warning should fire only when a zero displacement is used in a mode that does not rely on the `+ 8` IP adjustment.
+
 ---
 
 Scaled Index (`index`)
@@ -259,7 +261,11 @@ The subcomponents implicitly select the appropriate MEM format mode based on whi
 
 > **NOTE — offset and displacement are mutually exclusive.** The `offset` field exists only in MEMA format; the `displacement` field exists only in MEMB format (the optional second instruction word). The **only field common to both MEMA and MEMB formats is `abase`**. Therefore `abase` may be paired with either `offset` or `displacement`, but `offset` and `displacement` can never appear together in a single `(effective-address ...)` expression. Supplying both must be rejected as an undefined addressing mode.
 
-> **NOTE — lang0 never emits encoding information.** The set of subcomponents provided in an `(effective-address ...)` expression *is* the encoding description. Lang0's role is only to validate that the combination is legal; it never translates the subcomponents into i960 bit patterns. That translation is the job of the compiler/interpreter, which does not exist yet. Consequently, lang0 does **not** need an explicit mode-selector subcomponent (e.g. `(mode mema)` / `(mode memb)`) — the subcomponent set already fully describes the intended mode, and any selector would be redundant encoding information that lang0 is explicitly not responsible for emitting.
+> **NOTE — lang0 never emits encoding information, but it does validate legality.** The set of subcomponents provided in an `(effective-address ...)` expression *is* the encoding description. Lang0 has two distinct responsibilities here:
+> 1. **Validate legality** — Lang0 *checks* whether the subcomponent combination corresponds to a legal i960 addressing mode (e.g. offset+displacement is illegal, offset+index is illegal, missing required components, illegal scale, global-as-index, `ip` outside the `abase` position). This is a compile-time check against a static table of legal modes, and it is entirely independent of any knowledge of the bit patterns.
+> 2. **Emit encoding** — Lang0 *never translates* the subcomponents into i960 mode bits, offsets, or displacement values. That translation — consulting the i960 bit-field layout (Table B-3) and producing the concrete instruction word(s) — is the job of the compiler/interpreter, which does not exist yet.
+>
+> These responsibilities are not in conflict: validation is a check on the source description, emission is a translation of it. The compiler sits in between — it consumes the validated lang0 description and produces the encoded instruction. Consequently, lang0 does **not** need an explicit mode-selector subcomponent (e.g. `(mode mema)` / `(mode memb)`) — the subcomponent set already fully describes the intended mode, and any selector would be redundant encoding information that lang0 is explicitly not responsible for emitting.
 
 ---
 
