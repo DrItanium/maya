@@ -446,21 +446,51 @@ Labels can appear in `abase` expressions, resolving to their absolute address:
 
 ## Open Questions for Discussion
 
-1. **Subcomponent Ordering:** Does the order of subcomponents matter? The i960 encoding has specific bit fields; we need to clarify whether lang0's left-to-right ordering matches the instruction format requirements.
+1. **Subcomponent Ordering:** Does the order of subcomponents matter? The i960 encoding has specific bit fields; we need to clarify whether lang0's left-to-right ordering matches the instruction format requirements. *(Resolved #1)*
 
-2. **Implicit Mode Selection:** When both `offset` and `index` are provided, what does that mean? The i960 doesn't have a single addressing mode that uses all components simultaneously - different modes use different combinations. We may need explicit mode selectors.
+2. **Implicit Mode Selection:** When both `offset` and `index` are provided, what does that mean? The i960 doesn't have a single addressing mode that uses all components simultaneously - different modes use different combinations. We may need explicit mode selectors. *(Resolved #2)*
 
-3. **Mode Selector Form:** Should we add a `(mode mema)` or `(mode memb)` subcomponent to explicitly select MEM format variant, or is this implicit based on component presence?
+3. **Mode Selector Form:** Should we add a `(mode mema)` or `(mode memb)` subcomponent to explicitly select MEM format variant, or is this implicit based on component presence? *(Resolved #3)*
 
-4. **Displacement Zero Handling:** When displacement is zero, should it be omitted from the expression to indicate single-word encoding, or is it always present and just encoded as zero?
+4. **Displacement Zero Handling:** When displacement is zero, should it be omitted from the expression to indicate single-word encoding, or is it always present and just encoded as zero? *(Resolved #4)*
 
-5. **IP Literal Syntax:** Should we allow `ip` in the `abase` position only, or also in other forms? The i960 IP-relative mode has special semantics.
+5. **IP Literal Syntax:** Should we allow `ip` in the `abase` position only, or also in other forms? The i960 IP-relative mode has special semantics. *(Resolved #5)*
 
-6. **Type Error Messages:** When type checking fails (e.g., global register used as index), should errors be clear about which constraint is violated?
+6. **Type Error Messages:** When type checking fails (e.g., global register used as index), should errors be clear about which constraint is violated? *(Resolved #6)*
 
-7. **Second Word Indication:** How do we indicate that the instruction will need a second word (for displacement)? Does this happen implicitly, or do we need explicit annotation?
+7. **Second Word Indication:** How do we indicate that the instruction will need a second word (for displacement)? Does this happen implicitly, or do we need explicit annotation? *(Resolved #7)*
 
-8. **Constant Folding:** Can offset expressions like `(+ (literal 4) ?index-var)` be folded into the effective address computation at compile time?
+8. **Constant Folding:** Can offset expressions like `(+ (literal 4) ?index-var)` be folded into the effective address computation at compile time? *(Resolved #8)*
+
+---
+
+## Resolutions of Open Questions
+
+The following answers were reached by reasoning from the i960 addressing-mode model (Intel 80960MC Manual, Table B-3) and the compositional lang0 design. Each answer is also recorded at the relevant location in the spec body.
+
+### 1. Subcomponent Ordering
+**Order does not affect the encoded instruction.** Each subcomponent maps to a fixed bit field (or the optional second word), and the encoder sets fields by name regardless of source order. The left-to-right evaluation order describes *when operands are evaluated*, not *where bits go*. lang0 should state that subcomponent order is significant only for readability, and the encoder should be order-insensitive.
+
+### 2. Implicit Mode Selection
+**Implicit selection works for single-family combinations but fails for cross-family ones.** `offset` appears only in MEMA modes; `index`/`scale` appear only in MEMB modes; they live in different format families distinguished by bit 12. No bit pattern can encode "offset + index" or "offset + displacement." The spec is correct that explicit mode selectors would be an escape hatch for underspecified-but-legal cases — but per the "lang0 never emits encoding information" resolution they are not actually needed: the subcomponent set already fully describes the mode, and illegal combinations must be rejected.
+
+### 3. Mode Selector Form
+**No explicit mode selector is needed.** Per the resolution below, lang0 never emits encoding information, and the subcomponent set already describes the intended mode. Any explicit `(mode mema)`/`(mode memb)` subcomponent would be redundant.
+
+### 4. Displacement Zero Handling
+**Zero displacement signals a second word, but the compiler should honor the request and warn.** Because stating a displacement declares intent to use a full 32-bit signed integer, its presence signals a second 32-bit instruction word. The compiler should honor this but emit a warning that a zero displacement wastes space (unless it is IP-relative, where zero displacement deliberately targets `IP + 8` and no warning is warranted). This is a compiler behavior, not a lang0 representation concern.
+
+### 5. IP Literal Syntax
+**`ip` is valid only in the `abase` position.** IP is a fixed architectural register (the instruction pointer) with special IP-relative semantics `(IP) + displacement + 8`. It can only sensibly fill the `abase` slot; using `ip` elsewhere is a compile-time error.
+
+### 6. Type Error Messages
+**Yes — messages should name the specific violated constraint and the offending operand.** Type checking is a lang0 concern. Since the i960 has no diagnostics (only runtime invalid-opcode faults), good messages convert a runtime fault into a clear compile-time fix. Each constraint should produce a descriptive error (e.g., "index operand must be a local register; global ?g1 is not allowed").
+
+### 7. Second Word Indication
+**Implicit, signalled by the presence of a `displacement` subcomponent.** The second word is required iff displacement is supplied in a MEMB mode. lang0 never emits encoding information, so no explicit annotation is possible or needed; the compiler infers the word count from the subcomponent set.
+
+### 8. Constant Folding
+**Yes — folding applies to offset/index/displacement expressions when their operands are compile-time constants.** Lang0 already folds constant expressions. This enables compile-time range checking and direct placement into the 12-bit MEMA offset field. Non-constant offsets are out of scope for the immediate field (the compiler must handle runtime offset loading).
 
 ---
 
@@ -480,8 +510,13 @@ The compositional approach makes it clearer what parts of the address are being 
 1. **Single Form Multiple Components:** One `(effective-address ...)` form with subcomponents instead of many form heads
 2. **Explicit Subcomponent Types:** Each component (`abase`, `offset`, `displacement`, `index`) has its own type constraints
 3. **Compositional Structure:** Build addresses from parts that map to instruction format fields
-4. **Left-to-Right Evaluation:** Maintain lang0's evaluation order semantics across subcomponents  
+4. **Left-to-Right Evaluation:** Maintain lang0's evaluation order semantics across subcomponents
 5. **Implicit Mode Selection:** The combination of subcomponents determines the effective address computation method
+6. **Validation vs. Emission Separation:** lang0 validates that a subcomponent combination is a legal i960 addressing mode (static table check), but never translates subcomponents into mode bits, offsets, or displacement values. That translation is the compiler's job. This is the governing principle for the open questions.
+7. **offset ↔ displacement Mutual Exclusivity:** `offset` (MEMA-only) and `displacement` (MEMB-only) can never appear together; only `abase` is common to both formats. Illegal combinations are rejected at compile time.
+8. **Displacement Zero Warning:** Zero displacement is honored (signalling a second word) but the compiler warns it wastes space, except in IP-relative mode where zero displacement deliberately targets `IP + 8`.
+9. **`ip` Restricted to `abase`:** The `ip` literal is valid only in the `abase` position; it is not usable in any other subcomponent.
+10. **Constant Folding:** Offset/index/displacement expressions are folded when their operands are compile-time constants, enabling range-checking and direct 12-bit field placement.
 
 This design provides a clean, compositional interface for expressing all i960 MEM format addressing modes while maintaining type safety and compile-time checking where possible.
 ---
