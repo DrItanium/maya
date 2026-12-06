@@ -12,8 +12,8 @@ The layout of this project is pretty simple but basically breaks different aspec
 - electron/ contains the C++ interface to CLIPS which includes many different interesting features. This wrapper is meant to be tied to a specific version of CLIPS but not break compatibility with code that uses this library.
 - docs/ contains documentation about various aspects of maya and other
 - docs/lang0 design specs and language information about the lang0 language go here
-- docs/manuals/i960 contains a bunch of different PDFs that describe how the i960 works. The i960MC is the most accurate manual. 
-- docs/i960 contains information that acts as an addendum to the i960 manuals as well as a knowledge base
+- docs/i960 contains information that acts as an addendum to the i960 manuals as well as a knowledge base. Go here first before trying to go into the i960 manuals.
+- docs/manuals/i960 contains a bunch of different PDFs that describe how the i960 works. The i960MC is the most accurate manual. However, you should not start trawling through these manuals unless you have no other choice. They are OCR scanned and very old. They need to be translated by a human or an agent with lots of human assistance
 
 ## Modifying maya for new functionality 
 
@@ -26,3 +26,10 @@ function is then called inside the construction for the Environment. Do not use 
 
 - Because of the use of C++ code, the `constructs-to-c` function may act _very_ strange if you use lambdas to register. So it is not supported but still enabled if one wants to use it.
 
+## Lang0 development
+
+When acting on lang0 development, especially the crafting of specifications there are some aspects that need to be understood.
+
+- When reading the lang0 specifications you need to also keep the docs/i960 folder in mind as well.
+- The cortex directory contains _ideas_ for lang0 not legal source code. It is no where done yet. This will change later on.
+- when crafting specifications for lang0 you do not need to care about the C and C++ code that makes up the maya language
