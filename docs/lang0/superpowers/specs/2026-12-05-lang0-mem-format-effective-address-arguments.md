@@ -255,6 +255,8 @@ The subcomponents implicitly select the appropriate MEM format mode based on whi
 
 **Note:** The actual instruction encoding follows the i960's bit-field format. Lang0 provides a compositional interface; the encoder handles mapping these subcomponents to the appropriate bits in the instruction word.
 
+> **NOTE — offset and displacement are mutually exclusive.** The `offset` field exists only in MEMA format; the `displacement` field exists only in MEMB format (the optional second instruction word). The **only field common to both MEMA and MEMB formats is `abase`**. Therefore `abase` may be paired with either `offset` or `displacement`, but `offset` and `displacement` can never appear together in a single `(effective-address ...)` expression. Supplying both must be rejected as an undefined addressing mode.
+
 ---
 
 ## Load and Store Forms
@@ -615,6 +617,8 @@ According to the i960 manual, offset and displacement serve different addressing
 - **Displacement** comes from the optional second instruction word (signed 32-bit)
 
 The i960 does NOT have a defined mode that combines both offset and displacement. While our compositional form allows it syntactically, this should be flagged as invalid during instruction encoding:
+
+> **NOTE — offset and displacement are mutually exclusive.** `offset` is a field that exists only in MEMA format; `displacement` is a field that exists only in MEMB format (the optional second instruction word). The two live in different format families, and no addressing mode uses both at once. The **only field common to both MEMA and MEMB formats is `abase`**, so `abase` may be combined with either offset or displacement, but never with both. Supplying both `offset` and `displacement` in a single `(effective-address ...)` must be rejected as an undefined addressing mode.
 
 ```lang0
 ;; ILLEGAL in practice - undefined addressing mode on i960 hardware
