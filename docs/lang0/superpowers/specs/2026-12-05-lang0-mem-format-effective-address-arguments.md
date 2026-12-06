@@ -257,6 +257,8 @@ The subcomponents implicitly select the appropriate MEM format mode based on whi
 
 > **NOTE — offset and displacement are mutually exclusive.** The `offset` field exists only in MEMA format; the `displacement` field exists only in MEMB format (the optional second instruction word). The **only field common to both MEMA and MEMB formats is `abase`**. Therefore `abase` may be paired with either `offset` or `displacement`, but `offset` and `displacement` can never appear together in a single `(effective-address ...)` expression. Supplying both must be rejected as an undefined addressing mode.
 
+> **NOTE — lang0 never emits encoding information.** The set of subcomponents provided in an `(effective-address ...)` expression *is* the encoding description. Lang0's role is only to validate that the combination is legal; it never translates the subcomponents into i960 bit patterns. That translation is the job of the compiler/interpreter, which does not exist yet. Consequently, lang0 does **not** need an explicit mode-selector subcomponent (e.g. `(mode mema)` / `(mode memb)`) — the subcomponent set already fully describes the intended mode, and any selector would be redundant encoding information that lang0 is explicitly not responsible for emitting.
+
 ---
 
 ## Load and Store Forms
