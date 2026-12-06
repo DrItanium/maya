@@ -474,6 +474,8 @@ The compositional approach makes it clearer what parts of the address are being 
 This design provides a clean, compositional interface for expressing all i960 MEM format addressing modes while maintaining type safety and compile-time checking where possible.
 ---
 
+---
+
 ## Legal Effective Address Combinations
 
 Based on the i960MC instruction format specification, not all combinations of subcomponents are valid. The i960 uses different MEMA and MEMB modes, each with specific constraints on which fields can be used together.
@@ -577,9 +579,9 @@ Based on the i960MC instruction format specification, not all combinations of su
   (displacement ?disp-val)
 )
 
-;; Note: The i960 does NOT have a mode that uses all four components
-;; simultaneously with offset. Offset and displacement are mutually
-;; exclusive in practice - use one or the other, not both.
+;; Note: The i960 does NOT have a defined mode that uses all four components
+;; simultaneously with offset. Offset and displacement are mutually exclusive 
+;; in practice - use one or the other, not both.
 ```
 
 ---
@@ -594,14 +596,14 @@ These combinations violate i960 addressing mode encoding rules:
 ;; ERROR: abase is required for all MEM format instructions except 
 ;; pure displacement mode (which uses no abase field at all)
 (effective-address 
-  (offset ?val)          ;; This would be valid as absolute offset mode
+  (offset ?val)          ;; This would be valid as absolute addressing
   (displacement ?disp)   ;; But combined? That's not a defined mode!
 )
 
 ;; ERROR: Cannot have just displacement without abase unless it's pure displacement mode
 (effective-address 
   (displacement ?disp)
-  (index ?idx ?scale)    ;; Adding index creates an undefined mode
+  (index ?idx ?scale)    ;; Adding index creates undefined mode
 )
 ```
 
@@ -627,7 +629,7 @@ The i960 does NOT have a defined mode that combines both offset and displacement
 - Use offset for MEMA-style addressing
 - Use displacement for MEMB-style addressing
 
-#### 3. Index Without Abase
+#### 3. Index Without Abase In Some Modes
 
 Some index modes don't use abase at all:
 
@@ -638,7 +640,7 @@ Some index modes don't use abase at all:
   (displacement ?disp-val)
 )
 
-;; But adding abase would create an undefined mode!
+;; But adding abase would create a different mode (MEMB 1111)
 (effective-address 
   (abase ?base-var)        ;; This creates MEMB 1111, not a different mode
   (index ?idx-reg ?scale)
@@ -726,7 +728,7 @@ Some addressing modes require an optional displacement from a second instruction
 - `(abase ?var) (index ?idx ?scale)` - index mode doesn't use displacement field
 
 **Two-word instructions** (displacement encoded separately):
-- `(abase ip) (displacement ?disp)` - IP-relative with displacement
+- `(ibase ip) (displacement ?disp)` - IP-relative with displacement
 - `(abase ?base-var) (displacement ?disp-val)` - abase + displacement mode
 - `(index ?idx-reg ?scale) (displacement ?disp-val)` - index + displacement mode  
 - `(abase ?base-var) (index ?idx-reg ?scale) (displacement ?disp-val)` - all three
@@ -759,7 +761,7 @@ This is an implementation detail; for now, any non-zero displacement implies a t
 ```lang0
 ;; This would be an undefined instruction on i960
 (effective-address 
-  (offset 256)          ; offset only - valid as absolute addressing
+  (offset 256)          ;; offset only - valid as absolute addressing
   (index ?idx 1)        ;; Adding index creates undefined behavior!
 )
 ```
@@ -772,8 +774,8 @@ This is an implementation detail; for now, any non-zero displacement implies a t
 ;; While syntactically valid in lang0, this has no defined meaning
 (effective-address 
   (abase ?base)
-  (offset 16)           ; MEMA-style offset field
-  (displacement -8)     ; MEMB-style displacement from second word
+  (offset 16)           ;; MEMA-style offset field
+  (displacement -8)     ;; MEMB-style displacement from second word
 )
 ```
 
@@ -803,7 +805,7 @@ Here's a quick reference table:
 | `(offset ?val)` | ✓ | MEMA 0b0 | Absolute offset only |
 | `(displacement ?disp)` | ✓ | MEMB 1100 | Displacement-only addressing |
 | `(abase ?var) (offset ?val)` | ✓ | MEMA 0b1 | Register indirect with offset |
-| `(abase ip) (displacement ?disp)` | ✗ | N/A | Should be `(abase ip)` not `(abase ip)` |
+| `(ibase ip) (displacement ?disp)` | ✗ | N/A | Should be `(abase ip)` not `(ibase ip)` |
 | `(abase ?var) (index ?idx ?scale)` | ✓ | MEMB 0111 | Scaled index addressing |
 | `(index ?idx ?scale) (displacement ?disp)` | ✓ | MEMB 1110 | Index with displacement (no abase) |
 | `(abase ?var) (displacement ?disp)` | ✓ | MEMB 1101 | Register indirect with displacement |
@@ -814,4 +816,426 @@ Here's a quick reference table:
 *\*This combination may or may not have special handling - needs clarification.*
 
 ---
+
+
+---
+
+## Useless Forms and Optimization Opportunities
+
+Some `(effective-address ...)` compositions provide no benefit over simpler alternatives. These "useless forms" should be handled appropriately to maintain performance and code clarity.
+
+### Categories of Useless Forms
+
+#### 1. Identity-like Expressions
+
+**Offset zero:**
+```lang0
+;; This is equivalent to pure register indirect (MEMB 0100)
+(effective-address 
+  (abase ?base-var)
+  (offset 0)
+)
+```
+**Problem:** Adding offset=0 creates MEMA mode instead of pure register indirect, which is less efficient.
+
+**Simpler form:**
+```lang0
+;; Just use pure register indirect
+(effective-address (abase ?base-var))
+```
+
+**Displacement zero:**
+```lang0
+;; Displacement zero with other components has no benefit
+(effective-address 
+  (abase ?base-var)
+  (displacement 0)
+)
+```
+**Problem:** This is the same as pure register indirect but requires a second instruction word.
+
+**Simpler form:**
+```lang0
+(effective-address (abase ?base-var))
+```
+
+#### 2. No-Benefit Index Usage with Scale=1 (No Displacement)
+
+**Index with scale=1 without displacement:**
+```lang0
+;; When there's no displacement, scale=1 adds nothing to address computation
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg 1)
+)
+```
+**Problem:** This is equivalent to pure register indirect but wastes encoding space.
+
+**Simpler form:**
+```lang0
+(effective-address (abase ?base-var))
+```
+
+**Index with scale=1 AND displacement=0:**
+```lang0
+;; Wastes both index field and second word
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg 1)
+  (displacement 0)
+)
+```
+**Problem:** Both fields are zeroed, equivalent to simple register indirect but more complex.
+
+**Simpler form:**
+```lang0
+(effective-address (abase ?base-var))
+```
+
+#### 3. No-Benefit Index Usage with Scale=1 AND Zero Displacement
+
+When you combine index(scale=1) with zero displacement and no offset, this is useless:
+
+```lang0
+;; This is effectively pure register indirect
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg 1)   ; scale=1 means no multiplication effect
+  (displacement 0)     ; zero displacement = not using second word
+)
+```
+**Problem:** Index field set to 1x with zero displacement is same as pure register indirect.
+
+**Simpler form:**
+```lang0
+(effective-address (abase ?base-var))
+```
+
+#### 4. Scale=1 WITHOUT Displacement IS MEANINGLESS
+
+Important: Scale factor of 1 only has semantic meaning when combined with a non-zero displacement in MEMB mode. Without displacement, the scaled index field adds nothing to address computation.
+
+```lang0
+;; Valid and meaningful: index scaling is used with displacement
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg 1)   ; scale=1 with disp creates "indirect array access" mode
+  (displacement -8)    ; displacement makes this a valid addressing mode
+)
+
+;; Useless: no displacement, so index field unused
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg 1)   ; scale=1 but no displacement = same as pure reg indirect!
+)
+```
+
+**Simpler form for useless case:**
+```lang0
+(effective-address (abase ?base-var))
+```
+
+#### 5. Scale > 1 Without Displacement - Also Useless?
+
+Actually, scale>1 without displacement is ALSO the same as pure register indirect on i960 hardware, since index field just adds nothing when no displacement:
+
+```lang0
+;; Hardware effect: same as (abase ?base-var)
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg 4)   ; scale=4 but no displacement - index unused!
+)
+```
+
+**Conclusion:** ANY `index` subcomponent without a non-zero displacement is useless, regardless of scale value.
+
+#### 6. Redundant Arithmetic in Subcomponents
+
+**Multiplication by identity:**
+```lang0
+;; Slower: computing multiplication by 1
+(effective-address 
+  (offset (* (literal 4) ?idx-reg))
+)
+```
+**Simpler form:**
+```lang0
+;; Pre-compute in variable or use literal
+(bind ?computed-offset (* (literal 4) ?idx-reg))
+(effective-address (offset ?computed-offset))
+
+;; Or just compute on-the-fly if simpler
+(effective-address 
+  (offset (* (literal 4) ?idx-reg))
+) ;; Let compiler handle constant folding if possible
+```
+
+**Adding zero:**
+```lang0
+(effective-address 
+  (abase (+ ?base-var (literal 0)))
+  ...
+)
+```
+**Simpler form:**
+```lang0
+(effective-address (abase ?base-var) ...)
+```
+
+#### 7. Multiple Zero Components
+
+Any combination with multiple zero-valued components is problematic:
+
+```lang0
+;; Wasteful - offset=0, disp=0, index unused
+(effective-address 
+  (abase ?base)
+  (offset 0)
+  (displacement 0)
+)
+```
+**Simpler form:**
+```lang0
+(effective-address (abase ?base))
+```
+
+#### 8. Incomplete IP-Relative Addressing
+
+IP-relative addressing always needs a displacement field in MEMB format:
+
+```lang0
+;; The abase=ip mode requires displacement - this is incomplete
+(effective-address (abase ip))
+```
+
+**Correct form:**
+```lang0
+(effective-address 
+  (abase ip)
+  (displacement ?disp-val)
+)
+```
+
+---
+
+## Summary of Useless Form Patterns
+
+| Pattern | Reason It's Useless | Better Form |
+|---------|---------------------|--------------|
+| `(offset 0)` | Same as pure register indirect | `(abase ?base)` |
+| `(displacement 0)` with abase | Second word needed, no benefit | Omit displacement component |
+| `(index ?idx N)` without disp | Index field unused when no displacement | Omit index component |
+| `(offset (* ?n 1))` | Multiplication by identity | `(offset ?n)` |
+| `(offset (+ ?off 0))` | Adding zero | `(offset ?off)` |
+| Any form with multiple zero components | Wastes fields | Remove zeros |
+
+**Key rule:** An `index` subcomponent is ONLY useful when combined with a non-zero displacement. Otherwise, it wastes encoding space.
+
+---
+
+## Proposed Handling Strategies
+
+### Strategy A: Compile-Time Rewrite (Silent Optimization)
+
+The compiler or encoder automatically rewrites useless forms to simpler equivalents:
+
+**Rewrite rules:**
+1. `(effective-address (abase ?base) (offset 0))` → `(effective-address (abase ?base))`
+2. `(effective-address (abase ?base) (index ?idx N))` (no disp) → `(effective-address (abase ?base))`
+3. `(effective-address (abase ?base) (index ?idx N) (displacement 0))` → `(effective-address (abase ?base))`
+4. `(effective-address (offset (* ?n 1)))` → `(effective-address (offset ?n))`
+5. `(effective-address (offset (+ ?off 0)))` → `(effective-address (offset ?off))`
+6. Any combination with multiple zero components → simplified form without zeros
+
+**Pros:** 
+- Zero performance impact to programmers using simple forms
+- Programmers using complex but equivalent forms get same code generated
+- No warnings or errors for programmers who don't know the simpler form exists
+
+**Cons:**
+- Compiler/encoder must be smart enough to recognize patterns
+- Debuggers might see "optimized away" code that doesn't match source
+- Harder to trace what instruction was generated from which source form
+
+### Strategy B: Error on Useless Forms
+
+Reject useless forms at compile time with clear error messages:
+
+**Error examples:**
+```
+Error: offset zero is redundant - use pure register indirect instead
+  (effective-address (abase ?base) (offset 0))
+                 ^^^^^^ use (abase ?base) instead
+
+Error: scale factor N has no effect when no displacement provided
+  (effective-address (abase ?base) (index ?idx N))
+             ^^^^^ use pure register indirect instead
+
+Error: index with scale N and displacement zero has no effect
+  (effective-address (abase ?base) (index ?idx N) (displacement 0))
+```
+
+**Pros:**
+- Forces programmers to write idiomatic code
+- Smaller, faster generated code from the start
+- Clear error messages educate about simpler alternatives
+
+**Cons:**
+- Breaks programmer expectations if they write "natural" but suboptimal forms
+- Harder for newcomers to learn the language
+
+### Strategy C: Warning + Optional Rewrite
+
+Generate warnings for useless forms but allow compilation:
+
+**Warning example:**
+```
+Warning: This form is equivalent to a simpler expression:
+  (effective-address (abase ?base) (offset 0))
+Use `(effective-address (abase ?base))` instead.
+```
+
+**Pros:**
+- Educates programmers gradually
+- Doesn't break existing code
+- Allows programmer choice between verbosity and idiomatic style
+
+**Cons:**
+- Warnings can become annoying over time
+- Programmers might ignore warnings or suppress them
+- Doesn't guarantee optimal code generation
+
+### Strategy D: Accept All Forms (No Optimization)
+
+Allow any combination; generate corresponding instruction with all fields set:
+
+**Pros:**
+- Most permissive, least restriction
+- Simplest encoder implementation
+
+**Cons:**
+- Potentially suboptimal code (wasted bytes, slower execution)
+- Wastes register bandwidth setting unused fields
+- Doesn't teach idiomatic usage
+
+---
+
+## Recommended Approach: Strategy B with Education
+
+I recommend **Strategy B (error on useless forms)** because:
+
+1. **Performance matters** - i960 is a high-performance architecture; unnecessary instructions hurt
+2. **Teaches good habits** - forcing programmers to write simpler forms educates them about addressing modes
+3. **Smaller code footprint** - fewer bytes in generated machine code  
+4. **Clearer semantics** - each subcomponent combination has specific meaning; useless forms create ambiguity
+
+**Implementation:** The encoder should parse the subcomponents, detect useless patterns, and emit clear errors suggesting simpler alternatives.
+
+### Error Message Guidelines
+
+1. Be specific about which part is useless
+2. Suggest the simpler form to use instead
+3. Explain why it's better (faster, fewer bytes, clearer semantics)
+
+**Example error:**
+```
+Compiler Error at line 42:
+
+Error: Redundant offset component detected
+
+The following form is equivalent to a simpler expression:
+
+    (effective-address 
+      (abase ?my-pointer)
+      (offset 0))
+
+Replace with:
+
+    (effective-address (abase ?my-pointer))
+
+Reason: An offset of zero means the base register's value is used directly.
+         Using MEMA mode (with offset field) instead of MEMB register-indirect
+         mode requires extra encoding and may slow execution.
+```
+
+**Another example:**
+```
+Compiler Error at line 78:
+
+Error: Index component without displacement has no effect
+
+The following form is equivalent to:
+
+    (effective-address 
+      (abase ?base-var)
+      (index ?idx-reg 4))
+
+Replace with:
+
+    (effective-address (abase ?base-var))
+
+Reason: Without a non-zero displacement, the index field adds nothing to
+         address computation. Scale factor N is irrelevant - it only matters
+         when combined with displacement for indirect array access patterns.
+```
+
+---
+
+## Additional Considerations
+
+### When Optimization Might Be Wrong
+
+Some cases where "useless" optimization could be incorrect:
+
+1. **Debug builds** - sometimes programmers want verbose forms for readability
+2. **Documentation examples** - showing complex forms even if suboptimal
+3. **Macro expansion contexts** - macros might generate these forms intentionally
+
+**Mitigation:** Add compiler flags like `-no-optimize-addresses` or similar to disable useless-form rewriting in specific builds.
+
+### Compiler Flags Suggestion
+
+```bash
+# Default: error on useless forms (strict mode)
+lang0c -std=lang0-mem2345.c -o program.exe 
+
+# Disable optimization, allow any address form
+lang0c -no-optimize-addresses -std=lang0-mem2345.c -o relaxed-program.exe
+
+# Warning-only mode (less strict)
+lang0c -warn-useless-forms -std=lang0-mem2345.c ...
+```
+
+### Documentation for Programmers
+
+Programmer guide should say:
+
+```
+## Avoiding Useless Forms
+
+When writing effective address expressions, prefer simple forms over 
+equivalent but more complex compositions. Examples of useless forms to avoid:
+
+- Never use (offset 0) - just omit the offset component
+- Don't index with any scale unless you're also using displacement
+- Avoid adding zero to any address component
+- Don't multiply offsets by literal 1
+
+Index registers only have meaning when combined with a non-zero 
+displacement. Using them without displacement wastes encoding space.
+```
+
+---
+
+## Summary of Useless Form Patterns
+
+| Pattern | Reason It's Useless | Better Form |
+|---------|---------------------|--------------|
+| `(offset 0)` | Same as pure register indirect | `(abase ?base)` |
+| `(displacement 0)` with abase | Second word needed, no benefit | Omit displacement component |
+| `(index ?idx N)` without disp | Index field unused when no displacement | Omit index component |
+| `(offset (* ?n 1))` | Multiplication by identity | `(offset ?n)` |
+| `(offset (+ ?off 0))` | Adding zero | `(offset ?off)` |
+| Multiple zero components | Wastes fields | Remove zeros |
+| Any form with `abase ip` only | IP-relative needs displacement | Add `(displacement ?disp)` |
 
