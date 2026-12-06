@@ -728,7 +728,7 @@ Some addressing modes require an optional displacement from a second instruction
 - `(abase ?var) (index ?idx ?scale)` - index mode doesn't use displacement field
 
 **Two-word instructions** (displacement encoded separately):
-- `(ibase ip) (displacement ?disp)` - IP-relative with displacement
+- `(abase ip) (displacement ?disp)` - IP-relative with displacement
 - `(abase ?base-var) (displacement ?disp-val)` - abase + displacement mode
 - `(index ?idx-reg ?scale) (displacement ?disp-val)` - index + displacement mode  
 - `(abase ?base-var) (index ?idx-reg ?scale) (displacement ?disp-val)` - all three
@@ -805,7 +805,7 @@ Here's a quick reference table:
 | `(offset ?val)` | ✓ | MEMA 0b0 | Absolute offset only |
 | `(displacement ?disp)` | ✓ | MEMB 1100 | Displacement-only addressing |
 | `(abase ?var) (offset ?val)` | ✓ | MEMA 0b1 | Register indirect with offset |
-| `(ibase ip) (displacement ?disp)` | ✗ | N/A | Should be `(abase ip)` not `(ibase ip)` |
+| `(abase ip) (displacement ?disp)` | ✗ | N/A | Should be `(abase ip)` not `(abase ip)` |
 | `(abase ?var) (index ?idx ?scale)` | ✓ | MEMB 0111 | Scaled index addressing |
 | `(index ?idx ?scale) (displacement ?disp)` | ✓ | MEMB 1110 | Index with displacement (no abase) |
 | `(abase ?var) (displacement ?disp)` | ✓ | MEMB 1101 | Register indirect with displacement |
