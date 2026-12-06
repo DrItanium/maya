@@ -89,6 +89,8 @@ The displacement component specifies a signed byte displacement loaded from the 
 
 **Type constraint:** Displacement must be a signed 32-bit integer (any value from -2^31 to 2^31-1 bytes).
 
+**Zero-displacement handling:** Because stating a displacement declares the intent to use a full 32-bit signed integer, its presence signals a second 32-bit instruction word in the final encoding. A zero displacement therefore costs space that a mode not requiring displacement could avoid. lang0 accepts any displacement value as written, but the compiler should **honor the request and emit a warning** that a zero displacement is a waste of space, rather than silently dropping it. This preserves the programmer's explicit intent while alerting them to the inefficiency. (This is a compiler behavior, not a lang0 representation concern.)
+
 ---
 
 Scaled Index (`index`)
