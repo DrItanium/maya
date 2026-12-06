@@ -304,7 +304,7 @@ Memory operations use `(effective-address ...)` as one operand along with either
 ;; Load from instruction-relative address
 (ldw 
   (effective-address 
-    (ibase ip)
+    (abase ip)
     (displacement 256)   ; load from IP + 256 bytes
   )
   ?result-reg
@@ -472,3 +472,346 @@ The compositional approach makes it clearer what parts of the address are being 
 5. **Implicit Mode Selection:** The combination of subcomponents determines the effective address computation method
 
 This design provides a clean, compositional interface for expressing all i960 MEM format addressing modes while maintaining type safety and compile-time checking where possible.
+---
+
+## Legal Effective Address Combinations
+
+Based on the i960MC instruction format specification, not all combinations of subcomponents are valid. The i960 uses different MEMA and MEMB modes, each with specific constraints on which fields can be used together.
+
+### Addressing Mode Table (from i960MC Manual)
+
+| Mode Bits | Address Computation | Subcomponent Combination |
+|-----------|---------------------|-------------------------|
+| MEMA 0b0 | `offset` | `(offset ?val)` only - absolute offset mode |
+| MEMA 0b1 | `(abase) + offset` | `(abase ?var) (offset ?val)` |
+| MEMB 0b0100 | `(abase)` | `(abase ?var)` only - pure register indirect |
+| MEMB 0b0101 | `(IP) + displacement + 8` | `(abase ip) (displacement ?disp)` |
+| MEMB 0b0110 | *reserved* | **ILLEGAL** combination |
+| MEMB 0b0111 | `(abase) + (index)*2^scale` | `(abase ?var) (index ?idx-reg ?scale)` |
+| MEMB 0b1100 | `displacement` | `(displacement ?disp)` only - pure displacement |
+| MEMB 0b1101 | `(abase) + displacement` | `(abase ?var) (displacement ?disp)` |
+| MEMB 0b1110 | `(index)*2^scale + displacement` | `(index ?idx-reg ?scale) (displacement ?disp)` - no abase |
+| MEMB 0b1111 | `(abase) + (index)*2^scale + displacement` | All four components present |
+
+---
+
+### Valid Subcomponent Combinations
+
+#### Single Component Patterns
+
+```lang0
+;; Absolute offset only (MEMA, abase ignored)
+(effective-address 
+  (offset 256)
+)
+
+;; Pure register indirect (MEMB 0100)
+(effective-address 
+  (abase ?base-var)
+)
+
+;; Displacement only (MEMB 1100)
+(effective-address 
+  (displacement -512)
+)
+
+;; IP-relative addressing (MEMB 0101)
+(effective-address 
+  (abase ip)
+  (displacement ?disp-val)
+)
+```
+
+#### Two Component Patterns
+
+```lang0
+;; Register indirect with offset (MEMA 0b1)
+(effective-address 
+  (abase ?base-var)
+  (offset ?byte-offset)
+)
+
+;; Register indirect with displacement (MEMB 1101)
+(effective-address 
+  (abase ?base-var)
+  (displacement ?disp-val)
+)
+
+;; Index addressing (MEMB 0111)
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg ?scale)
+)
+
+;; Index with displacement (MEMB 1110 - note: NO abase here!)
+(effective-address 
+  (index ?idx-reg ?scale)
+  (displacement ?disp-val)
+)
+```
+
+#### Three Component Patterns
+
+```lang0
+;; All four except one
+(effective-address 
+  (abase ?base-var)
+  (offset ?byte-offset)
+  (displacement ?disp-val)
+)
+
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg ?scale)
+  (displacement ?disp-val)
+)
+```
+
+#### Four Component Pattern (MEMB 1111)
+
+```lang0
+;; Full combination: abase + index*scale + displacement
+(effective-address 
+  (abase ?base-var)
+  (index ?idx-reg ?scale)
+  (displacement ?disp-val)
+)
+
+;; Note: The i960 does NOT have a mode that uses all four components
+;; simultaneously with offset. Offset and displacement are mutually
+;; exclusive in practice - use one or the other, not both.
+```
+
+---
+
+### ILLEGAL Combinations
+
+These combinations violate i960 addressing mode encoding rules:
+
+#### 1. Missing Required Components
+
+```lang0
+;; ERROR: abase is required for all MEM format instructions except 
+;; pure displacement mode (which uses no abase field at all)
+(effective-address 
+  (offset ?val)          ;; This would be valid as absolute offset mode
+  (displacement ?disp)   ;; But combined? That's not a defined mode!
+)
+
+;; ERROR: Cannot have just displacement without abase unless it's pure displacement mode
+(effective-address 
+  (displacement ?disp)
+  (index ?idx ?scale)    ;; Adding index creates an undefined mode
+)
+```
+
+#### 2. Offset + Displacement Together
+
+According to the i960 manual, offset and displacement serve different addressing modes and are generally mutually exclusive:
+
+- **Offset** is used in MEMA format (unsigned byte offset, ignored if MEMB uses other modes)
+- **Displacement** comes from the optional second instruction word (signed 32-bit)
+
+The i960 does NOT have a defined mode that combines both offset and displacement. While our compositional form allows it syntactically, this should be flagged as invalid during instruction encoding:
+
+```lang0
+;; ILLEGAL in practice - undefined addressing mode on i960 hardware
+(effective-address 
+  (abase ?base-var)
+  (offset ?byte-offset)
+  (displacement ?disp-val)  ;; This combination has no defined semantics!
+)
+```
+
+**Alternative:** Choose one or the other:
+- Use offset for MEMA-style addressing
+- Use displacement for MEMB-style addressing
+
+#### 3. Index Without Abase
+
+Some index modes don't use abase at all:
+
+```lang0
+;; Valid in MEMB 1110 mode - index-only with displacement
+(effective-address 
+  (index ?idx-reg ?scale)
+  (displacement ?disp-val)
+)
+
+;; But adding abase would create an undefined mode!
+(effective-address 
+  (abase ?base-var)        ;; This creates MEMB 1111, not a different mode
+  (index ?idx-reg ?scale)
+  (displacement ?disp-val)
+)
+```
+
+**Note:** The MEMB 1110 vs 1111 distinction is subtle. The difference is whether the abase field is used in address computation. In our compositional form, both could be represented the same way; the encoder would need to know whether to include or exclude the abase field based on which mode is intended.
+
+#### 4. Invalid Scale Values
+
+```lang0
+;; ERROR: scale values beyond 16 are reserved
+(effective-address 
+  (abase ?base)
+  (index ?idx-reg 32)    ;; Scale encoding 2^5 = 32 doesn't exist!
+)
+
+;; ERROR: Non-power-of-2 scales are illegal
+(effective-address 
+  (abase ?base)
+  (index ?idx-reg 3)     ;; Not a power of 2, undefined mode
+)
+```
+
+#### 5. Global Register as Index
+
+Per i960 addressing mode tables, index registers must be local:
+
+```lang0
+;; ERROR: global registers cannot be used as index operands
+(effective-address 
+  (abase ?global-g0)     ; This is fine for abase field
+  (index ?global-g1 1)   ;; ERROR: g1 is a global, not allowed as index!
+)
+
+;; Valid - local register as index
+(effective-address 
+  (abase ?base-var)      ; Could be local or global
+  (index ?local-r0 1)    ; r0..r15 are local, OK for indexing
+)
+```
+
+---
+
+### Mode Encoding Details
+
+For reference, here's how the i960 encodes these modes in the instruction format:
+
+```c
+// From the InstructionFormats.md documentation:
+struct MEMA {
+    uint32_t offset : 12;          // bits 12-23 (or 4-15 depending on view)
+    uint32_t discriminant : 1;     // bit 24: if 0 = MEMA, if 1 = MEMB
+    uint32_t mode : 1;             // offset field interpretation
+    uint32_t abase : 5;            // bits 29-33
+    uint32_t srcDst : 5;           // src/dst register
+    uint32_t opcode : 8;           // upper nibble of opcode
+};
+
+struct MEMB {
+    uint32_t index : 5;            // bits 17-21
+    uint32_t unused : 2;           // bits 22-23 (for alignment)
+    uint32_t scale : 3;            // bits 24-26
+    uint32_t mode : 4;             // bits 27-30 (bit 12 set = MEMB always)
+    uint32_t abase : 5;            // bits 29-33
+    uint32_t srcDst : 5;           // src/dst register  
+    uint32_t opcode : 8;           // upper nibble of opcode
+};
+
+// The optional displacement is a second 32-bit word (if needed)
+```
+
+The `mode` field determines which addressing mode variant is used. Our compositional subcomponent form should map to these bit patterns during instruction encoding.
+
+---
+
+### Instruction Word Count Considerations
+
+Some addressing modes require an optional displacement from a second instruction word:
+
+**Single-word instructions** (displacement = 0):
+- `(abase ?var)` - no displacement needed
+- `(abase ?var) (offset ?val)` - offset fits in first word
+- `(abase ?var) (index ?idx ?scale)` - index mode doesn't use displacement field
+
+**Two-word instructions** (displacement encoded separately):
+- `(abase ip) (displacement ?disp)` - IP-relative with displacement
+- `(abase ?base-var) (displacement ?disp-val)` - abase + displacement mode
+- `(index ?idx-reg ?scale) (displacement ?disp-val)` - index + displacement mode  
+- `(abase ?base-var) (index ?idx-reg ?scale) (displacement ?disp-val)` - all three
+
+The encoder needs to determine whether the `displacement` subcomponent should be encoded as:
+1. **Zero** and omitted from instruction (single-word form)
+2. **Non-zero value** requiring second word (two-word form)
+3. **Present but zero** in second word (explicit single-word with displacement field = 0)
+
+This is an implementation detail; for now, any non-zero displacement implies a two-word instruction.
+
+---
+
+### Practical Guidelines for Effective Address Construction
+
+1. **Always provide `abase`** unless using pure displacement mode or IP-relative
+2. **Choose offset OR displacement**, not both (unless you want to target an undefined mode)
+3. **Index requires local registers only** - check register type before using as index
+4. **Scale must be power of 2**: 1, 2, 4, 8, or 16
+5. **IP-relative uses `(abase ip)`** in the abase position
+6. **Offset is unsigned bytes**, displacement is signed bytes  
+7. **Pure offset-only mode** (absolute addressing) uses only `(offset ?val)` with no abase
+
+---
+
+### Examples of Illegal Patterns and Why They're Problematic
+
+#### Example 1: Missing Base Address
+
+```lang0
+;; This would be an undefined instruction on i960
+(effective-address 
+  (offset 256)          ; offset only - valid as absolute addressing
+  (index ?idx 1)        ;; Adding index creates undefined behavior!
+)
+```
+
+**Why illegal:** The i960 doesn't have a mode that combines pure offset with scaled indexing. These are separate addressing mechanisms used in different instruction format variants.
+
+#### Example 2: Using Displacement and Offset Simultaneously
+
+```lang0
+;; While syntactically valid in lang0, this has no defined meaning
+(effective-address 
+  (abase ?base)
+  (offset 16)           ; MEMA-style offset field
+  (displacement -8)     ; MEMB-style displacement from second word
+)
+```
+
+**Why problematic:** The i960 addressing modes are mutually exclusive in practice. Using both fields would require a mode that doesn't exist, leading to undefined behavior or invalid opcode fault.
+
+#### Example 3: Global Register as Index
+
+```lang0
+;; Type error at compile time
+(effective-address 
+  (abase ?global-g0)    ; Valid - globals can be base addresses
+  (index ?global-g1 4)  ;; ERROR - global registers not allowed as index!
+)
+```
+
+**Why illegal:** The i960 addressing mode tables specify that index field must contain local register numbers. Using a global would produce an invalid opcode on the processor.
+
+---
+
+## Summary of Legal Combinations
+
+Here's a quick reference table:
+
+| Subcomponents Provided | Legal? | Corresponding i960 Mode | Notes |
+|------------------------|--------|------------------------|---------|
+| `(abase ?var)` | ✓ | MEMB 0100 | Pure register indirect |
+| `(offset ?val)` | ✓ | MEMA 0b0 | Absolute offset only |
+| `(displacement ?disp)` | ✓ | MEMB 1100 | Displacement-only addressing |
+| `(abase ?var) (offset ?val)` | ✓ | MEMA 0b1 | Register indirect with offset |
+| `(abase ip) (displacement ?disp)` | ✗ | N/A | Should be `(abase ip)` not `(abase ip)` |
+| `(abase ?var) (index ?idx ?scale)` | ✓ | MEMB 0111 | Scaled index addressing |
+| `(index ?idx ?scale) (displacement ?disp)` | ✓ | MEMB 1110 | Index with displacement (no abase) |
+| `(abase ?var) (displacement ?disp)` | ✓ | MEMB 1101 | Register indirect with displacement |
+| `(abase ?base) (index ?idx ?scale) (displacement ?disp)` | ✓ | MEMB 1111 | Full combination mode |
+| `(offset ?val) (displacement ?disp)` | ✗ | Undefined | No such mode exists |
+| `(abase ?var) (offset ?val) (displacement ?disp)` | ⚠️ | Undefined* | Combination not officially defined |
+
+*\*This combination may or may not have special handling - needs clarification.*
+
+---
+
