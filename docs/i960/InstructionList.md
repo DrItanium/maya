@@ -1,7 +1,7 @@
-
+The following is the list of i960 instructions sorted by opcode. 
 # Instruction List by Opcode
 | Opcode | Instruction Type |  Mnemonic  |  Operands  | Page | Architecture Level | 
-| ----    | ----              | ----     |  ----        | ----  | ---- |
+| ----    | ----              | ----     |  ----      | ---- | ----               |
 | 0x08   |    CTRL         |  b       |  targ                      | 17-16 | Core | 
 | 0x09   |    CTRL         |  call    |  targ                      | 17-25 | Core | 
 | 0x0A   |    CTRL         |  ret     |                            | 17-116 | Core | 
@@ -203,3 +203,26 @@
 | 0x79C  |   REG        | mulrl    | src1,      src2,   dst    | 17-101 | Numerics |
 | 0x79D  |   REG        | subrl    | src1,      src2,   dst    | 17-143 |  Numerics |
 | 0x79F  |   REG        | addrl    | src1,      src2,   dst    | 17-8 | Numerics |
+
+
+# Pseudo Instructions
+
+| Opcode | Instruction Type |  Mnemonic  |  Operands  | Page | Architecture Level | 
+| ----   | ----              | ----     |  ----      | ---- | ----               |
+| N/A    | REG or MEM | ldconst | src, dest | N/A | Core |
+
+
+## ldconst
+
+ldconst is a pseudo instruction which allows one to load a constant or symbol into a register. Here is a non-exhaustive list of conversions
+
+| Constant Value | Resultant Expression | Notes | 
+| ----               | ----                 | ----  |
+| [0, 31]            | `mov ?constant, ?dest` |     |
+| -1                 | `not 0, ?dest`         |     |
+| [-31, -2]          | `subo (abs ?constant), 0, ?dest` | take the absolute value of the constant to get the proper subtraction quotient |
+| default            | `lda ?constant, ?dest` | It is up to the assembler or compiler to select the proper offset or displacement form |
+
+From the gnu assembler perspective, the ldconst expression does not accept floating point numbers directly but the binary equivalent can be used safely for this.
+
+
