@@ -29,3 +29,5 @@ cmd/embedded/bin
 cmd/embedded/lib
 cmd/embedded/lib64
 cmd/embedded/pyvenv.cfg
+
+tmp/

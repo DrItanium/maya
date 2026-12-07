@@ -227,8 +227,13 @@ ldconst is a pseudo instruction which allows one to load a constant or symbol in
 | Constant Value | Resultant Expression | Notes | 
 | ----               | ----                 | ----  |
 | [0, 31]            | `mov ?constant, ?dest` |     |
-| -1                 | `not 0, ?dest`         |     |
-| [-31, -2]          | `subo (abs ?constant), 0, ?dest` | take the absolute value of the constant to get the proper subtraction quotient |
+| [32, 62]           | `addo 31, (- ?constant 31), ?dest` | |
+| 64                 | `shlo 6, 1, ?dest` | Power of two |
+| 128                | `shlo 7, 1, ?dest` | Power of two |
+| 256                | `shlo 8, 1, ?dest` | Power of two |
+| 512                | `shlo 9, 1, ?dest` | Power of two |
+| remaining power of two numbers | `shlo (corresponding-power ?constant), 1, ?dest` | [10,31] |
+| [-31, -1]          | `subo (abs ?constant), 0, ?dest` | take the absolute value of the constant to get the proper subtraction quotient |
 | default            | `lda ?constant, ?dest` | It is up to the assembler or compiler to select the proper offset or displacement form |
 
 From the gnu assembler perspective, the ldconst expression does not accept floating point numbers directly but the binary equivalent can be used safely for this.
