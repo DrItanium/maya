@@ -37,3 +37,14 @@ When acting on lang0 development, you are only to help with the crafting of spec
 - The cortex directory contains _ideas_ for lang0 not legal source code. It is no where done yet. This will change later on.
 - When crafting specifications for lang0 you do not need to care about the C and C++ code that makes up the maya language
 
+
+# Manuals in the docs directory
+
+The manuals in the docs directory are there to assist humans and agents in doing development. If you are going to convert the pdfs (especially the i960 related ones) to text then make sure you
+preserve the layout of the document. Otherwise, you'll get confused very quickly. The documents are OCR scanned and have typos and inconsistencies that are best resolved by a human.
+
+# other things
+
+The i960 knowledge directory (docs/i960) is hand maintained by the developer of this mono repo. Do not go in there and start messing around with stuff. You are not the ultimate maintainer, I am and I
+don't like seeing halucinations in there. If you want to add knowledge of your own then please put it in a subfolder marked agents.
+
