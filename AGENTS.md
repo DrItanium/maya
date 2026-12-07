@@ -17,6 +17,9 @@ The layout of this project is pretty simple but basically breaks different aspec
 
 ## Modifying maya for new functionality 
 
+Adding new functionality to maya should be done by a human as it is much easier for them to reason what is going on. If you run into problems integrating features please follow the notes here
+but make sure that your user is not left out of the loop.
+
 ### Adding new user defined functions
 
 If you want to add a new user defined function it needs be done in the electron directory and follow the design where the header provides a new registration function to call. This registration
@@ -26,10 +29,11 @@ function is then called inside the construction for the Environment. Do not use 
 
 - Because of the use of C++ code, the `constructs-to-c` function may act _very_ strange if you use lambdas to register. So it is not supported but still enabled if one wants to use it.
 
-## Lang0 development
+## Lang0 documentation development
 
-When acting on lang0 development, especially the crafting of specifications there are some aspects that need to be understood.
+When acting on lang0 development, you are only to help with the crafting of specifications to help me identify the edges and loose threads.
 
 - When reading the lang0 specifications you need to also keep the docs/i960 folder in mind as well.
 - The cortex directory contains _ideas_ for lang0 not legal source code. It is no where done yet. This will change later on.
-- when crafting specifications for lang0 you do not need to care about the C and C++ code that makes up the maya language
+- When crafting specifications for lang0 you do not need to care about the C and C++ code that makes up the maya language
+
