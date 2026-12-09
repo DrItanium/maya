@@ -7,3 +7,4 @@ understand. Using CLIPS/LISP syntax makes this very easy to do.
 It is not a LISP-like language because I find the concept of linked-lists as a core data structure to be quite gross. 
 I also want to be able to maintain the concepts of SYMBOLS and STRINGS having special meaning within the language itself.
 
+The [lang0 philosophy](philosophy.md) describes how source layout, local scope, and point-of-use choices should make these relationships explicit.
