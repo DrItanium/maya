@@ -1,6 +1,6 @@
 # lang0 philosophy: make relationships visible
 
-Status: Design philosophy for evaluating lang0 proposals, not a complete grammar or an implementation specification. The examples below illustrate existing directions; `progn` is the settled layer-0 head for an eager ordered body, while some other spellings and optional name positions remain provisional.
+Status: Design philosophy for evaluating lang0 proposals, not a complete grammar or an implementation specification. The examples below illustrate existing directions; `progn` is the settled layer-0 head for an eager ordered body, and `body` is the settled head specifically for a branch-if's inline deferred taken arm. Both place an optional name immediately after the head; other spellings remain provisional.
 
 ## Intent
 
@@ -15,7 +15,7 @@ Lang0 should make the relationships a reader needs to understand visible in the 
 3. **Use nesting to show containment and dependency.** A nested expression supplies a value to its enclosing operation; an explicitly body-bearing form groups an ordered region of work and owns its local bindings. An ordinary operation's parentheses express association, not a new lexical scope. Depth should reveal a relationship, not merely add punctuation.
 4. **Make name lifetime legible.** A name introduced in a body-bearing scope is available within that scope and not outside it; a body's result may still carry a value outward. `bind` changes the nearest visible binding if there is one, and otherwise introduces one in the nearest body-bearing scope. Therefore an inner `bind` is not an implicit shadowing declaration. A name's lexical lifetime is distinct from the lifetime of the value it holds, a runtime activation, or a physical register's live range.
 5. **Never substitute an implicit dependency for an explicit one.** A variable's current value, an address held in that value, a condition-code state, and the address of possible storage for the variable are different things. A condition-code consumer must identify a valid producer rather than reading whatever the hardware happens to hold. If a meaningful dependency cannot be proved, report it rather than guess, silently replay work, or conjure a default.
-6. **Make control-flow boundaries visible.** A named body's entrance is not itself a jump, and a branch is not a call. Lexical visibility of a name does not guarantee that every transfer to it is valid. Source layout should help a reader see the entry, the possible path, and what happens on ordinary completion; any exceptional path needs an explicit contract.
+6. **Make control-flow boundaries visible.** A named body's entrance is not itself a jump, and a branch is not a call. Lexical visibility of a name does not guarantee that every transfer to it is valid. An eager `progn` can complete at its end; a selected branch-if `(body ...)` cannot and must explicitly specify its exit on every reachable path. The not-taken branch-if path continues in sequence, but the compiler must not invent a taken-arm join. Source layout should help a reader see the entry, the possible path, and which exit is actually taken.
 
 For example, in the working body-and-binding notation:
 
