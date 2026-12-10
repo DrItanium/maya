@@ -30,11 +30,19 @@ For example, in the working body-and-binding notation:
 
 The nested arithmetic shows where each input is used. The inner body's `?local` belongs to that body, while the outer `?sum` remains available after it. The inner body can produce a value without exporting its local name. This example does not prescribe final form names or imply that all parentheses introduce scopes.
 
-## Layers of expression
+## Layered language design
 
-Raw lang0 is the explicit foundation, not a requirement that every program be written at the same level of detail. Higher layers can provide familiar constructs from other languages by expressing them in terms of lower-layer relationships. A construct belongs in a higher layer when it can spare the programmer repetition without making its effects, dependencies, or scope misleading.
+Lang0 is a hierarchy of language layers, not a single flat set of features. Each layer depends on the layer immediately below it for the capabilities it uses. The hierarchy bottoms out at the compiler/interpreter layer; that layer is not itself another language layer to which source constructs can appeal for missing semantics.
 
-Using a higher-layer construct is itself a visible, point-of-use choice: a reader should recognize the abstraction where it appears and be able to understand what it means in terms of the underlying layer. Higher layers may infer or package details that raw lang0 asks the programmer to state, but they must preserve its observable behavior and make their own scope and lifetime rules clear. This keeps the raw language small and inspectable without forbidding more convenient ways to write programs.
+- **Layer -1 (or lower): compiler/interpreter.** This is the bottom of the hierarchy. It takes the language layers and compiles or interprets them to produce their output. Its implementation will use CLIPS and C++. Its detailed architecture does not need to be specified now.
+- **Layer 0: instruction layer.** This is the lowest source-language layer. It exposes the instructions and other primitive constructs that higher layers need to express their behavior. It must have explicit contracts for the capabilities higher layers build on; not every primitive has to correspond one-to-one with an i960 instruction.
+- **Higher layers:** These express more convenient constructs using the capabilities of lower layers. Functions, for example, are higher-layer syntactic sugar rather than an unexplained compiler-level primitive. The exact number of higher layers, their boundaries, and the complete inventory of instruction-layer primitives remain to be designed.
+
+A programmer may use forms from several language layers in one program. The compiler/interpreter translates higher-layer forms into lower-layer forms, ultimately reaching the instruction layer and then its implementation. Using a higher-layer form is a visible, point-of-use choice: a reader should recognize the abstraction where it appears and be able to understand its meaning in terms of lower-layer relationships. Higher layers may infer or package details that the instruction layer asks the programmer to state, but must preserve its observable behavior and make their own scope and lifetime rules clear.
+
+**Do not bypass a missing lower-layer capability.** Before specifying a higher-layer feature, identify the lower-layer operations and contracts needed to express it, including its effects, dependencies, scope, and control flow. If those capabilities are absent or insufficient, discuss and, if appropriate, specify the missing lower-layer feature first. Do not grant the higher layer special semantics available only through the compiler/interpreter or an ad hoc lowering shortcut. An implementation may optimize a translation, but the result must retain the semantics of the layer-by-layer expression.
+
+The instruction layer includes binding, ordered bodies and their scopes, named body entrances, and explicit control transfers as compositional primitives, alongside its instruction-facing operations. `if` and functions are higher-layer constructs. The existing drafts illustrate their behavior but do not settle final syntax, entry validity, or the exact lower-layer mechanisms needed for function arguments, return, and state. Those mechanisms must be identified and specified before a function contract is complete; doing so does not require finishing the compiler/interpreter design first.
 
 ## A review test for new proposals
 
@@ -46,6 +54,7 @@ When considering a lang0 feature, ask:
 - Are value, address, condition-code, and control-flow dependencies stated rather than inferred from incidental machine state?
 - Can the compiler choose registers, encodings, and private labels without changing what the source visibly promises?
 - Could this construct live in a higher layer while preserving the underlying behavior and making its use recognizable?
+- Can each capability it needs be expressed by the layer immediately below it, or must that lower layer be specified first?
 
 If a proposal makes the common path shorter by hiding one of these answers, it should justify that trade-off rather than treating brevity as clarity. Conversely, extra syntax that only exposes an encoding detail, without clarifying a source-level relationship, does not serve this philosophy.
 
