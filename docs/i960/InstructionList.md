@@ -155,8 +155,8 @@ The following is the list of i960 instructions sorted by opcode.
 | 0x681  |   REG            | logepr     | src1,      src2,   dst    | 17-82 | Numerics | No | No |
 | 0x682  |   REG            | logr       | src1,      src2,   dst    | 17-85 | Numerics | No | No |
 | 0x683  |   REG            | remr       | src1 ,     src2,   dst    | 17-112 | Numerics | No | No |
-| 0x684  |   REG            | cmpor      | src1,      src2           | 17-38 | Numerics | No | No |
-| 0x685  |   REG            | cmpr       | src1,      src2           | 17-40 | Numerics | No | No |
+| 0x684  |   REG            | cmpor      | src1,      src2           | 17-38 | Numerics | Yes | No |
+| 0x685  |   REG            | cmpr       | src1,      src2           | 17-40 | Numerics | Yes | No |
 | 0x688  |   REG            | sqrtr      | src,       dst            | 17-137 | Numerics | No | No |
 | 0x689  |   REG            | expr       | src,       dst            | 17-66 | Numerics | No | No |
 | 0x68A  |   REG            | logbnr     | src,       dst            | 17-80 | Numerics | No | No |
@@ -169,8 +169,8 @@ The following is the list of i960 instructions sorted by opcode.
 | 0x691  |   REG            | logeprl    | src1,      src2,   dst    | 17-82 | Numerics | No | No |
 | 0x692  |   REG            | logrl      | src1,      src2,   dst    | 17-85 | Numerics | No | No |
 | 0x693  |   REG            | remrl      | src1,      src2,   dst    | 17-112 | Numerics | No | No |
-| 0x694  |   REG            | cmporl     | src1,      src2           | 17-38 | Numerics | No | No |
-| 0x695  |   REG            | cmprl      | src1,      src2           | 17-40 | Numerics | No | No |
+| 0x694  |   REG            | cmporl     | src1,      src2           | 17-38 | Numerics | Yes | No |
+| 0x695  |   REG            | cmprl      | src1,      src2           | 17-40 | Numerics | Yes | No |
 | 0x698  |   REG            | sqrtrl     | src,       dst            | 17-137 | Numerics | No | No |
 | 0x699  |   REG            | exprl      | src,       dst            | 17-66 | Numerics | No | No |
 | 0x69A  |   REG            | logbnrl    | src,       dst            | 17-80 | Numerics | No | No |

@@ -224,12 +224,13 @@ The MEMA format provides two addressing modes:
 - absolute offset
 - register indirect with offset
 
-The offset field specifies an unsigned byte offset from 0 to 4096. 
+The offset field specifies an unsigned byte offset from 0 to 4095.
+The 80960MC manual prints 4096 as the upper bound here, but the 12-bit offset field cannot encode 4096.
 The abase field specifies a global or local register that contains an address in memory. 
 The address is interpreted as either a virtual address or a physical address depending on whether the processor is operating in virtual-addressing or physical-addressing mode, respectively.
 
 For the absolute offset addressing mode (the mode bit is clear), the processor interprets the offset field as an offset from byte 0 of the current process address space. 
-The abase field is ignored. Using this addressing mode along with the Ida instruction allows a constant of from 0 to 4096 to be loaded into a register.
+The abase field is ignored. Using this addressing mode along with the Ida instruction allows a constant of from 0 to 4095 to be loaded into a register.
 
 For the register indirect with offset addressing mode (the mode bit is set), the value in the offset field is added to the address in the abase register. 
 Setting the offset value to zero creates a register indirect addressing mode; however, this operation can generally be carried out faster by using the MEMB version of this addressing mode.
