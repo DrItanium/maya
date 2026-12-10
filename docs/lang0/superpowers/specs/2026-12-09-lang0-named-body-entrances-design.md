@@ -9,7 +9,7 @@ This design concerns source-level destinations, not register allocation, instruc
 ## Approaches considered
 - A standalone `[check]` between body forms identifies a position without a new form, but separates the entrance from the code whose execution it begins.
 - `([check] <expression>)` associates a destination with an expression, but introduces a general expression wrapper solely to name its entry.
-- An **optional name on an existing body** associates the entrance with an ordered region of code, without an extra wrapper or a special loop form. This is the direction chosen for this draft. The body needs to contain the expression to be revisited; naming a branch's taken body does not also name the branch's condition.
+- An **optional name on an existing body** associates the entrance with an ordered region of code, without an extra wrapper or a special loop form. This is the direction chosen for this draft. To revisit an expression, the body must contain it; an empty named body is nevertheless valid, and naming a branch's taken body does not also name the branch's condition.
 
 ## Working source shape
 An explicit `INSTANCE_NAME` token such as `[check]` in a body-bearing form's name position denotes that body's entrance. An omitted token leaves the body anonymous in the source. This is an optional *source-visible* name, not a claim that the compiler has no private machine destinations for unnamed bodies. The proposed placement is immediately before the body's ordered forms:
@@ -20,9 +20,11 @@ An explicit `INSTANCE_NAME` token such as `[check]` in a body-bearing form's nam
 
 (body [taken]
   <form> ...)
+
+(progn [empty])
 ```
 
-The `progn` head is provisional, as in the earlier lang0 drafts. `(body ...)` is already the working shape of a branch's deferred taken body. An implicit routine body should follow the same naming principle if it can be named, but the placement of its optional name relative to a routine's name and parameters is not specified here.
+The `progn` head is provisional, as in the earlier lang0 drafts. `(body ...)` is already the working shape of a branch's deferred taken body. A layer-0 body may also have no forms, with or without an optional name: it performs no body-form effects and completes normally as `void`, not with an ordinary value or `FALSE`. Its name still identifies an entrance but does not make an otherwise ineligible transfer valid; an empty body's normal completion is not an explicit `b`. An implicit routine body should follow the same naming principle if it can be named, but the placement of its optional name relative to a routine's name and parameters is not specified here.
 
 An explicit body name is introduced **in that body's immediate parent**, regardless of what kind of form the parent is. Its visibility and lexical lifetime follow the same scope boundaries as lang0 variables: the parent and code nested within its scope can refer to the name, but the name does not escape that scope merely because the body executes or completes. The name is resolvable throughout that parent scope, including in forms written before the named body; no separate forward declaration is required. A named routine's body can therefore expose its name to the translation-unit parent; a nested named body's name belongs to its own parent instead of to the body it names. Code inside the named body can resolve its name through that parent. This is a rule about where a name is available in source, not about the lifetime of a runtime invocation or a stored code address. Duplicates within one scope or along its lexical ancestor chain are invalid as specified below.
 
