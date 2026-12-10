@@ -33,6 +33,8 @@ Status: Working reference for the language-design discussion; unresolved items a
 
 **Direction established for layer-0 branch-if chains:** The outermost branch-if owns the chain's shared continuation, but the chain produces no ordinary value there: a selected deferred body's final value does not flow into the chain, and an unmatched path supplies no fallback. Such a chain cannot satisfy an ordinary-value-required operand or `bind` right-hand side. This is not a blanket `void` classification for branch-if, whose not-taken result may still carry CCR provenance through `(cc ...)` to the next nested test. A higher-layer `if` must construct its established result through lower-layer operations rather than borrow a value from the branch-if chain; its `FALSE` fallback remains specific to `if`.
 
+**Direction established for layer-0 test-if results:** A test-if instruction materializes its selected condition on a live CCR reference as an ordinary word: 1 when met and 0 otherwise. It does not extract the CCR bit pattern or change AC.cc. Its result separately carries the same CCR provenance forward for an explicit `(cc ...)` use while the original state remains live; a later clobber invalidates that reference without changing the already produced 1/0 word. This does not yet define how a higher-layer `if` interprets its condition.
+
 **Still to settle:** Which other forms are `void`. `if` is value-producing on normal completion, including when a selected branch ends with a `void` effect.
 
 ## 4. One variable and operand convention
