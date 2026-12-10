@@ -1,6 +1,6 @@
 # lang0 philosophy: make relationships visible
 
-Status: Design philosophy for evaluating lang0 proposals, not a grammar or an implementation specification. The examples below illustrate existing directions; their form names are not final syntax.
+Status: Design philosophy for evaluating lang0 proposals, not a complete grammar or an implementation specification. The examples below illustrate existing directions; `progn` is the settled layer-0 head for an eager ordered body, while some other spellings and optional name positions remain provisional.
 
 ## Intent
 
@@ -28,7 +28,7 @@ For example, in the working body-and-binding notation:
   ?sum)
 ```
 
-The nested arithmetic shows where each input is used. The inner body's `?local` belongs to that body, while the outer `?sum` remains available after it. The inner body can produce a value without exporting its local name. This example does not prescribe final form names or imply that all parentheses introduce scopes.
+The nested arithmetic shows where each input is used. The inner body's `?local` belongs to that body, while the outer `?sum` remains available after it. The inner body can produce a value without exporting its local name. This example does not settle any still-open spellings or imply that all parentheses introduce scopes.
 
 ## Layered language design
 

@@ -1,5 +1,5 @@
 # Lang0 condition-code dependencies — working specification
-Status: Working specification for the agreed source-level direction, not an implementation plan or a finalized grammar. Open decisions are called out below. Form names and operand positions in examples are illustrative. This document extends [the lang0 contracts reference](2026-12-03-lang0-contracts.md) and [the structured-language draft](2026-12-02-i960-structured-language-design.md).
+Status: Working specification for the agreed source-level direction, not an implementation plan or a finalized grammar. Open decisions are called out below. Example spellings and positions remain illustrative where not otherwise established; `progn` is the settled head for eager ordered bodies. This document extends [the lang0 contracts reference](2026-12-03-lang0-contracts.md) and [the structured-language draft](2026-12-02-i960-structured-language-design.md).
 
 ## Problem and boundary
 On the i960, the condition code is a field of the arithmetic controls register (AC.cc). Compare instructions such as `cmpo` and `cmpi` establish it implicitly; branch-if instructions inspect it implicitly. A source tree that records only explicit instruction operands cannot express the compare-to-branch dependency or protect it from another CCR writer.

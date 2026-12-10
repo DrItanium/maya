@@ -24,7 +24,7 @@ An explicit `INSTANCE_NAME` token such as `[check]` in a body-bearing form's nam
 (progn [empty])
 ```
 
-The `progn` head is provisional, as in the earlier lang0 drafts. `(body ...)` is already the working shape of a branch's deferred taken body. A layer-0 body may also have no forms, with or without an optional name: it performs no body-form effects and completes normally as `void`, not with an ordinary value or `FALSE`. Its name still identifies an entrance but does not make an otherwise ineligible transfer valid; an empty body's normal completion is not an explicit `b`. An implicit routine body should follow the same naming principle if it can be named, but the placement of its optional name relative to a routine's name and parameters is not specified here.
+The `progn` head is the established layer-0 symbol for an eager ordered body; the shown position of optional `[name]` remains provisional. `(body ...)` remains the working shape of a branch's deferred taken body, not a general lazy ordered-body form. A distinct lazy-body head may be considered in the future, but none is specified here. A layer-0 body may also have no forms, with or without an optional name: it performs no body-form effects and completes normally as `void`, not with an ordinary value or `FALSE`. Its name still identifies an entrance but does not make an otherwise ineligible transfer valid; an empty body's normal completion is not an explicit `b`. An implicit routine body should follow the same naming principle if it can be named, but the placement of its optional name relative to a routine's name and parameters is not specified here.
 
 An explicit body name is introduced **in that body's immediate parent**, regardless of what kind of form the parent is. Its visibility and lexical lifetime follow the same scope boundaries as lang0 variables: the parent and code nested within its scope can refer to the name, but the name does not escape that scope merely because the body executes or completes. The name is resolvable throughout that parent scope, including in forms written before the named body; no separate forward declaration is required. A named routine's body can therefore expose its name to the translation-unit parent; a nested named body's name belongs to its own parent instead of to the body it names. Code inside the named body can resolve its name through that parent. This is a rule about where a name is available in source, not about the lifetime of a runtime invocation or a stored code address. Duplicates within one scope or along its lexical ancestor chain are invalid as specified below.
 
@@ -61,7 +61,7 @@ The proven body identity allows fixed-target branch lowering at that site. A bod
 A compiler may eventually allow the existing effective-address forms to consume a body reference as a component of control-transfer operations, including calls. This possibility does not make `[name]` a raw address at source level, does not make an arbitrary named body callable, and does not add a legal operand to the current [MEM-format effective-address draft](2026-12-05-lang0-mem-format-effective-address-arguments.md). The forms, permitted body kinds, address representation, and call/return behavior require a later specification.
 
 ## Control-flow example
-All heads and positions below are illustrative rather than final syntax. The example uses an enclosing, optionally named `progn` body so the comparison and branch test both lie **inside** the entrance being revisited:
+The `progn` head is established; other heads and positions below follow their separate contracts or remain illustrative. The example uses an enclosing, optionally named `progn` body so the comparison and branch test both lie **inside** the entrance being revisited:
 
 ```lisp
 (routine [count-up] ()
@@ -89,7 +89,7 @@ Alternatively, a directly named branch-if destination can express the back-edge 
   ?i)
 ```
 
-When `bne` is taken, control restarts `[check]`; it does not complete a taken body or reach the branch-if's old join. When it is not taken, execution continues after the `progn`. The binding of `?i` belongs to the enclosing routine, so the update persists across re-entry; any binding owned by `[check]` would instead start fresh. This illustration does not fix the final `routine`, `progn`, or branch-if spellings.
+When `bne` is taken, control restarts `[check]`; it does not complete a taken body or reach the branch-if's old join. When it is not taken, execution continues after the `progn`. The binding of `?i` belongs to the enclosing routine, so the update persists across re-entry; any binding owned by `[check]` would instead start fresh. This illustration does not fix the final `routine` or branch-if spellings or the position of optional `[check]`.
 
 The named destination in this illustration could instead be a visible local `?destination` bound to `[check]`, provided the single-target proof establishes `[check]` on every path where `bne` is taken. If some taken paths could instead select another body, that variable-held branch-if is invalid in the initial design even when the other body is also active.
 
