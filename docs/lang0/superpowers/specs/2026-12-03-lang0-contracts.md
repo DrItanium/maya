@@ -57,5 +57,5 @@ Status: Working reference for the language-design discussion; unresolved items a
 
 **Still to settle:** The precise builtin set and how either assembly path is assembled and loaded by an on-device interactive system.
 
-## Next decision
+## Remaining result question
 Which other forms should be classified as `void` rather than value-producing?
