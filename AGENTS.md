@@ -33,6 +33,11 @@ function is then called inside the construction for the Environment. Do not use 
 
 When acting on lang0 development, you are only to help with the crafting of specifications to help me identify the edges and loose threads.
 
+- In lang0 design and specification Markdown, soft-wrap prose paragraphs, including list items, at
+  approximately 100 columns. Separate distinct paragraphs with blank lines rather than running them
+  together on one line. Keep code blocks, tables, URLs, and indivisible tokens intact. Markdown links
+  may exceed 100 columns to keep their syntax together; reflowing must not change Markdown structure
+  or the meaning of the specification.
 - When reading the lang0 specifications you need to also keep the docs/i960 folder in mind as well.
 - The cortex directory contains _ideas_ for lang0 not legal source code. It is no where done yet. This will change later on.
 - When crafting specifications for lang0 you do not need to care about the C and C++ code that makes up the maya language

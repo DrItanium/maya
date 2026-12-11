@@ -1,36 +1,132 @@
 # i960 structured language — discussion draft
-Status: Working draft for further brainstorming, not an implementation specification or an approved syntax.
+Status: Working draft for further brainstorming, not an implementation specification or an approved
+syntax.
 
 ## Intent
-Describe a low-level, CLIPS/Lisp-shaped language over i960 assembly. Parentheses express association and value dependencies: a nested expression can supply a result to its parent, inverting the flat instructions eventually needed to compute that result. Keep register allocation and instruction scheduling out of the source-level structural discussion for now.
+Describe a low-level, CLIPS/Lisp-shaped language over i960 assembly. Parentheses express association
+and value dependencies: a nested expression can supply a result to its parent, inverting the flat
+instructions eventually needed to compute that result. Keep register allocation and instruction
+scheduling out of the source-level structural discussion for now.
 
 ## Existing foundation and constraints
-- `electron/ParsingExtensions.cc` exposes CLIPS scanner tokens through `next-token` as kind/value pairs. The existing `cortex/tokenizer.clp` is the required first parsing pass: it builds parent/child expression objects from parentheses for later modules to interpret. `cortex/l0.clp` sketches operation packages whose destination registers are assigned later.
-- The scanner distinguishes symbols, strings, integers, floats, instance names, local and global single-/multifield variables, bare wildcards, and `~`, `&`, `|` constraint tokens. Form heads such as `load` are ordinary symbols, not new lexer tokens.
-- i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example, produces four separately accessible words in a register group. The allocator must respect the target's group-placement constraints; this draft does not prescribe an allocation algorithm.
-- `cortex/ideas.l0` is an earlier exploratory sketch with some different variable conventions. In particular, its comments give `$?` and `$?*…*` other meanings. Its value-first store order agrees with the source order chosen here.
+- `electron/ParsingExtensions.cc` exposes CLIPS scanner tokens through `next-token` as kind/value
+  pairs. The existing `cortex/tokenizer.clp` is the required first parsing pass: it builds
+  parent/child expression objects from parentheses for later modules to interpret. `cortex/l0.clp`
+  sketches operation packages whose destination registers are assigned later.
+- The scanner distinguishes symbols, strings, integers, floats, instance names, local and global
+  single-/multifield variables, bare wildcards, and `~`, `&`, `|` constraint tokens. Form heads such
+  as `load` are ordinary symbols, not new lexer tokens.
+- i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
+  produces four separately accessible words in a register group. The allocator must respect the
+  target's group-placement constraints; this draft does not prescribe an allocation algorithm.
+- `cortex/ideas.l0` is an earlier exploratory sketch with some different variable conventions. In
+  particular, its comments give `$?` and `$?*…*` other meanings. Its value-first store order agrees
+  with the source order chosen here.
 
 ## Approaches considered
-- Entirely nested expressions make dependency and scope easy to see, but reusing a computed value requires repeated work or some way to name it.
-- Routine-wide CLIPS-style bindings make shared values easy to name, but the rules for introduction, shadowing, and visibility from nested expressions need care.
-- The current direction combines nesting for direct data dependencies with `bind` for a named value chain that can be reused or updated. Routines and other forms accepting a body of expressions are scope-bearing. `bind` updates the nearest visible lexical binding if one exists; otherwise it creates a new binding owned by the nearest body-bearing form. It does not implicitly shadow an outer binding. A mandatory `let` around every shared value was not selected.
+- Entirely nested expressions make dependency and scope easy to see, but reusing a computed value
+  requires repeated work or some way to name it.
+- Routine-wide CLIPS-style bindings make shared values easy to name, but the rules for introduction,
+  shadowing, and visibility from nested expressions need care.
+- The current direction combines nesting for direct data dependencies with `bind` for a named value
+  chain that can be reused or updated. Routines and other forms accepting a body of expressions are
+  scope-bearing. `bind` updates the nearest visible lexical binding if one exists; otherwise it
+  creates a new binding owned by the nearest body-bearing form. It does not implicitly shadow an
+  outer binding. A mandatory `let` around every shared value was not selected.
 
 ## Current structural direction
-- Programmers write compact headed forms, rather than verbose internal `op`/`source`/`result` records. A routine's parameter list follows its name; the final form's value supplies its result when one exists. When its final form is `void` or the body is empty, the routine has no return value. `FALSE` remains an ordinary symbol rather than a general fallback for missing routine results or `void` forms. The spelling of the routine-defining head is not yet fixed.
-- A head is the initial symbol in a form, not an optional body name following it. `progn` is the established layer-0 head for an eager ordered body, whether anonymous or named; its optional `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings even though CLIPS's existing `progn` does not create a new binding scope. Parentheses preserve association; routines and other body-bearing constructs create lexical binding scopes, while parentheses around an operation alone do not. `body` is the established head for a branch-if's inline deferred taken body, with optional `[name]` immediately after `body` before its ordered forms. It is not a general lazy ordered-body form; the name positions and heads of other body-bearing forms remain open. A distinct general lazy-body form may be designed later, but none is specified now. Modules following the tokenizer pass can turn its expression tree into dependencies and operation packages.
-- At layer 0, an eager `progn` may contain no forms, whether it has a source-visible name or is anonymous. It performs no body-form effects and completes normally as `void`, not an ordinary value or `FALSE`. It cannot supply a value-required operand, and naming it does not relax branch-target restrictions. A branch-if's deferred `(body ...)` is instead invalid if empty: once selected, every reachable path must explicitly transfer control before its end. A directly named `b` from inside that selected arm may exit to a visible later eager named `progn` used only for effects when entry is valid; the target's result cannot supply an enclosing value or routine return. Intervening effects may be skipped on the transferring path, while the branch-if's not-taken path continues in sequence and may transfer elsewhere without reaching that target. This does not specify a general lazy-body form, an implicit taken-arm join, or a new machine-address branch operand.
-- Bare symbols are values distinct from strings: `ready` and `"ready"` have different lexical kinds. A symbol in the head position names an operation; a symbol in an operand position is a symbol value, not an implicit label reference. Variables such as `?name` refer to bindings. No compile-time type checker is required by this structural layer; later passes may apply operand rules.
-- `?name` and `$?name` refer to the same variable in a context, with `$?name` representing its multifield/list use. `?*name*` and `$?*name*` designate bindings outside the current routine, irrespective of whether the corresponding i960 physical registers are called “global.” Declarations can eventually distinguish nonlocal data, constants, and routines, as well as linkage. The same variable token can occur in two roles: a target of `bind` defines or updates the variable, while an occurrence as an expression operand uses its current value. Later parsing passes identify the role from the enclosing form and position, not from a different token kind.
-- A variable first introduced by `bind` belongs to the nearest enclosing body-bearing form, not necessarily the operation containing that `bind`. It can be used by later expressions within that body, including outside the nested operation, but its name does not escape that body's lexical scope. If the name already resolves to an enclosing binding, `bind` updates that binding instead of introducing a new one: an outer `?x` set to `1` becomes `2` after `(progn (bind ?x 2))`. The body's result can still carry a value outward.
-- `bind` yields the value it assigns, allowing it to occur within a larger expression. An `if` owns a lexical scope spanning its condition and both branch bodies: a variable first bound in the condition is available in either branch and ceases to be visible after the `if`. If the name already resolves to an outer binding, `bind` updates that outer variable instead; its new value remains visible after the `if`.
-- `void` means that a form produces no value. Such a form is permitted as a standalone body form for its effect but is invalid in any position requiring a value, including a `bind` right-hand side, an arithmetic operand, or an `if` condition. The post-tokenizer passes need only distinguish value-producing from `void` forms to reject this misuse; no full static type system is assumed. An `if` with no `else` yields the symbol `FALSE` when its condition is false, following CLIPS. When a selected branch ends in a `void` form, that form's effects occur and the `if` yields `FALSE`; when it ends in a value-producing form, the `if` yields that value. This is an `if`-specific fallback, not a general `void` fallback.
-- A variable reference such as `?x` names a binding visible for its lexical scope, not inherently a physical memory slot or register. `bind` creates the binding if needed or changes its current value. The compiler may describe that value as data, an address, or the separately accessible lanes produced by a long/triple/quad operation; this internal description can change with the value and need not exist at runtime. Access may eventually use registers, physical memory via load/store, or another mechanism; choosing and lowering it is deferred. A nonlocal variable can follow the same rule without making every nonlocal symbol mutable storage. The lexical lifetime of a name and the live range of a physical register are separate.
-- At this lowest layer, an operation does not infer whether to use a variable's current value as an address, data, or a group of lanes. Source explicitly selects what it needs; the exact selector names are provisional. A higher layer may infer and insert these selections for the programmer. An address held by a variable is distinct from the physical address of any storage used to hold that variable.
-- Observable effects follow the written order of body forms and of child expressions, left-to-right, including nested child effects before the enclosing operation's own effect. This fixes interpreter/compiler behavior but does not prescribe the final instruction schedule; pure work may be rearranged without changing observable effects.
-- A load produces a value for enclosing expressions. A single-word or wide store takes the value first and the address second, matching i960 assembly: “store this value to this address.” Both operands' effects are evaluated left-to-right before the memory effect, and the store yields the supplied value to its parent expression. A routine ending in a store returns that value. The result is not a readback or proof of what a later load will observe; memory effects still need their own dependency ordering. Separate operations exist for wide loads and stores.
-- A wide load produces a fixed-size group of individually accessible words, which the compiler can track as lanes rather than as an inherently opaque scalar or arbitrary-length list. `lane` is a zero-based projection yielding a word value, not an updatable view of the group; lowering need not copy the corresponding physical register. CLIPS's `nth$` is one-based and returns `nil` for index zero; retaining that name with zero-based indexing would be misleading. A future extension may construct wide values from individual words without first loading them from memory. The relationship between lane groups and general multifields is still subject to refinement.
+- Programmers write compact headed forms, rather than verbose internal `op`/`source`/`result`
+  records. A routine's parameter list follows its name; the final form's value supplies its result
+  when one exists. When its final form is `void` or the body is empty, the routine has no return
+  value. `FALSE` remains an ordinary symbol rather than a general fallback for missing routine
+  results or `void` forms. The spelling of the routine-defining head is not yet fixed.
+- A head is the initial symbol in a form, not an optional body name following it. `progn` is the
+  established layer-0 head for an eager ordered body, whether anonymous or named; its optional
+  `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings
+  even though CLIPS's existing `progn` does not create a new binding scope. Parentheses preserve
+  association; routines and other body-bearing constructs create lexical binding scopes, while
+  parentheses around an operation alone do not. `body` is the established head for a branch-if's
+  inline deferred taken body, with optional `[name]` immediately after `body` before its ordered
+  forms. It is not a general lazy ordered-body form; the name positions and heads of other
+  body-bearing forms remain open. A distinct general lazy-body form may be designed later, but none
+  is specified now. Modules following the tokenizer pass can turn its expression tree into
+  dependencies and operation packages.
+- At layer 0, an eager `progn` may contain no forms, whether it has a source-visible name or is
+  anonymous. It performs no body-form effects and completes normally as `void`, not an ordinary
+  value or `FALSE`. It cannot supply a value-required operand, and naming it does not relax
+  branch-target restrictions. A branch-if's deferred `(body ...)` is instead invalid if empty: once
+  selected, every reachable path must explicitly transfer control before its end. A directly named
+  `b` from inside that selected arm may exit to a visible later eager named `progn` used only for
+  effects when entry is valid; the target's result cannot supply an enclosing value or routine
+  return. Intervening effects may be skipped on the transferring path, while the branch-if's
+  not-taken path continues in sequence and may transfer elsewhere without reaching that target. This
+  does not specify a general lazy-body form, an implicit taken-arm join, or a new machine-address
+  branch operand.
+- Bare symbols are values distinct from strings: `ready` and `"ready"` have different lexical kinds.
+  A symbol in the head position names an operation; a symbol in an operand position is a symbol
+  value, not an implicit label reference. Variables such as `?name` refer to bindings. No
+  compile-time type checker is required by this structural layer; later passes may apply operand
+  rules.
+- `?name` and `$?name` refer to the same variable in a context, with `$?name` representing its
+  multifield/list use. `?*name*` and `$?*name*` designate bindings outside the current routine,
+  irrespective of whether the corresponding i960 physical registers are called “global.”
+  Declarations can eventually distinguish nonlocal data, constants, and routines, as well as
+  linkage. The same variable token can occur in two roles: a target of `bind` defines or updates the
+  variable, while an occurrence as an expression operand uses its current value. Later parsing
+  passes identify the role from the enclosing form and position, not from a different token kind.
+- A variable first introduced by `bind` belongs to the nearest enclosing body-bearing form, not
+  necessarily the operation containing that `bind`. It can be used by later expressions within that
+  body, including outside the nested operation, but its name does not escape that body's lexical
+  scope. If the name already resolves to an enclosing binding, `bind` updates that binding instead
+  of introducing a new one: an outer `?x` set to `1` becomes `2` after `(progn (bind ?x 2))`. The
+  body's result can still carry a value outward.
+- `bind` yields the value it assigns, allowing it to occur within a larger expression. An `if` owns
+  a lexical scope spanning its condition and both branch bodies: a variable first bound in the
+  condition is available in either branch and ceases to be visible after the `if`. If the name
+  already resolves to an outer binding, `bind` updates that outer variable instead; its new value
+  remains visible after the `if`.
+- `void` means that a form produces no value. Such a form is permitted as a standalone body form for
+  its effect but is invalid in any position requiring a value, including a `bind` right-hand side,
+  an arithmetic operand, or an `if` condition. The post-tokenizer passes need only distinguish
+  value-producing from `void` forms to reject this misuse; no full static type system is assumed. An
+  `if` with no `else` yields the symbol `FALSE` when its condition is false, following CLIPS. When a
+  selected branch ends in a `void` form, that form's effects occur and the `if` yields `FALSE`; when
+  it ends in a value-producing form, the `if` yields that value. This is an `if`-specific fallback,
+  not a general `void` fallback.
+- A variable reference such as `?x` names a binding visible for its lexical scope, not inherently a
+  physical memory slot or register. `bind` creates the binding if needed or changes its current
+  value. The compiler may describe that value as data, an address, or the separately accessible
+  lanes produced by a long/triple/quad operation; this internal description can change with the
+  value and need not exist at runtime. Access may eventually use registers, physical memory via
+  load/store, or another mechanism; choosing and lowering it is deferred. A nonlocal variable can
+  follow the same rule without making every nonlocal symbol mutable storage. The lexical lifetime of
+  a name and the live range of a physical register are separate.
+- At this lowest layer, an operation does not infer whether to use a variable's current value as an
+  address, data, or a group of lanes. Source explicitly selects what it needs; the exact selector
+  names are provisional. A higher layer may infer and insert these selections for the programmer. An
+  address held by a variable is distinct from the physical address of any storage used to hold that
+  variable.
+- Observable effects follow the written order of body forms and of child expressions, left-to-right,
+  including nested child effects before the enclosing operation's own effect. This fixes
+  interpreter/compiler behavior but does not prescribe the final instruction schedule; pure work may
+  be rearranged without changing observable effects.
+- A load produces a value for enclosing expressions. A single-word or wide store takes the value
+  first and the address second, matching i960 assembly: “store this value to this address.” Both
+  operands' effects are evaluated left-to-right before the memory effect, and the store yields the
+  supplied value to its parent expression. A routine ending in a store returns that value. The
+  result is not a readback or proof of what a later load will observe; memory effects still need
+  their own dependency ordering. Separate operations exist for wide loads and stores.
+- A wide load produces a fixed-size group of individually accessible words, which the compiler can
+  track as lanes rather than as an inherently opaque scalar or arbitrary-length list. `lane` is a
+  zero-based projection yielding a word value, not an updatable view of the group; lowering need not
+  copy the corresponding physical register. CLIPS's `nth$` is one-based and returns `nil` for index
+  zero; retaining that name with zero-based indexing would be misleading. A future extension may
+  construct wide values from individual words without first loading them from memory. The
+  relationship between lane groups and general multifields is still subject to refinement.
 
-Illustrative source, **not finalized grammar or selector names**. `address-value` below means “use the address held in this variable”; it is not a label-resolution form or the address of the variable's storage:
+Illustrative source, **not finalized grammar or selector names**. `address-value` below means “use
+the address held in this variable”; it is not a label-resolution form or the address of the
+variable's storage:
 
 ```lisp
 (routine first-two (?address)
@@ -42,19 +138,41 @@ Illustrative source, **not finalized grammar or selector names**. `address-value
        (address-value ?destination)))
 ```
 
-The first example expresses one four-word load and two projections, not two additional loads. In the second, the wide store takes the loaded value before the destination address, performs its effect, and returns the loaded four-word value as the routine's result.
+The first example expresses one four-word load and two projections, not two additional loads. In the
+second, the wide store takes the loaded value before the destination address, performs its effect,
+and returns the loaded four-word value as the routine's result.
 
 ## Reserved and deferred features
-- Bare `?` and `$?` retain their CLIPS-style wildcard meanings (one required field and zero or more fields, respectively), but generic pattern matching is not part of this low-level layer yet.
-- `~`, `&`, and `|` are reserved for connective constraints in a possible pattern layer, not ordinary infix computation. `[name]` instance-name tokens can name the entrance of a `progn` body or a branch-if's inline `(body ...)` arm; their other source roles follow the named-body draft or remain open.
-- A future form may explicitly interpret a symbol as a label and obtain its address. Label lookup, special treatment of strings and symbols, compile-time type checks, runtime symbol resolution, register-width details beyond the bundle shape, and instruction sequences are deliberately deferred.
-- Recognized tokens need not be accepted by this language: unsupported wildcards, constraints, or instance names can be rejected until they gain defined roles.
+- Bare `?` and `$?` retain their CLIPS-style wildcard meanings (one required field and zero or more
+  fields, respectively), but generic pattern matching is not part of this low-level layer yet.
+- `~`, `&`, and `|` are reserved for connective constraints in a possible pattern layer, not
+  ordinary infix computation. `[name]` instance-name tokens can name the entrance of a `progn` body
+  or a branch-if's inline `(body ...)` arm; their other source roles follow the named-body draft or
+  remain open.
+- A future form may explicitly interpret a symbol as a label and obtain its address. Label lookup,
+  special treatment of strings and symbols, compile-time type checks, runtime symbol resolution,
+  register-width details beyond the bundle shape, and instruction sequences are deliberately
+  deferred.
+- Recognized tokens need not be accepted by this language: unsupported wildcards, constraints, or
+  instance names can be rejected until they gain defined roles.
 
 ## Open decisions for continued discussion
-- Which routine, parameter, binding, and operation shapes should the modules after `cortex/tokenizer.clp` recognize or validate first? The tokenizer-first architecture is settled; the responsibilities of subsequent passes are not.
-- Routines and any constructs accepting a body of expressions own lexical binding scopes. Which other heads are body-bearing remains open beyond `progn` and the branch-if-specific `body`; `bind` updates an existing outer name rather than shadowing it, and an explicit shadowing mechanism is deferred unless a use case requires one.
-- What forms, if any, should construct a wide group from individual words or replace one word? `lane` itself only reads a word value; wide-value construction and replacement are deferred.
-- How are the settled left-to-right effect dependencies represented during lowering, including possibly aliased memory operations? Which further forms are `void` rather than value-producing?
-- Which routine-defining form should source use? `routine` in the examples is a placeholder; the value-then-address store order is settled.
-- How are nonlocal bindings declared and resolved across a unit versus external linkage? How should the earlier `$?*…*` direct-register idea relate to the discussion's multifield-global convention?
-- What are the final names and results of the remaining explicit address and data selector forms? How is an address held by a variable distinguished from the address of any storage used for it? Explicit selection and `lane`'s word-value result are settled; concrete access mechanisms and the other selectors are not.
+- Which routine, parameter, binding, and operation shapes should the modules after
+  `cortex/tokenizer.clp` recognize or validate first? The tokenizer-first architecture is settled;
+  the responsibilities of subsequent passes are not.
+- Routines and any constructs accepting a body of expressions own lexical binding scopes. Which
+  other heads are body-bearing remains open beyond `progn` and the branch-if-specific `body`; `bind`
+  updates an existing outer name rather than shadowing it, and an explicit shadowing mechanism is
+  deferred unless a use case requires one.
+- What forms, if any, should construct a wide group from individual words or replace one word?
+  `lane` itself only reads a word value; wide-value construction and replacement are deferred.
+- How are the settled left-to-right effect dependencies represented during lowering, including
+  possibly aliased memory operations? Which further forms are `void` rather than value-producing?
+- Which routine-defining form should source use? `routine` in the examples is a placeholder; the
+  value-then-address store order is settled.
+- How are nonlocal bindings declared and resolved across a unit versus external linkage? How should
+  the earlier `$?*…*` direct-register idea relate to the discussion's multifield-global convention?
+- What are the final names and results of the remaining explicit address and data selector forms?
+  How is an address held by a variable distinguished from the address of any storage used for it?
+  Explicit selection and `lane`'s word-value result are settled; concrete access mechanisms and the
+  other selectors are not.

@@ -1,54 +1,178 @@
 # lang0 : a higher level wrapper around i960 assembly using CLIPS syntax
 
-lang0 is my attempt to create an interactive/compiled language that makes it possible to write i960 assembly that maintains relationships between the instructions.
-Normally, assembly is one statement after another that requires the programmer to keep track of what is going on in their head. lang0 is designed to make that association trivial to
-understand. Using CLIPS/LISP syntax makes this very easy to do.
+lang0 is my attempt to create an interactive/compiled language that makes it possible to write i960
+assembly that maintains relationships between the instructions. Normally, assembly is one statement
+after another that requires the programmer to keep track of what is going on in their head. lang0 is
+designed to make that association trivial to understand. Using CLIPS/LISP syntax makes this very
+easy to do.
 
-It is not a LISP-like language because I find the concept of linked-lists as a core data structure to be quite gross. 
-I also want to be able to maintain the concepts of SYMBOLS and STRINGS having special meaning within the language itself.
+It is not a LISP-like language because I find the concept of linked-lists as a core data structure
+to be quite gross. I also want to be able to maintain the concepts of SYMBOLS and STRINGS having
+special meaning within the language itself.
 
-The [lang0 philosophy](philosophy.md) describes how source layout, local scope, and point-of-use choices should make these relationships explicit. Its [layered language design](philosophy.md#layered-language-design) establishes the instruction layer above the CLIPS/C++ compiler/interpreter and requires each higher-layer construct to be expressible through the layer below it. Programs may use several layers together; a missing lower-layer capability must be resolved there rather than bypassed in the compiler/interpreter.
+The [lang0 philosophy](philosophy.md) describes how source layout, local scope, and point-of-use
+choices should make these relationships explicit. Its
+[layered language design](philosophy.md#layered-language-design) establishes the instruction layer
+above the CLIPS/C++ compiler/interpreter and requires each higher-layer construct to be expressible
+through the layer below it. Programs may use several layers together; a missing lower-layer
+capability must be resolved there rather than bypassed in the compiler/interpreter.
 
 ## Missing specifications
 
-This is a working inventory of design questions, not approved syntax or a change to contracts already established in the drafts. The [structured-language draft](superpowers/specs/2026-12-02-i960-structured-language-design.md), [lang0 contracts](superpowers/specs/2026-12-03-lang0-contracts.md), [effective-address draft](superpowers/specs/2026-12-05-lang0-mem-format-effective-address-arguments.md), [CCR-state design](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md), [named-body draft](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md), [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md), and [instruction and builtin reference](superpowers/specs/2026-12-10-lang0-instruction-and-builtin-reference.md) record the current direction and its boundaries.
+This is a working inventory of design questions, not approved syntax or a change to contracts
+already established in the drafts. The
+[structured-language draft](superpowers/specs/2026-12-02-i960-structured-language-design.md),
+[lang0 contracts](superpowers/specs/2026-12-03-lang0-contracts.md),
+[effective-address draft](superpowers/specs/2026-12-05-lang0-mem-format-effective-address-arguments.md),
+[CCR-state design](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md),
+[named-body draft](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md),
+[global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md), and
+[instruction and builtin reference](superpowers/specs/2026-12-10-lang0-instruction-and-builtin-reference.md)
+record the current direction and its boundaries.
 
-**Terminology:** A form's **head** is the initial symbol immediately after `(`, such as `progn` in `(progn [name] ...)` or `body` in a branch-if's `(body [name] ...)` taken arm. The optional `[name]` is a separate body-name position, not the head. In both forms, it appears immediately after the head, before the ordered forms; name placement in other body-bearing forms remains open.
+**Terminology:** A form's **head** is the initial symbol immediately after `(`, such as `progn` in
+`(progn [name] ...)` or `body` in a branch-if's `(body [name] ...)` taken arm. The optional `[name]`
+is a separate body-name position, not the head. In both forms, it appears immediately after the
+head, before the ordered forms; name placement in other body-bearing forms remains open.
 
 ### Language and control flow
 
-1. **Canonical source grammar and layer assignment:** `progn` is the established layer-0 head for an eager ordered body, with or without a source-visible name. `body` is the established head specifically for a branch-if's inline deferred taken body, not a general deferred-body form. In either form, optional `[name]` follows the head immediately, before the ordered forms. Finalize routine headers, parameters, names in other body-bearing forms, conditional forms, operand positions, and which scanner tokens are valid in each position. Assign the remaining constructs to language layers and identify the lower-layer capabilities they need; other example heads and selectors remain provisional. A general lazy ordered-body form is a possible future design, not established by the branch-if-specific `body` head.
-2. **Value kinds and operand compatibility:** Define where words, constants, symbols, strings, multifields, fixed-width lane groups, effective-address items, CCR references, and body/function references may be produced, bound, passed, and consumed. Specify `if` condition testing and the boundary between multifields and lane groups.
-3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or `(body [name])` is invalid; every reachable path through a selected body must leave by explicit transfer, not by falling off its end. Classify the remaining forms by result kind and define value-required positions and results at control-flow joins other than an automatic taken-arm join. Preserve the established `if`-specific `FALSE` fallback rather than treating `FALSE` as the result of every `void` form.
-4. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active body or an active enclosing body; a directly named `b` inside an already selected branch-if body may exit to a visible, lexically later eager named `progn` outside that arm **used only for effects**, subject to required-binding, CCR, and value-used-body checks. Its result cannot feed an enclosing expression or routine return; intervening effects may be skipped on the transfer path. This exception does not grant variable-held forward exits, direct branch-if forward destinations, or entry to an unselected deferred body. Re-entry starts target-body bindings fresh while enclosing bindings retain their values. Decide whether future transfers to other sibling or inactive bodies can preserve the established path-sensitive requirements, and whether non-function body references can escape their owning scope. Lexical visibility alone does not establish entry validity.
-5. **Conditional branch-chain boundaries:** The outermost branch-if's unmatched not-taken path proceeds to its next enclosing form through ordinary sequencing; a nested not-taken result can forward CCR provenance to another test. That path may then execute further effects or transfer elsewhere: it need not reach a selected arm's forward target. A selected inline body has no automatic path to that continuation and must explicitly exit, for example with `b [after]` to a valid later eager named body used only for effects. The layer-0 chain produces no ordinary value there. A directly named taken destination, or a local variable proven before execution to name one fixed eligible active body on every reachable taken path, transfers to that entrance instead of selecting an inline arm. A false test does not read the variable-held destination. Genuinely runtime-selected targets and their lower-layer representation remain open.
-6. **Functions and calls:** Specify direct and indirect call forms, parameters and returns, activation and register-frame behavior, access to a live parent's locals from a directly called nested function, and the representation and lifetime of first-class function values.
-7. **Names across scopes and units:** Duplicate body names within one immediate parent or along an enclosing lexical scope chain are rejected, including nested shadowing; the same body name may be reused in non-overlapping lexical scopes. Tagged body names resolve throughout their parent scope without forward declarations, including before their bodies appear in source. The lifetime/extent of the translation-unit scope for top-level named bodies is deferred, not settled by lexical name resolution. The [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md) establishes unit-level declarations with explicit constant or mutable designations and compile-time initializers; exact grammar, lower-layer shared-state and startup capabilities, unit lifetime, runtime initialization, and cross-unit linkage and resolution remain open.
+1. **Canonical source grammar and layer assignment:** `progn` is the established layer-0 head for an
+   eager ordered body, with or without a source-visible name. `body` is the established head
+   specifically for a branch-if's inline deferred taken body, not a general deferred-body form. In
+   either form, optional `[name]` follows the head immediately, before the ordered forms. Finalize
+   routine headers, parameters, names in other body-bearing forms, conditional forms, operand
+   positions, and which scanner tokens are valid in each position. Assign the remaining constructs
+   to language layers and identify the lower-layer capabilities they need; other example heads and
+   selectors remain provisional. A general lazy ordered-body form is a possible future design, not
+   established by the branch-if-specific `body` head.
+2. **Value kinds and operand compatibility:** Define where words, constants, symbols, strings,
+   multifields, fixed-width lane groups, effective-address items, CCR references, and body/function
+   references may be produced, bound, passed, and consumed. Specify `if` condition testing and the
+   boundary between multifields and lane groups.
+3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
+   ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
+   `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
+   transfer, not by falling off its end. Classify the remaining forms by result kind and define
+   value-required positions and results at control-flow joins other than an automatic taken-arm
+   join. Preserve the established `if`-specific `FALSE` fallback rather than treating `FALSE` as the
+   result of every `void` form.
+4. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active
+   body or an active enclosing body; a directly named `b` inside an already selected branch-if body
+   may exit to a visible, lexically later eager named `progn` outside that arm **used only for
+   effects**, subject to required-binding, CCR, and value-used-body checks. Its result cannot feed
+   an enclosing expression or routine return; intervening effects may be skipped on the transfer
+   path. This exception does not grant variable-held forward exits, direct branch-if forward
+   destinations, or entry to an unselected deferred body. Re-entry starts target-body bindings fresh
+   while enclosing bindings retain their values. Decide whether future transfers to other sibling or
+   inactive bodies can preserve the established path-sensitive requirements, and whether
+   non-function body references can escape their owning scope. Lexical visibility alone does not
+   establish entry validity.
+5. **Conditional branch-chain boundaries:** The outermost branch-if's unmatched not-taken path
+   proceeds to its next enclosing form through ordinary sequencing; a nested not-taken result can
+   forward CCR provenance to another test. That path may then execute further effects or transfer
+   elsewhere: it need not reach a selected arm's forward target. A selected inline body has no
+   automatic path to that continuation and must explicitly exit, for example with `b [after]` to a
+   valid later eager named body used only for effects. The layer-0 chain produces no ordinary value
+   there. A directly named taken destination, or a local variable proven before execution to name
+   one fixed eligible active body on every reachable taken path, transfers to that entrance instead
+   of selecting an inline arm. A false test does not read the variable-held destination. Genuinely
+   runtime-selected targets and their lower-layer representation remain open.
+6. **Functions and calls:** Specify direct and indirect call forms, parameters and returns,
+   activation and register-frame behavior, access to a live parent's locals from a directly called
+   nested function, and the representation and lifetime of first-class function values.
+7. **Names across scopes and units:** Duplicate body names within one immediate parent or along an
+   enclosing lexical scope chain are rejected, including nested shadowing; the same body name may be
+   reused in non-overlapping lexical scopes. Tagged body names resolve throughout their parent scope
+   without forward declarations, including before their bodies appear in source. The lifetime/extent
+   of the translation-unit scope for top-level named bodies is deferred, not settled by lexical name
+   resolution. The
+   [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md)
+   establishes unit-level declarations with explicit constant or mutable designations and
+   compile-time initializers; exact grammar, lower-layer shared-state and startup capabilities, unit
+   lifetime, runtime initialization, and cross-unit linkage and resolution remain open.
 
 ### Machine-facing semantics
 
-8. **Per-instruction lang0 contracts:** For each supported i960 instruction or builtin, specify source operands, legal literal/register forms, result kind, CCR effects, control-flow edges, faults, and architecture-level availability. The current instruction reference is only a partial catalog.
-9. **Constants, symbols, and relocations:** Define compile-time-evaluable functions, the full `ldconst` constant domain and lowering contract, symbol/address resolution, relocations, and whether an address-of-variable-storage operation exists. The established MEM effective-address modes and field ranges do not settle these questions.
-10. **Wide-value construction and machine value rules:** Define how to construct or replace words in long/triple/quad values, how those values relate to multifields, and width, alignment, and register-group constraints for each operation.
-11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules, conditional-consumer behavior, carry initialization, state at control-flow merges, and target-specific `modac` operands and AC.cc mask for `addc` result materialization.
-12. **Observable effects:** Identify which memory, device, atomic/synchronization, faulting, and assembly operations are observable and how potentially aliased operations constrain reordering. Left-to-right source evaluation is already established.
+8. **Per-instruction lang0 contracts:** For each supported i960 instruction or builtin, specify
+   source operands, legal literal/register forms, result kind, CCR effects, control-flow edges,
+   faults, and architecture-level availability. The current instruction reference is only a partial
+   catalog.
+9. **Constants, symbols, and relocations:** Define compile-time-evaluable functions, the full
+   `ldconst` constant domain and lowering contract, symbol/address resolution, relocations, and
+   whether an address-of-variable-storage operation exists. The established MEM effective-address
+   modes and field ranges do not settle these questions.
+10. **Wide-value construction and machine value rules:** Define how to construct or replace words in
+    long/triple/quad values, how those values relate to multifields, and width, alignment, and
+    register-group constraints for each operation.
+11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
+    conditional-consumer behavior, carry initialization, state at control-flow merges, and
+    target-specific `modac` operands and AC.cc mask for `addc` result materialization.
+12. **Observable effects:** Identify which memory, device, atomic/synchronization, faulting, and
+    assembly operations are observable and how potentially aliased operations constrain reordering.
+    Left-to-right source evaluation is already established.
 
 ### Execution and reference consistency
 
-13. **Compiled/interpreted and assembly boundaries:** Define semantic-pass responsibilities after the required tokenizer, validation before effects occur, structured assembly builtins versus handwritten assembly, and any inline assembly effect/clobber rules. The proposed on-device interactive assembler and loader need a separate architecture contract.
+13. **Compiled/interpreted and assembly boundaries:** Define semantic-pass responsibilities after
+    the required tokenizer, validation before effects occur, structured assembly builtins versus
+    handwritten assembly, and any inline assembly effect/clobber rules. The proposed on-device
+    interactive assembler and loader need a separate architecture contract.
 
 ## Resolved reference errata
 
-The [i960 format notes](../i960/InstructionFormats.md) now give the 12-bit MEMA offset range as 0–4095; the [80960MC manual](../manuals/i960/271081-001_80960MC_Programmers_Reference_Manual_Jul88.pdf) prints 4096 on p. B-5, but that value is not encodable. The [i960 instruction list](../i960/InstructionList.md) now marks `cmpr`/`cmprl` and the adjacent `cmpor`/`cmporl` as condition-code producers, as stated in the same manual (pp. 17-38 and 17-40). Their full lang0 operand, result, and fault contracts remain open under item 8.
+The [i960 format notes](../i960/InstructionFormats.md) now give the 12-bit MEMA offset range as
+0–4095; the
+[80960MC manual](../manuals/i960/271081-001_80960MC_Programmers_Reference_Manual_Jul88.pdf) prints
+4096 on p. B-5, but that value is not encodable. The
+[i960 instruction list](../i960/InstructionList.md) now marks `cmpr`/`cmprl` and the adjacent
+`cmpor`/`cmporl` as condition-code producers, as stated in the same manual (pp. 17-38 and 17-40).
+Their full lang0 operand, result, and fault contracts remain open under item 8.
 
 ## Layered specification focus
 
-The layer boundary is now established: **layer 0** includes binding, ordered bodies and their scopes, named body entrances, explicit branches, and the instruction-facing operations they compose. **Higher layers** supply `if`, functions, and other convenient constructs by using lower-layer contracts. The CLIPS/C++ compiler/interpreter sits below layer 0; implementation details do not supply missing source-language semantics. This assigns a home to the primitives without approving all the example spellings or settling their remaining behavior.
+The layer boundary is now established: **layer 0** includes binding, ordered bodies and their
+scopes, named body entrances, explicit branches, and the instruction-facing operations they compose.
+**Higher layers** supply `if`, functions, and other convenient constructs by using lower-layer
+contracts. The CLIPS/C++ compiler/interpreter sits below layer 0; implementation details do not
+supply missing source-language semantics. This assigns a home to the primitives without approving
+all the example spellings or settling their remaining behavior.
 
-The missing specifications above cut across layers, so split them by what a higher construct actually needs:
+The missing specifications above cut across layers, so split them by what a higher construct
+actually needs:
 
-- **Layer 0, needed first:** Establish the minimal shared value/result and `void` rules (items 2–3), binding and body composition (item 1), and named-body entry, re-entry, and branch continuation rules (items 4–5). Specify the necessary instruction effects and CCR dependencies (items 8, 11–12) for the chosen control-flow examples. The effective-address rules already provide a substantial starting point for MEM operands (item 9).
-- **Higher layers, dependent on that core:** Define `if` in terms of layer-0 conditional control flow, preserving its existing `FALSE` and scope contracts (items 2–3, 5). Define functions only once layer 0 has sufficient entry, call/return, argument, result, and state mechanisms; do not treat a branch to a body as a call (items 6–7). The full inventory of i960 instructions, wide-value constructors, and unrelated nonlocal features need not be settled before exploring these dependencies (items 7–10).
-- **Compiler/interpreter and reference work:** Defer internal pass architecture and the on-device assembler/loader (item 13), while stating source-visible requirements of both execution modes at layer 0. The two previously noted i960 reference discrepancies are resolved; instruction-specific lang0 contracts remain open under item 8.
+- **Layer 0, needed first:** Establish the minimal shared value/result and `void` rules (items 2–3),
+  binding and body composition (item 1), and named-body entry, re-entry, and branch continuation
+  rules (items 4–5). Specify the necessary instruction effects and CCR dependencies (items 8, 11–12)
+  for the chosen control-flow examples. The effective-address rules already provide a substantial
+  starting point for MEM operands (item 9).
+- **Higher layers, dependent on that core:** Define `if` in terms of layer-0 conditional control
+  flow, preserving its existing `FALSE` and scope contracts (items 2–3, 5). Define functions only
+  once layer 0 has sufficient entry, call/return, argument, result, and state mechanisms; do not
+  treat a branch to a body as a call (items 6–7). The full inventory of i960 instructions,
+  wide-value constructors, and unrelated nonlocal features need not be settled before exploring
+  these dependencies (items 7–10).
+- **Compiler/interpreter and reference work:** Defer internal pass architecture and the on-device
+  assembler/loader (item 13), while stating source-visible requirements of both execution modes at
+  layer 0. The two previously noted i960 reference discrepancies are resolved; instruction-specific
+  lang0 contracts remain open under item 8.
 
-**Recent decisions and deferred question:** Variable-held `(b ?destination)` and branch-if destinations share a [single-target proof](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md#working-source-shape): before execution, each static transferring branch site must have one and the same eligible active body on every reachable transfer path. A branch-if does not read its destination on a false path and retains its [not-taken CCR continuation](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#branch-if-fallthrough-chains); a true edge to a named or variable-held destination transfers as `b` would. A selected inline `(body ...)` instead requires an explicit exit; only a directly named `b` within that arm has the narrow validated forward-target exception. This does not require dynamic re-encoding of an i960 branch or settle body-address representation for genuinely runtime-selected targets. [Each re-entry starts fresh for target-body bindings](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md#fresh-body-local-bindings-on-entry), while enclosing bindings keep their current values and [CCR references remain path-sensitive](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#ccr-references-at-named-body-entrances). An escaping taken edge from a value-used body is invalid. The provisional ban on a **self-back-edge within a value-used body** remains open and is deferred, not affirmed or retracted. Separately, [test-if materializes one condition as a 1/0 word](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#compare-producers-and-conditional-consumers) and carries forward its tested CCR provenance while live; it neither extracts the CCR bits nor settles higher-layer `if` truth testing.
+**Recent decisions and deferred question:** Variable-held `(b ?destination)` and branch-if
+destinations share a
+[single-target proof](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md#working-source-shape):
+before execution, each static transferring branch site must have one and the same eligible active
+body on every reachable transfer path. A branch-if does not read its destination on a false path and
+retains its
+[not-taken CCR continuation](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#branch-if-fallthrough-chains);
+a true edge to a named or variable-held destination transfers as `b` would. A selected inline
+`(body ...)` instead requires an explicit exit; only a directly named `b` within that arm has the
+narrow validated forward-target exception. This does not require dynamic re-encoding of an i960
+branch or settle body-address representation for genuinely runtime-selected targets.
+[Each re-entry starts fresh for target-body bindings](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md#fresh-body-local-bindings-on-entry),
+while enclosing bindings keep their current values and
+[CCR references remain path-sensitive](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#ccr-references-at-named-body-entrances).
+An escaping taken edge from a value-used body is invalid. The provisional ban on a **self-back-edge
+within a value-used body** remains open and is deferred, not affirmed or retracted. Separately,
+[test-if materializes one condition as a 1/0 word](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#compare-producers-and-conditional-consumers)
+and carries forward its tested CCR provenance while live; it neither extracts the CCR bits nor
+settles higher-layer `if` truth testing.

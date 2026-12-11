@@ -1,63 +1,221 @@
 # Lang0 contracts to settle
-Status: Working reference for the language-design discussion; unresolved items are not approved syntax. See [the discussion draft](2026-12-02-i960-structured-language-design.md) for context and the [instruction and builtin reference](2026-12-10-lang0-instruction-and-builtin-reference.md) for a provisional source-facing catalog.
+Status: Working reference for the language-design discussion; unresolved items are not approved
+syntax. See [the discussion draft](2026-12-02-i960-structured-language-design.md) for context and
+the [instruction and builtin reference](2026-12-10-lang0-instruction-and-builtin-reference.md) for a
+provisional source-facing catalog.
 
 ## Parsing baseline
-`cortex/tokenizer.clp` is the first pass. Later modules must classify forms by head and context; operation arity alone cannot distinguish an operation, a binding, a body-bearing form, and a store.
+`cortex/tokenizer.clp` is the first pass. Later modules must classify forms by head and context;
+operation arity alone cannot distinguish an operation, a binding, a body-bearing form, and a store.
 
 ## 1. Binding versus operand
-**Direction established:** A variable occurrence has a role determined by its enclosing form: the target in `(bind ?x ...)` is a **binding** occurrence, which defines or updates `?x`; an occurrence of `?x` as an expression operand is a **use** of its current value. The token itself does not distinguish the two roles. `bind` changes the nearest visible variable's value, or introduces the name in the nearest body-bearing scope if it is not already visible. The compiler may describe that current value as data, an address, or a group of lanes while generating code; this description need not exist at runtime or remain the same after another `bind`. Low-level source explicitly selects the address, data, or lane it needs rather than relying on inference.
+**Direction established:** A variable occurrence has a role determined by its enclosing form: the
+target in `(bind ?x ...)` is a **binding** occurrence, which defines or updates `?x`; an occurrence
+of `?x` as an expression operand is a **use** of its current value. The token itself does not
+distinguish the two roles. `bind` changes the nearest visible variable's value, or introduces the
+name in the nearest body-bearing scope if it is not already visible. The compiler may describe that
+current value as data, an address, or a group of lanes while generating code; this description need
+not exist at runtime or remain the same after another `bind`. Low-level source explicitly selects
+the address, data, or lane it needs rather than relying on inference.
 
-**Direction established:** Selecting a lane of a wide value yields that word's value, not an updatable view or an alias that can be written through. This does not require a physical register copy. A future extension may construct a wide value directly from individual words, without first performing a wide load.
+**Direction established:** Selecting a lane of a wide value yields that word's value, not an
+updatable view or an alias that can be written through. This does not require a physical register
+copy. A future extension may construct a wide value directly from individual words, without first
+performing a wide load.
 
-**Direction established for MEM-format arguments:** In an `(effective-address ...)` form, `(abase ?x)` already selects `?x`'s current result for use as an address when that result is register-valued. An additional `(address-value ?x)` wrapper is not needed there. This is not an address-of-storage operation: `?x` need not have an addressable location. An `index` field likewise accepts an expression's register-valued result. A constant-valued result requires an explicit `ldconst` pseudo-instruction to supply either register field, whether the constant is a literal, a folded expression, or the current value of a compile-time-constant binding; naming the constant with `bind` does not implicitly materialize it. This does not apply to the scale argument or to the special `(abase ip)` mode. The `offset` and `displacement` fields require static constants, but may obtain them from compile-time-constant bindings or classified compile-time functions with constant arguments (for example `(+ 8 4)`); runtime-dependent expressions are invalid in those fields, and the resolved constant must fit the selected field's range. For instance, after `(bind ?p 4096)`, `(displacement ?p)` is valid but `(offset ?p)` is out of range, while `(abase ?p)` requires `(abase (ldconst ?p))` instead. See the [EFA draft](2026-12-05-lang0-mem-format-effective-address-arguments.md) for field combinations and ranges. Earlier illustrative `(address-value ...)` examples do not establish a requirement for that selector inside EFA.
+**Direction established for MEM-format arguments:** In an `(effective-address ...)` form,
+`(abase ?x)` already selects `?x`'s current result for use as an address when that result is
+register-valued. An additional `(address-value ?x)` wrapper is not needed there. This is not an
+address-of-storage operation: `?x` need not have an addressable location. An `index` field likewise
+accepts an expression's register-valued result. A constant-valued result requires an explicit
+`ldconst` pseudo-instruction to supply either register field, whether the constant is a literal, a
+folded expression, or the current value of a compile-time-constant binding; naming the constant with
+`bind` does not implicitly materialize it. This does not apply to the scale argument or to the
+special `(abase ip)` mode. The `offset` and `displacement` fields require static constants, but may
+obtain them from compile-time-constant bindings or classified compile-time functions with constant
+arguments (for example `(+ 8 4)`); runtime-dependent expressions are invalid in those fields, and
+the resolved constant must fit the selected field's range. For instance, after `(bind ?p 4096)`,
+`(displacement ?p)` is valid but `(offset ?p)` is out of range, while `(abase ?p)` requires
+`(abase (ldconst ?p))` instead. See the
+[EFA draft](2026-12-05-lang0-mem-format-effective-address-arguments.md) for field combinations and
+ranges. Earlier illustrative `(address-value ...)` examples do not establish a requirement for that
+selector inside EFA.
 
-**Direction established for lang0 `ldconst`:** `(ldconst <constant-expression>)` takes one compile-time-constant source operand and produces a usable register-valued result. A literal, a classified compile-time expression, or a binding known to be constant may supply its operand. Unlike the assembler pseudo-instruction's `src, dest` operands, lang0 does not expose a destination operand here: the compiler chooses the register and lowering sequence. This does not settle the complete constant domain, symbol handling, or machine lowering.
+**Direction established for lang0 `ldconst`:** `(ldconst <constant-expression>)` takes one
+compile-time-constant source operand and produces a usable register-valued result. A literal, a
+classified compile-time expression, or a binding known to be constant may supply its operand. Unlike
+the assembler pseudo-instruction's `src, dest` operands, lang0 does not expose a destination operand
+here: the compiler chooses the register and lowering sequence. This does not settle the complete
+constant domain, symbol handling, or machine lowering.
 
-**Direction established for EFA results:** `(effective-address ...)` produces a conceptual item describing the address calculation that an i960 MEM instruction performs when it executes, not an already computed numeric address. The item may be bound to a local variable and reused within the current routine as a MEM-format form's effective-address argument; binding it evaluates its ordinary register-field expressions once in written order and captures their results without performing a memory read or computing the final address. Later uses do not rerun those expressions, even if their source variables have changed. The special `(abase ip)` instead retains an instruction-relative base: the same bound IP-relative item computes from each consuming instruction's IP, not the IP at the bind. Passing an EFA item as a function-call argument, returning it from a routine, or storing it in a nonlocal/global binding is not supported until its representation and lifetime are specified.
+**Direction established for EFA results:** `(effective-address ...)` produces a conceptual item
+describing the address calculation that an i960 MEM instruction performs when it executes, not an
+already computed numeric address. The item may be bound to a local variable and reused within the
+current routine as a MEM-format form's effective-address argument; binding it evaluates its ordinary
+register-field expressions once in written order and captures their results without performing a
+memory read or computing the final address. Later uses do not rerun those expressions, even if their
+source variables have changed. The special `(abase ip)` instead retains an instruction-relative
+base: the same bound IP-relative item computes from each consuming instruction's IP, not the IP at
+the bind. Passing an EFA item as a function-call argument, returning it from a routine, or storing
+it in a nonlocal/global binding is not supported until its representation and lifetime are
+specified.
 
-**Direction established for encoded EFA fields:** A single MEM instruction site has one addressing-mode encoding and one value for each encoded immediate field on every reachable path. A compile-time-constant binding may supply `offset` or `displacement` only when the compiler can establish the same in-range integer on all such paths; two different values cannot be selected at runtime, even if both fit. This also applies when a bound EFA item may differ across paths in its mode or encoded fields before one consumer. Separate MEM instructions on different control paths may encode different values.
+**Direction established for encoded EFA fields:** A single MEM instruction site has one
+addressing-mode encoding and one value for each encoded immediate field on every reachable path. A
+compile-time-constant binding may supply `offset` or `displacement` only when the compiler can
+establish the same in-range integer on all such paths; two different values cannot be selected at
+runtime, even if both fit. This also applies when a bound EFA item may differ across paths in its
+mode or encoded fields before one consumer. Separate MEM instructions on different control paths may
+encode different values.
 
-**Direction established for EFA warnings:** A legal zero `offset` or `displacement` with an ordinary `abase` warns at each static MEM instruction site that consumes the EFA, whether the EFA is inline or locally bound. An unused EFA binding does not warn; an `ip`-relative zero displacement does not warn. The warning does not change the selected mode or make the source invalid.
+**Direction established for EFA warnings:** A legal zero `offset` or `displacement` with an ordinary
+`abase` warns at each static MEM instruction site that consumes the EFA, whether the EFA is inline
+or locally bound. An unused EFA binding does not warn; an `ip`-relative zero displacement does not
+warn. The warning does not change the selected mode or make the source invalid.
 
-**Deferred:** No separate address-value selector has a specified use outside EFA at present. A future operation that converts a symbol or named body to a machine address would require its own rules for resolution, representation, and validity; this discussion does not add one or make a body reference a raw address. Whether an address-of-variable-storage operation exists at all, other selector spellings, and the syntax and behavior of future wide-value constructors or word-replacement operations remain open.
+**Deferred:** No separate address-value selector has a specified use outside EFA at present. A
+future operation that converts a symbol or named body to a machine address would require its own
+rules for resolution, representation, and validity; this discussion does not add one or make a body
+reference a raw address. Whether an address-of-variable-storage operation exists at all, other
+selector spellings, and the syntax and behavior of future wide-value constructors or
+word-replacement operations remain open.
 
 ## 2. Observable order
-**Direction established:** Observable effects of body forms and child expressions occur in source order, left-to-right, including effects nested inside operands. The rule applies recursively: a child expression's effects occur before proceeding to the next child and before the enclosing operation's own effect. An interpreter and a native compiler must agree. Generally this is a semantic ordering rule, not a required i960 instruction schedule; the compiler may rearrange pure computations without changing the observable effect order. EFA fields are a deliberate exception: the compiler emits runtime computations for `abase` and `index` expressions in written field order, including pure computations, so their source order also controls code generation. Static fields contribute no runtime computation of their own. A bound EFA captures its ordinary register-field results in that order at the bind; later uses do not recompute them.
+**Direction established:** Observable effects of body forms and child expressions occur in source
+order, left-to-right, including effects nested inside operands. The rule applies recursively: a
+child expression's effects occur before proceeding to the next child and before the enclosing
+operation's own effect. An interpreter and a native compiler must agree. Generally this is a
+semantic ordering rule, not a required i960 instruction schedule; the compiler may rearrange pure
+computations without changing the observable effect order. EFA fields are a deliberate exception:
+the compiler emits runtime computations for `abase` and `index` expressions in written field order,
+including pure computations, so their source order also controls code generation. Static fields
+contribute no runtime computation of their own. A bound EFA captures its ordinary register-field
+results in that order at the bind; later uses do not recompute them.
 
-**Still to settle:** Which operations are observable in detail (including memory and device accesses), and how the compiler represents the necessary dependencies when addresses may alias.
+**Still to settle:** Which operations are observable in detail (including memory and device
+accesses), and how the compiler represents the necessary dependencies when addresses may alias.
 
 ## 3. Results of forms
-**Direction established:** `bind` yields the value it assigns, so it can participate in an enclosing expression. Single-word and wide stores perform their memory effect and yield the value supplied to them, allowing the value chain to continue or a routine to return that value when a store is its final form. This result is the input value, not a readback or guarantee about a later load. An `if` owns a lexical scope covering its condition and both branch bodies: a name first bound in the condition is visible to either branch but not after the `if` ends. Binding an already visible outer name updates that outer variable, which remains visible afterward. A routine returns the value of its final form when that form produces a value; if its final form is `void` or its body is empty, it has no return value. The EFA-item boundary is an explicit exception: a final form yielding an EFA item cannot return that item from the routine. `FALSE` remains an ordinary symbol, not a general fallback for missing routine results or `void` forms.
+**Direction established:** `bind` yields the value it assigns, so it can participate in an enclosing
+expression. Single-word and wide stores perform their memory effect and yield the value supplied to
+them, allowing the value chain to continue or a routine to return that value when a store is its
+final form. This result is the input value, not a readback or guarantee about a later load. An `if`
+owns a lexical scope covering its condition and both branch bodies: a name first bound in the
+condition is visible to either branch but not after the `if` ends. Binding an already visible outer
+name updates that outer variable, which remains visible afterward. A routine returns the value of
+its final form when that form produces a value; if its final form is `void` or its body is empty, it
+has no return value. The EFA-item boundary is an explicit exception: a final form yielding an EFA
+item cannot return that item from the routine. `FALSE` remains an ordinary symbol, not a general
+fallback for missing routine results or `void` forms.
 
-**Direction established for layer-0 body completion:** An eager `progn` may contain zero forms, whether named or anonymous. Entering an empty `progn` performs no body-form effects and completes normally as `void`, supplying no ordinary value or implicit `FALSE`; it is invalid where an ordinary value is required, such as a `bind` right-hand side. Its optional name still identifies an entrance without expanding the legal branch-target set. A branch-if's inline deferred `(body ...)` is different: an empty `(body)` or `(body [name])` is invalid. On every reachable path through a selected body, the programmer must explicitly transfer control before reaching its end; falling off the end is invalid, even if the last form yields a value or `void`. An explicit `b` terminates its source path rather than completing the body as `void`. This rule does not change the eager `progn`'s ordinary completion or a branch-if's not-taken continuation.
+**Direction established for layer-0 body completion:** An eager `progn` may contain zero forms,
+whether named or anonymous. Entering an empty `progn` performs no body-form effects and completes
+normally as `void`, supplying no ordinary value or implicit `FALSE`; it is invalid where an ordinary
+value is required, such as a `bind` right-hand side. Its optional name still identifies an entrance
+without expanding the legal branch-target set. A branch-if's inline deferred `(body ...)` is
+different: an empty `(body)` or `(body [name])` is invalid. On every reachable path through a
+selected body, the programmer must explicitly transfer control before reaching its end; falling off
+the end is invalid, even if the last form yields a value or `void`. An explicit `b` terminates its
+source path rather than completing the body as `void`. This rule does not change the eager `progn`'s
+ordinary completion or a branch-if's not-taken continuation.
 
-**Direction established:** A `void` form may stand alone in a body for its effect, but it is invalid in a value-required position such as a `bind` right-hand side, an arithmetic operand, or an `if` condition. The post-tokenizer semantic passes can check this value-versus-void distinction without imposing a full type system; interpreted and compiled lang0 must agree. Following CLIPS, an `if` with no `else` produces the symbol `FALSE` when its condition is false. If a selected branch's final form is `void`, its effect still occurs and the `if` produces `FALSE`; if the branch ends in a value-producing form, the `if` produces that value. In both cases this fallback belongs to `if`, not to `void` forms generally.
+**Direction established:** A `void` form may stand alone in a body for its effect, but it is invalid
+in a value-required position such as a `bind` right-hand side, an arithmetic operand, or an `if`
+condition. The post-tokenizer semantic passes can check this value-versus-void distinction without
+imposing a full type system; interpreted and compiled lang0 must agree. Following CLIPS, an `if`
+with no `else` produces the symbol `FALSE` when its condition is false. If a selected branch's final
+form is `void`, its effect still occurs and the `if` produces `FALSE`; if the branch ends in a
+value-producing form, the `if` produces that value. In both cases this fallback belongs to `if`, not
+to `void` forms generally.
 
-**Direction established for layer-0 branch-if chains:** A selected inline deferred body has no automatic edge to a chain join; only its explicit transfer can leave it. The outermost branch-if's not-taken continuation can reach the next enclosing form when no test matches, but the chain produces no ordinary value there: values computed inside a selected body do not flow into the chain, and an unmatched path supplies no fallback. Such a chain cannot satisfy an ordinary-value-required operand or `bind` right-hand side. This is not a blanket `void` classification for branch-if, whose not-taken result may still carry CCR provenance through `(cc ...)` to the next nested test. A higher-layer `if` must construct its established result through lower-layer operations rather than borrow a value from the branch-if chain; its `FALSE` fallback remains specific to `if`.
+**Direction established for layer-0 branch-if chains:** A selected inline deferred body has no
+automatic edge to a chain join; only its explicit transfer can leave it. The outermost branch-if's
+not-taken continuation can reach the next enclosing form when no test matches, but the chain
+produces no ordinary value there: values computed inside a selected body do not flow into the chain,
+and an unmatched path supplies no fallback. Such a chain cannot satisfy an ordinary-value-required
+operand or `bind` right-hand side. This is not a blanket `void` classification for branch-if, whose
+not-taken result may still carry CCR provenance through `(cc ...)` to the next nested test. A
+higher-layer `if` must construct its established result through lower-layer operations rather than
+borrow a value from the branch-if chain; its `FALSE` fallback remains specific to `if`.
 
-**Direction established for explicit layer-0 branches:** An unconditional `(b [name])` or proven `(b ?destination)` is a control-flow terminator at its source location, not a form that normally completes with a `void` result. It supplies no ordinary value, `FALSE`, or normal continuation to an enclosing consumer. Forms written after it in the current body are not reached on that transfer path; they may still be reached through another path. A branch-if with a directly named or proven variable-held destination has the same terminating behavior on its taken transfer edge only; its false edge retains the established not-taken CCR continuation. This path-local classification does not decide the deferred question of a self-back-edge inside a value-used body.
+**Direction established for explicit layer-0 branches:** An unconditional `(b [name])` or proven
+`(b ?destination)` is a control-flow terminator at its source location, not a form that normally
+completes with a `void` result. It supplies no ordinary value, `FALSE`, or normal continuation to an
+enclosing consumer. Forms written after it in the current body are not reached on that transfer
+path; they may still be reached through another path. A branch-if with a directly named or proven
+variable-held destination has the same terminating behavior on its taken transfer edge only; its
+false edge retains the established not-taken CCR continuation. This path-local classification does
+not decide the deferred question of a self-back-edge inside a value-used body.
 
-**Direction established for a selected body's forward exit:** From inside an already selected branch-if `(body ...)`, the working `(b [after])` form may explicitly leave for a visible, lexically later eager named `progn` in the same activation whose result is **unused**. The target is entered for its effects, even if operations inside it yield values; it cannot supply an enclosing expression's result, including a routine's return value. The branch may skip intervening effectful forms, which run only on paths that reach them, provided required bindings, CCR liveness, and value-used-body restrictions hold on every reaching path. The branch-if's false continuation remains independent: it may reach the target sequentially or transfer elsewhere, without changing its established CCR behavior. This narrow exception to the active-target rule is not permission for other branch sites to enter an inactive body or an unselected deferred arm; a name's visibility alone is insufficient. A selected body may also use otherwise eligible explicit transfers to its current or an active enclosing body. Its required exit is not an implicit `b`, an ordinary value result, or a generic machine-address transfer.
+**Direction established for a selected body's forward exit:** From inside an already selected
+branch-if `(body ...)`, the working `(b [after])` form may explicitly leave for a visible, lexically
+later eager named `progn` in the same activation whose result is **unused**. The target is entered
+for its effects, even if operations inside it yield values; it cannot supply an enclosing
+expression's result, including a routine's return value. The branch may skip intervening effectful
+forms, which run only on paths that reach them, provided required bindings, CCR liveness, and
+value-used-body restrictions hold on every reaching path. The branch-if's false continuation remains
+independent: it may reach the target sequentially or transfer elsewhere, without changing its
+established CCR behavior. This narrow exception to the active-target rule is not permission for
+other branch sites to enter an inactive body or an unselected deferred arm; a name's visibility
+alone is insufficient. A selected body may also use otherwise eligible explicit transfers to its
+current or an active enclosing body. Its required exit is not an implicit `b`, an ordinary value
+result, or a generic machine-address transfer.
 
-**Current unreachable-form diagnostic:** A source form proven unreachable on **every valid control-flow path** receives a warning, not an error solely for being unreachable. Skipping a form on one transfer path is not enough to warn if another valid path can reach it; inability to prove that a form is unreachable is not itself grounds for this warning. The warning does not relax independent source errors, including invalid targets or missing values on reachable paths. This is the current diagnostic policy, not a claim that unreachable forms execute or that their effects occur.
+**Current unreachable-form diagnostic:** A source form proven unreachable on **every valid
+control-flow path** receives a warning, not an error solely for being unreachable. Skipping a form
+on one transfer path is not enough to warn if another valid path can reach it; inability to prove
+that a form is unreachable is not itself grounds for this warning. The warning does not relax
+independent source errors, including invalid targets or missing values on reachable paths. This is
+the current diagnostic policy, not a claim that unreachable forms execute or that their effects
+occur.
 
-**Direction established for layer-0 test-if results:** A test-if instruction materializes its selected condition on a live CCR reference as an ordinary word: 1 when met and 0 otherwise. It does not extract the CCR bit pattern or change AC.cc. Its result separately carries the same CCR provenance forward for an explicit `(cc ...)` use while the original state remains live; a later clobber invalidates that reference without changing the already produced 1/0 word. This does not yet define how a higher-layer `if` interprets its condition.
+**Direction established for layer-0 test-if results:** A test-if instruction materializes its
+selected condition on a live CCR reference as an ordinary word: 1 when met and 0 otherwise. It does
+not extract the CCR bit pattern or change AC.cc. Its result separately carries the same CCR
+provenance forward for an explicit `(cc ...)` use while the original state remains live; a later
+clobber invalidates that reference without changing the already produced 1/0 word. This does not yet
+define how a higher-layer `if` interprets its condition.
 
-**Working fault-if boundary:** A fault-if is an effect-only conditional CCR consumer, not a predicate materialization. If triggered, it constructs a fault record containing the CCR and exits the function's normally trackable flow. The record permits a handler to return to the fault point and restores the CCR on return, but lang0 does not guarantee that a handler returns. If not triggered, execution continues after the form. Inside a selected branch-if `(body ...)`, fault-if alone is never the required explicit exit: source must provide an explicit transfer for its continuing path, and a handler's possible failure to return does not excuse an otherwise reachable fall-off. A handler might in fact never return, but lang0 cannot know that from fault-if alone or use it to waive the exit requirement without additional source-level description. How non-resumption might be described in source execution flow is deferred; no such description is established here. This does not fix where or whether a handler resumes. Fault-if generation is not forbidden merely because its fault edge cannot be modeled as an ordinary in-function branch. Record layout, further handler/resume behavior, source-level CCR provenance across a returned fault, and whether its non-triggered result forwards CCR provenance through `(cc ...)` remain open; no ordinary word result is established.
+**Working fault-if boundary:** A fault-if is an effect-only conditional CCR consumer, not a
+predicate materialization. If triggered, it constructs a fault record containing the CCR and exits
+the function's normally trackable flow. The record permits a handler to return to the fault point
+and restores the CCR on return, but lang0 does not guarantee that a handler returns. If not
+triggered, execution continues after the form. Inside a selected branch-if `(body ...)`, fault-if
+alone is never the required explicit exit: source must provide an explicit transfer for its
+continuing path, and a handler's possible failure to return does not excuse an otherwise reachable
+fall-off. A handler might in fact never return, but lang0 cannot know that from fault-if alone or
+use it to waive the exit requirement without additional source-level description. How non-resumption
+might be described in source execution flow is deferred; no such description is established here.
+This does not fix where or whether a handler resumes. Fault-if generation is not forbidden merely
+because its fault edge cannot be modeled as an ordinary in-function branch. Record layout, further
+handler/resume behavior, source-level CCR provenance across a returned fault, and whether its
+non-triggered result forwards CCR provenance through `(cc ...)` remain open; no ordinary word result
+is established.
 
-**Still to settle:** Which other forms are `void`. `if` is value-producing on normal completion, including when a selected branch ends with a `void` effect.
+**Still to settle:** Which other forms are `void`. `if` is value-producing on normal completion,
+including when a selected branch ends with a `void` effect.
 
 ## 4. One variable and operand convention
-**Direction established:** `?x` and `$?x` are the same variable within a context, with the latter used as a multifield; `?*x*` is a nonlocal reference, not automatically an address or an i960 global register. A bare symbol is a symbol value, not an implicit label reference.
+**Direction established:** `?x` and `$?x` are the same variable within a context, with the latter
+used as a multifield; `?*x*` is a nonlocal reference, not automatically an address or an i960 global
+register. A bare symbol is a symbol value, not an implicit label reference.
 
-**Direction established:** Store operands follow i960 assembly order: `(store value address)`. Under left-to-right effect ordering, evaluate the value operand's effects before the address operand's effects, then perform the store.
+**Direction established:** Store operands follow i960 assembly order: `(store value address)`. Under
+left-to-right effect ordering, evaluate the value operand's effects before the address operand's
+effects, then perform the store.
 
-**Still to settle:** Reconcile the remaining variable conventions with the earlier `cortex/ideas.l0` sketch, which uses `$?` for macro expansion, `$?*…*` for direct register access, and `?*…*` for addresses.
+**Still to settle:** Reconcile the remaining variable conventions with the earlier `cortex/ideas.l0`
+sketch, which uses `$?` for macro expansion, `$?*…*` for direct register access, and `?*…*` for
+addresses.
 
 ## 5. Assembly entry points
-**Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing handwritten assembly to enter the assembler directly without being forced through the CLIPS reader. If inline raw assembly is later supported, specify its operand, side-effect, and register-clobber boundaries.
+**Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing
+handwritten assembly to enter the assembler directly without being forced through the CLIPS reader.
+If inline raw assembly is later supported, specify its operand, side-effect, and register-clobber
+boundaries.
 
-**Still to settle:** The precise builtin set and how either assembly path is assembled and loaded by an on-device interactive system.
+**Still to settle:** The precise builtin set and how either assembly path is assembled and loaded by
+an on-device interactive system.
 
 ## Remaining result question
 Which other forms should be classified as `void` rather than value-producing?
