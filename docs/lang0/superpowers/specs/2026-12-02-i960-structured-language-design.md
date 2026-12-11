@@ -119,10 +119,12 @@ scheduling out of the source-level structural discussion for now.
   be rearranged without changing observable effects. An explicit register-only arithmetic
   instruction still runs when its outputs are discarded. Warn at its source site if it has no other
   required effect, rather than silently removing it; consuming CCR provenance counts as using an
-  output. If its result is bound to a local variable never read on any reachable path, warn at that
-  binding rather than duplicating the warning at the instruction. A separately consumed `bind`
-  result still uses the arithmetic output; the instruction is not eliminated. This does not relax
-  the separate error for an unused CCR-only comparison.
+  output. If its result is assigned to a local and that assigned value is never read on any
+  reachable path before overwrite or scope exit, warn at the `bind` instead. This applies even
+  when a later value of the variable is read; a path that reads the earlier value prevents its
+  warning. A separately consumed `bind` result still uses the arithmetic output. Neither warning
+  eliminates the instruction or its operand effects or relaxes the error for an unused CCR-only
+  comparison.
 - Layer 1 begins the higher-level descriptions of Boolean, symbol, and string types. Boolean
   conjunction and disjunction short-circuit left-to-right, skipping later operand expressions and
   their effects once the result is known. They are not numeric bitwise operations. This does not

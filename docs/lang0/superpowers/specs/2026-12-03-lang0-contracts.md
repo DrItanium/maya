@@ -125,13 +125,17 @@ observable effect order. It does not change the separate error for an unused CCR
 settle the effects and result contracts of instructions not yet specified in lang0.
 
 **Direction established for a bound arithmetic result:** If a local `bind` stores the result of an
-explicit register-only arithmetic instruction in a variable that is never read on any reachable
-path, warn at that binding site. The instruction still executes. `bind` itself yields the assigned
-result: when an enclosing expression consumes that yielded result, the warning concerns the
-never-read local, not an unused arithmetic output. A read of the binding's word or live CCR
-provenance counts as a use. Diagnose the bound case at `bind`, not again at the arithmetic site
-for the same unused value. This rule does not classify a mutable global as unused merely because
-the current body does not read it.
+explicit register-only arithmetic instruction, warn at that binding site when the assigned value
+is provably never read on any reachable path before its next overwrite or the end of its scope.
+This includes a variable never read at all and an earlier arithmetic assignment overwritten
+before a later value of the same variable is read. If any reachable path reads that assigned value
+first, do not issue this warning for the assignment. A read of its word or live CCR provenance
+counts as a use. `bind` itself yields the assigned result: consuming that yielded result does not
+read the local, so the binding can still warn, but the arithmetic output is not unused. Diagnose
+the bound case at `bind`, not again at the arithmetic site for the same value. The instruction and
+its operand effects still execute; a warning does not establish that an enclosing block is
+effect-free. This rule does not classify a mutable global as unused merely because the current
+body does not read it.
 
 **Deferred:** Consider extending the never-read-local warning to bindings of non-arithmetic
 results if doing so proves useful. No such general warning is established now; the arithmetic-only

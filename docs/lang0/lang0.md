@@ -123,12 +123,14 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Explicit register-only arithmetic instructions also remain emitted despite unused
     outputs; warn at that source site when no output or other required effect is used. Warn also
-    when such a result is bound to a local variable never read on any reachable path, even if the
-    `bind` result is used elsewhere. Extending this local-binding warning to non-arithmetic
-    results is a possible future decision, not a current rule. A consumed CCR result is not unused.
-    Identify remaining device, atomic/synchronization, faulting, and assembly effects and how
-    potentially aliased operations constrain reordering. Left-to-right source evaluation is
-    established; this does not assume generic load/store faults.
+    when such a result is assigned to a local but that assigned value is never read on any
+    reachable path before overwrite or scope exit, even if a later value of the variable is read
+    or `bind`'s result is consumed. The warning does not eliminate the arithmetic or its operand
+    effects. Extending the local-binding warning to non-arithmetic results remains a future
+    decision. A consumed CCR result is not unused. Identify remaining device,
+    atomic/synchronization, faulting, and assembly effects and how potentially aliased operations
+    constrain reordering. Left-to-right source evaluation is established; this does not assume
+    generic load/store faults.
 
 ### Execution and reference consistency
 

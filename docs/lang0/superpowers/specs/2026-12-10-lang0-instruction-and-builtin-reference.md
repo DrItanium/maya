@@ -44,8 +44,10 @@ rather than inferred for the whole catalog.
   other explicit register-only arithmetic instructions, a reached `addi` or `addo` is emitted even
   when its result is discarded and it otherwise has no observable effect. Warn at the static source
   site for that unused result; the warning does not permit removing the instruction or its operand
-  computations. If its result is bound to a local that is never read on any reachable path, warn
-  at the `bind` site instead; a separately consumed `bind` result still uses the arithmetic output.
+  computations. If its result is bound to a local, warn at the `bind` site when that assigned
+  value is never read before overwrite or scope exit on any reachable path, even if a later
+  assignment to the same local is read. A separately consumed `bind` result still uses the
+  arithmetic output.
 - **Still open:** A complete source operand/literal contract and final instruction-specific result
   and fault details. The examples do not convert an arbitrary constant into an EFA register operand
   without `ldconst`.
@@ -159,8 +161,10 @@ rather than inferred for the whole catalog.
   side. Binding a CCR-only result carries its provenance for a later `(cc ...)` but not an ordinary
   word; binding an EFA captures its register-field results once and retains the EFA item, not the
   final numeric address. When the assigned expression is explicit register-only arithmetic, warn
-  if a local target is never read on any reachable path, whether or not `bind`'s yielded value is
-  used elsewhere. That warning does not remove the instruction or change CCR-only comparison errors.
+  if the assigned local value is never read before overwrite or scope exit on any reachable path,
+  whether or not `bind`'s yielded value is used elsewhere. A later read of a replacement value
+  does not use the earlier assignment. That warning does not remove the instruction, its operand
+  effects, or change CCR-only comparison errors.
 - **Boundary:** A locally bound EFA may be reused as a MEM operand within its routine, but not
   passed as a function argument, returned, or stored in a nonlocal/global binding under the current
   EFA draft. A name's lexical scope is not a physical register allocation or a promise of
