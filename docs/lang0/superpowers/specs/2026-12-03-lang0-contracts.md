@@ -152,8 +152,11 @@ completes with a `void` result. It supplies no ordinary value, `FALSE`, or norma
 enclosing consumer. Forms written after it in the current body are not reached on that transfer
 path; they may still be reached through another path. A branch-if with a directly named or proven
 variable-held destination has the same terminating behavior on its taken transfer edge only; its
-false edge retains the established not-taken CCR continuation. This path-local classification does
-not decide the deferred question of a self-back-edge inside a value-used body.
+false edge retains the established not-taken CCR continuation. A direct or proven single-target
+self-back-edge within the same value-used eager `progn` is permitted, including on a branch-if's
+taken edge: it does not supply a value or abandon the pending value computation. A transfer that
+escapes a value-used body remains invalid. How to describe completion and the resulting value after
+one or more self-reentries remains open.
 
 **Direction established for a selected body's forward exit:** From inside an already selected
 branch-if `(body ...)`, the working `(b [after])` form may explicitly leave for a visible, lexically

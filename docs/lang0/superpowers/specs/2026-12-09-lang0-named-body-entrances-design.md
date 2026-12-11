@@ -122,8 +122,9 @@ forms in the current body are skipped on that transfer path, though another path
 them. The same holds for a branch-if's true edge to a directly named or proven variable-held body;
 the false edge continues under the branch-if's separate not-taken rule. Unlike eager `progn`, a
 selected inline deferred body cannot complete by falling off its end; it requires an explicit exit
-on every reachable path. This does not resolve the provisional self-back-edge restriction for
-value-used bodies.
+on every reachable path. A self-back-edge inside a value-used eager `progn` is allowed under the
+ordinary target and path-validity checks; it does not itself complete that `progn` or supply a
+value.
 
 If a form is provably unreachable on every valid path, lang0 currently warns rather than rejecting
 it solely for that reason. A form reached through a branch-if's false continuation or another valid
@@ -396,8 +397,8 @@ deferred `(body ...)` are not explicit `b` transfers to a named entrance and are
 Selection alone does not supply the deferred body's required explicit exit. A branch from inside an
 already selected deferred body to its own entrance is subject to the same active-body rule; it does
 not re-run the enclosing branch test. Body-local bindings, path-sensitive CCR references, and the
-restriction on explicit branching from a value-used body follow below. This rule does not make a
-branch into a function call or establish a new function activation.
+restriction on escaping a value-used body follow below. This rule does not make a branch into a
+function call or establish a new function activation.
 
 ## Fresh body-local bindings on entry
 Every entry to a body, including a permitted branch back to its own or an active enclosing body's
@@ -458,20 +459,21 @@ the same restriction on an escaping taken edge; making the transfer conditional 
 abandoned value. A selected-arm forward `b` has an additional restriction: its target `progn` must
 be used only for effects, not supply a value to a `bind`, another enclosing expression, or a
 routine's final return. This is about use of the target's result, not whether its internal
-operations may produce values. Separately, the initial design **provisionally disallows** explicit
-named-body transfers that stay within a value-used body, including a self-back-edge such as
-`(progn [retry] (b [retry]) 7)` used as a value. This provisional restriction also applies to a
-branch-if's directly named or proven variable-held self-back-edge. Unlike the escape, a
-self-back-edge restarts the body without abandoning its enclosing value computation: a body that
-later completes normally could still supply its result. The self-back-edge restriction is a
-source-clarity choice, not a consequence of an impossible value result, and may be retracted.
+operations may produce values. A **self-back-edge** to the entrance of the same value-used eager
+`progn` is allowed: it restarts that body without escaping or abandoning the enclosing value
+computation. This applies to directly named `b`, a variable-held `b` proven to have that one
+eligible target, and a branch-if's directly named or proven variable-held self-destination on its
+taken path. The transfer does not itself supply a result or guarantee that the body will ever
+complete. Each re-entry starts body-local bindings fresh and must satisfy the usual
+required-binding and CCR checks; a branch to an enclosing or sibling body that escapes the
+value-used `progn` remains invalid.
 
-**Open question:** Is disallowing a self-back-edge within a value-used body too restrictive? Should
-the initial restriction be retained for clearer value flow, or retracted so a body can loop and then
-complete with a value? A body still yields its final form's value on **normal completion** under the
-existing result contract. Explicit named-body branches from bodies used only for their effects
-remain permitted when the other target and lifetime rules allow them. A branch-if selecting its own
-inline deferred `(body ...)` is not a source-level `b` to a named entrance and remains unaffected.
+**Open question:** The existing eager `progn` result rule still applies to ordinary completion, but
+how source describes completion and the resulting value after one or more self-back-edges needs
+further discussion. Allowing the back-edge does not invent a result at the branch or require a
+selected inline deferred `(body ...)` to gain normal fall-off. Explicit named-body branches from
+bodies used only for their effects remain permitted when the other target and lifetime rules allow
+them.
 
 ## Boundaries inherited from existing contracts
 - The body remains an ordered sequence: observable effects occur in source order except where
@@ -530,10 +532,10 @@ inline deferred `(body ...)` is not a source-level `b` to a named entrance and r
   retain their current values. An explicit `(cc ?state)` may name different producers on different
   incoming paths only when the current result is live at its consumer on every path. An explicit
   branch escaping a value-used body is invalid because it abandons the pending value computation. A
-  self-back-edge inside such a body does not abandon that computation but is provisionally
-  disallowed for source clarity; should this restriction be retained or retracted to allow
-  loop-valued bodies? The exact analysis proving a single fixed variable-held target is an
-  implementation question, not permission for runtime target selection.
+  self-back-edge within the same value-used eager `progn` is allowed without itself producing a
+  value. How to describe that body's eventual completion and resulting value after re-entry remains
+  open. The exact analysis proving a single fixed variable-held target is an implementation
+  question, not permission for runtime target selection.
 - **Names and grammar:** Duplicate body names in one immediate parent or along its enclosing lexical
   scope chain are rejected before execution, regardless of reachability or path selection; nested
   shadowing is not permitted. The same body name may be reused in non-overlapping lexical scopes. A
