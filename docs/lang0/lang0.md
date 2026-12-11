@@ -113,9 +113,13 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `ldconst` constant domain and lowering contract, symbol/address resolution, relocations, and
    whether an address-of-variable-storage operation exists. The established MEM effective-address
    modes and field ranges do not settle these questions.
-10. **Wide-value construction and machine value rules:** Define how to construct or replace words in
-    long/triple/quad values, how those values relate to multifields, and width, alignment, and
-    register-group constraints for each operation.
+10. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
+    value from individual word values without first loading it; any consumer accepting that width,
+    including a wide store, may use it regardless of origin. Each supplied word identifies its
+    zero-based lane explicitly, not by its position. Specify the constructor's source form and
+    lowering, and the treatment of missing or duplicate indices; decide whether words in
+    long/triple/quad values can be replaced, clarify how wide values relate to multifields, and
+    define width, alignment, and register-group constraints for each operation.
 11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, state at control-flow merges, and
     target-specific `modac` operands and AC.cc mask for `addc` result materialization.

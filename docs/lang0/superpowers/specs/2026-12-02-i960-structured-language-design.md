@@ -144,9 +144,14 @@ scheduling out of the source-level structural discussion for now.
   track as lanes rather than as an inherently opaque scalar or arbitrary-length list. `lane` is a
   zero-based projection yielding a word value, not an updatable view of the group; lowering need not
   copy the corresponding physical register. CLIPS's `nth$` is one-based and returns `nil` for index
-  zero; retaining that name with zero-based indexing would be misleading. A future extension may
-  construct wide values from individual words without first loading them from memory. The
-  relationship between lane groups and general multifields is still subject to refinement.
+  zero; retaining that name with zero-based indexing would be misleading. Layer 0 can construct a
+  fixed-width wide value from individual word values without first loading it from memory. The
+  supplied words each identify their zero-based lane explicitly, rather than acquiring a lane from
+  their position in the constructor. The constructed value is usable wherever a wide value of the
+  same width is accepted, including wide stores; consumers do not distinguish it from a wide value
+  obtained by a load or another instruction. The relationship between lane groups and general
+  multifields is still subject to refinement. Construction's source spelling and lowering remain
+  open, as does the treatment of missing or duplicate lane indices.
 
 Illustrative source, **not finalized grammar or selector names**. `address-value` below means “use
 the address held in this variable”; it is not a label-resolution form or the address of the
@@ -191,8 +196,10 @@ and returns the loaded four-word value as the routine's result.
   other heads are body-bearing remains open beyond `progn` and the branch-if-specific `body`; `bind`
   updates an existing outer name rather than shadowing it, and an explicit shadowing mechanism is
   deferred unless a use case requires one.
-- What forms, if any, should construct a wide group from individual words or replace one word?
-  `lane` itself only reads a word value; wide-value construction and replacement are deferred.
+- What source form should construct a fixed-width wide value from individual words, and should a
+  separate form replace one word? Construction, explicit zero-based lane indices for its words, and
+  same-width consumer compatibility are established; `lane` itself only reads a word value.
+  Constructor spelling, lowering, missing or duplicate indices, and replacement are open.
 - How are the settled left-to-right effect dependencies represented during lowering, including
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
 - Which routine-defining form should source use? `routine` in the examples is a placeholder; the

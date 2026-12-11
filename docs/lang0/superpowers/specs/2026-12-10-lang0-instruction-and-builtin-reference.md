@@ -84,8 +84,10 @@ rather than inferred for the whole catalog.
   value from the bus interface. A store takes its value **before** its address argument, evaluates
   both operands in that order before the memory effect, and yields the supplied value (not a
   readback). The working shapes `(ldq <EFA>)` and `(stq <value-expression> <EFA>)` illustrate this
-  direction without fixing all instruction-head and result spellings. No generic load/store fault
-  is assumed by this rule.
+  direction without fixing all instruction-head and result spellings. The value operand of a wide
+  store may be a constructed wide value of the required width, just as it may be a wide load result;
+  the store does not require one particular origin for that value. No generic load/store fault is
+  assumed by this rule.
 - **Still open:** Complete load/store instruction inventory, final individual source shapes,
   width-specific constraints, and lowering details. Older `(address-value ...)` examples predate the
   EFA rule.
@@ -142,6 +144,16 @@ rather than inferred for the whole catalog.
   pending further research.
 
 ## Language builtins and selectors
+### Fixed-width wide-value construction — established capability, open source shape
+- Layer 0 can construct a fixed-width wide value from individual word values without first loading
+  it from memory. Each supplied word identifies its zero-based lane explicitly; the lane is not
+  inferred from the word's position. The result may be supplied to any consumer accepting a wide
+  value of that same width, including a wide store; ordinary `lane` projection selects a word from
+  the result. This does not make `lane` writable, equate wide values with general multifields, or
+  extend the special `addc` result projections to ordinary wide groups. The constructor's source
+  spelling, lowering, treatment of missing or duplicate indices, and whether a word-replacement
+  form exists remain open.
+
 ### Layer 1 Boolean operations — established semantic direction, open source spellings
 - Boolean conjunction evaluates operand expressions from left to right, stops at the first `FALSE`,
   and yields `FALSE` without evaluating later operands. If every operand of a nonempty conjunction

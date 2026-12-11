@@ -26,8 +26,12 @@ the address, data, or lane it needs rather than relying on inference.
 
 **Direction established:** Selecting a lane of a wide value yields that word's value, not an
 updatable view or an alias that can be written through. This does not require a physical register
-copy. A future extension may construct a wide value directly from individual words, without first
-performing a wide load.
+copy. Layer 0 can also construct a fixed-width wide value from individual word values without first
+performing a wide load. Each supplied word explicitly identifies its zero-based lane; its lane is
+not inferred from its position among the supplied words. A constructed wide value is accepted
+wherever a wide value of the same width is accepted, including as the value operand of a wide store;
+its origin does not restrict its consumers. This does not equate fixed-width wide values with
+general multifields.
 
 **Direction established for non-function body references:** A reference to a named non-function body
 may be held in a local variable but cannot escape the lexical scope that owns the body's name. A
@@ -91,8 +95,9 @@ warn. The warning does not change the selected mode or make the source invalid.
 future operation that converts a symbol or named body to a machine address would require its own
 rules for resolution, representation, and validity; this discussion does not add one or make a body
 reference a raw address. Whether an address-of-variable-storage operation exists at all, other
-selector spellings, and the syntax and behavior of future wide-value constructors or
-word-replacement operations remain open.
+selector spellings, and the source spelling and lowering of wide-value construction remain open,
+as do the handling of missing or duplicate constructor lanes and whether and how individual words
+of a wide value can be replaced.
 
 ## 2. Observable order
 **Direction established:** Observable effects of body forms and child expressions occur in source
