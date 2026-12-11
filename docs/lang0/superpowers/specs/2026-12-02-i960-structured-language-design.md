@@ -39,8 +39,9 @@ scheduling out of the source-level structural discussion for now.
 - Programmers write compact headed forms, rather than verbose internal `op`/`source`/`result`
   records. A routine's parameter list follows its name; the final form's value supplies its result
   when one exists. When its final form is `void` or the body is empty, the routine has no return
-  value. `FALSE` remains an ordinary symbol rather than a general fallback for missing routine
-  results or `void` forms. The spelling of the routine-defining head is not yet fixed.
+  value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
+  symbols; `FALSE` is not a general fallback for missing routine results or `void` forms. The
+  spelling of the routine-defining head is not yet fixed.
 - A head is the initial symbol in a form, not an optional body name following it. `progn` is the
   established layer-0 head for an eager ordered body, whether anonymous or named; its optional
   `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings
@@ -63,9 +64,10 @@ scheduling out of the source-level structural discussion for now.
   not-taken path continues in sequence and may transfer elsewhere without reaching that target. This
   does not specify a general lazy-body form, an implicit taken-arm join, or a new machine-address
   branch operand.
-- Bare symbols are values distinct from strings: `ready` and `"ready"` have different lexical kinds.
-  A symbol in the head position names an operation; a symbol in an operand position is a symbol
-  value, not an implicit label reference. Variables such as `?name` refer to bindings. No
+- Bare symbols other than reserved `TRUE` and `FALSE` are values distinct from strings: `ready` and
+  `"ready"` have different lexical kinds. A symbol in the head position names an operation; an
+  ordinary symbol in an operand position is a symbol value, not an implicit label reference.
+  `TRUE` and `FALSE` instead denote Boolean values. Variables such as `?name` refer to bindings. No
   compile-time type checker is required by this structural layer; later passes may apply operand
   rules.
 - `?name` and `$?name` refer to the same variable in a context, with `$?name` representing its
@@ -90,10 +92,14 @@ scheduling out of the source-level structural discussion for now.
   its effect but is invalid in any position requiring a value, including a `bind` right-hand side,
   an arithmetic operand, or an `if` condition. The post-tokenizer passes need only distinguish
   value-producing from `void` forms to reject this misuse; no full static type system is assumed. An
-  `if` with no `else` yields the symbol `FALSE` when its condition is false, following CLIPS. When a
-  selected branch ends in a `void` form, that form's effects occur and the `if` yields `FALSE`; when
-  it ends in a value-producing form, the `if` yields that value. This is an `if`-specific fallback,
-  not a general `void` fallback.
+  `if` requires a Boolean expression as its condition; a numeric instruction result needs explicit
+  conversion, with zero false and any nonzero numeric word true. With no `else`, `if` yields the
+  Boolean `FALSE` when its condition is false, following CLIPS. When a selected branch ends in a
+  `void` form, that form's effects occur and the `if` yields `FALSE`; when it ends in a
+  value-producing form, the `if` yields that value. This is an `if`-specific fallback, not a general
+  `void` fallback. An explicit Boolean-to-numeric conversion yields numeric 0 from `FALSE` and
+  numeric 1 from `TRUE`; neither conversion direction is implicit. The conversion forms and Boolean
+  runtime representation remain open.
 - A variable reference such as `?x` names a binding visible for its lexical scope, not inherently a
   physical memory slot or register. `bind` creates the binding if needed or changes its current
   value. The compiler may describe that value as data, an address, or the separately accessible

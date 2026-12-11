@@ -112,8 +112,10 @@ rather than inferred for the whole catalog.
   It does not extract AC.cc bits or change AC.cc. Its result also carries the tested CCR provenance
   separately, so `(cc ?tested)` after binding a test-if result may select the original state while
   that state is live; a later clobber invalidates that reference, not the already materialized 1/0
-  word. This does not decide higher-layer `if` truth testing or finalize every test-if operand
-  spelling and instruction-specific condition.
+  word. To use the numeric result as a higher-layer `if` condition, source must explicitly convert
+  it to Boolean: zero yields Boolean `FALSE`, and nonzero yields Boolean `TRUE`. These are distinct
+  from numeric 0/1 and ordinary symbols. The conversion form and Boolean runtime representation
+  remain open, as do final test-if operand spellings and instruction-specific conditions.
 - **Fault-if boundary:** The i960 list also includes `faultno`, `faultg`, and other fault-if CTRL
   instructions that read but do not write AC.cc. Lang0 treats them as effect-only CCR consumers,
   without an ordinary word result. A triggered fault constructs a fault record including the CCR and
@@ -162,10 +164,15 @@ rather than inferred for the whole catalog.
   state to remain live. This does not make a general word lane into a writable alias.
 
 ### `if`, body-bearing forms, and named-body transfers — working language forms
-- `if` owns a scope spanning its condition and both branches. A false condition with no `else`
-  yields the symbol `FALSE`; a selected `void` branch also causes `if` to yield `FALSE` after the
-  branch's effects. The complete `if` source spelling and heads of other body-bearing forms remain
-  open.
+- `if` requires a Boolean expression as its condition, not a bare numeric instruction result; an
+  explicit numeric-to-Boolean conversion treats zero as false and every nonzero numeric word as
+  true. It owns a scope spanning its condition and both branches. A false condition with no `else`
+  yields Boolean `FALSE`; a selected `void` branch also causes `if` to yield `FALSE` after the
+  branch's effects. `TRUE` and `FALSE` are reserved Boolean values, not ordinary symbols. The
+  reverse explicit conversion produces numeric 0 from Boolean `FALSE` and numeric 1 from Boolean
+  `TRUE`; neither direction permits implicit numeric/Boolean operand coercion. The conversion forms,
+  Boolean runtime representation, complete `if` source spelling, and heads of other body-bearing
+  forms remain open.
 - `progn` is the established layer-0 head for an eagerly executed ordered body. It owns its bindings
   and may be anonymous or optionally named; when present, `[name]` immediately follows `progn`,
   before the ordered forms. `body` is the established head for a branch-if's inline deferred taken

@@ -119,8 +119,9 @@ condition is visible to either branch but not after the `if` ends. Binding an al
 name updates that outer variable, which remains visible afterward. A routine returns the value of
 its final form when that form produces a value; if its final form is `void` or its body is empty, it
 has no return value. The EFA-item boundary is an explicit exception: a final form yielding an EFA
-item cannot return that item from the routine. `FALSE` remains an ordinary symbol, not a general
-fallback for missing routine results or `void` forms.
+item cannot return that item from the routine. `TRUE` and `FALSE` are reserved for values of a
+distinct Boolean type, not ordinary symbol values. `FALSE` is not a general fallback for missing
+routine results or `void` forms.
 
 **Direction established for layer-0 body completion:** An eager `progn` may contain zero forms,
 whether named or anonymous. Entering an empty `progn` performs no body-form effects and completes
@@ -144,10 +145,23 @@ complete it. This does not permit a branch escaping a value-used body.
 in a value-required position such as a `bind` right-hand side, an arithmetic operand, or an `if`
 condition. The post-tokenizer semantic passes can check this value-versus-void distinction without
 imposing a full type system; interpreted and compiled lang0 must agree. Following CLIPS, an `if`
-with no `else` produces the symbol `FALSE` when its condition is false. If a selected branch's final
+with no `else` produces Boolean `FALSE` when its condition is false. If a selected branch's final
 form is `void`, its effect still occurs and the `if` produces `FALSE`; if the branch ends in a
 value-producing form, the `if` produces that value. In both cases this fallback belongs to `if`, not
 to `void` forms generally.
+
+**Direction established for higher-layer `if` conditions:** The condition must be a Boolean
+expression. An explicit numeric-to-Boolean conversion takes an ordinary numeric word and yields
+Boolean `FALSE` for zero and Boolean `TRUE` for any nonzero number. These are values of a distinct
+Boolean type, not ordinary symbols. An explicit Boolean-to-numeric conversion yields an ordinary
+numeric word: `FALSE` maps to 0, and `TRUE` maps to 1. A bare numeric expression, including a
+test-if instruction's 1/0 word, is not implicitly a Boolean condition; a Boolean is not implicitly
+a numeric operand. Machine instructions and core numeric operators do not directly emit Boolean
+values. A CCR-only reference is not a number and cannot be converted by this numeric rule; layer-0
+branch-if still tests live CCR state through its own instruction-specific condition. The
+conversions' source spellings, Boolean runtime representation, other Boolean-producing forms, and
+floating-point conversion remain open. This preserves the established `if`-specific Boolean
+`FALSE` result and `void` handling.
 
 **Direction established for layer-0 branch-if chains:** A selected inline deferred body has no
 automatic edge to a chain join; only its explicit transfer can leave it. The outermost branch-if's
@@ -198,8 +212,8 @@ occur.
 selected condition on a live CCR reference as an ordinary word: 1 when met and 0 otherwise. It does
 not extract the CCR bit pattern or change AC.cc. Its result separately carries the same CCR
 provenance forward for an explicit `(cc ...)` use while the original state remains live; a later
-clobber invalidates that reference without changing the already produced 1/0 word. This does not yet
-define how a higher-layer `if` interprets its condition.
+clobber invalidates that reference without changing the already produced 1/0 word. This does not
+make the word a Boolean: a higher-layer `if` requires an explicit numeric-to-Boolean conversion.
 
 **Working fault-if boundary:** A fault-if is an effect-only conditional CCR consumer, not a
 predicate materialization. If triggered, it constructs a fault record containing the CCR and exits
@@ -223,7 +237,8 @@ including when a selected branch ends with a `void` effect.
 ## 4. One variable and operand convention
 **Direction established:** `?x` and `$?x` are the same variable within a context, with the latter
 used as a multifield; `?*x*` is a nonlocal reference, not automatically an address or an i960 global
-register. A bare symbol is a symbol value, not an implicit label reference.
+register. Other bare symbols are symbol values, not implicit label references; `TRUE` and `FALSE`
+are reserved Boolean values.
 
 **Direction established:** Store operands follow i960 assembly order: `(store value address)`. Under
 left-to-right effect ordering, evaluate the value operand's effects before the address operand's

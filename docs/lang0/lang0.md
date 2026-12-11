@@ -47,16 +47,21 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    selectors remain provisional. A general lazy ordered-body form is a possible future design, not
    established by the branch-if-specific `body` head.
 2. **Value kinds and operand compatibility:** Define where words, constants, symbols, strings,
-   multifields, fixed-width lane groups, effective-address items, CCR references, and body/function
-   references may be produced, bound, passed, and consumed. Specify `if` condition testing and the
-   boundary between multifields and lane groups.
+   Booleans, multifields, fixed-width lane groups, effective-address items, CCR references, and
+   body/function references may be produced, bound, passed, and consumed. A higher-layer `if`
+   requires an explicit Boolean expression: converting an ordinary numeric word treats zero as false
+   and any nonzero number as true; machine instruction results do not become Boolean implicitly.
+   `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary symbol
+   values. Converting Boolean `FALSE` or `TRUE` to a numeric word also requires an explicit
+   conversion, yielding 0 or 1, respectively. The conversion forms' spellings and Boolean runtime
+   representation remain open, as does the boundary between multifields and lane groups.
 3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
    transfer, not by falling off its end. Classify the remaining forms by result kind and define
    value-required positions and results at control-flow joins other than an automatic taken-arm
-   join. Preserve the established `if`-specific `FALSE` fallback rather than treating `FALSE` as the
-   result of every `void` form.
+   join. Preserve the established `if`-specific Boolean `FALSE` fallback rather than treating
+   `FALSE` as the result of every `void` form.
 4. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active
    body or an active enclosing body; a directly named `b` inside an already selected branch-if body
    may exit to a visible, lexically later eager named `progn` outside that arm **used only for
@@ -178,4 +183,6 @@ after re-entry is the `progn`'s normal exit; the final form determines its resul
 completion with a result needs a separate breakout mechanism, not `b`. Separately,
 [test-if materializes one condition as a 1/0 word](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#compare-producers-and-conditional-consumers)
 and carries forward its tested CCR provenance while live; it neither extracts the CCR bits nor
-settles higher-layer `if` truth testing.
+directly supplies a Boolean. An explicit numeric-to-Boolean conversion makes its zero result false
+and its nonzero result true for a higher-layer `if`. A separate explicit conversion maps Boolean
+`FALSE` to numeric 0 and Boolean `TRUE` to numeric 1.

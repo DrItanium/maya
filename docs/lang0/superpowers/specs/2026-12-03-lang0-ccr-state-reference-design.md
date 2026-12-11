@@ -87,8 +87,9 @@ these examples use unnamed taken bodies. Their explicit `b [after]` exits target
 eager `progn`, whose result is discarded before the final empty `progn` completes the example as
 `void`; if neither test is taken, ordinary sequencing reaches it. That false-path route is
 illustrative, not required for a valid forward exit. These examples do **not** define user-visible
-names for the taken bodies. The head does not define a general lazy ordered-body form. A bare symbol
-remains a symbol value, not an implicit label.
+names for the taken bodies. The head does not define a general lazy ordered-body form. An ordinary
+bare symbol remains a symbol value, not an implicit label; reserved `TRUE` and `FALSE` are Boolean
+values.
 
 In contrast, a bare `(cmpo ?left ?right)` as a discarded body form is invalid even though the
 hardware would write AC.cc. Binding that result without ever using `(cc ?comparison)` as a
@@ -105,6 +106,15 @@ state it tested. Thus `(cc ?tested)` may select that same state after
 word remains the value produced at the test even if a later instruction clobbers AC.cc; the
 forwarded reference then becomes stale and cannot be used through `(cc ?tested)`. Test-if does not
 create a new CCR version, save the state, or change the result of another test.
+
+The 1/0 word is numeric, not a Boolean. A higher-layer `if` requires a Boolean expression, so its
+use as a condition requires an explicit numeric-to-Boolean conversion: zero becomes false, and any
+nonzero numeric word becomes true. The conversion yields Boolean `FALSE` or `TRUE`, not numeric
+0 or 1 and not an ordinary symbol. A separate explicit conversion maps Boolean `FALSE` to numeric
+0 and Boolean `TRUE` to numeric 1; neither direction is implicit. Machine instructions do not
+directly emit Boolean values. These conversions do not convert `(cc ...)` or change the live CCR
+dependency; their source spellings, Boolean runtime representation, and floating-point conversion
+remain open.
 
 Fault-if instructions are **effect-only** CCR consumers, not another way to materialize a predicate
 word or extract AC.cc. On a triggered condition, a fault record is constructed that includes the CCR
@@ -409,9 +419,10 @@ open.
   AC.cc pattern that requires live CCR provenance at that occurrence. Only an explicitly retained
   materialized word survives a later CCR clobber; test-if instead yields a 1/0 predicate word and
   forwards the tested state as a separate reference that becomes stale after a clobber.
-- CCR references are not ordinary `if` Boolean conditions. Test-if produces a separate 1/0 word, but
-  whether and how higher-layer `if` tests that word remain open; its existing result and `void`
-  contracts are unchanged.
+- CCR references are not ordinary `if` Boolean conditions. Test-if produces a separate numeric 1/0
+  word; an explicit numeric-to-Boolean conversion supplies a higher-layer `if` condition, with zero
+  false and nonzero true. Conversion spelling and Boolean runtime representation remain open; the
+  existing `if` result and `void` contracts are unchanged.
 - Still to settle: body-name placement in forms other than `progn` and the branch-if-specific
   `(body ...)` form, unmatched-body syntax, and genuinely runtime-selected branch targets with their
   lower-layer representation; body results outside branch-if chains; conditional-branch heads, other
