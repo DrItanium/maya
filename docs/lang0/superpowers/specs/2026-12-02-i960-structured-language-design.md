@@ -127,7 +127,10 @@ scheduling out of the source-level structural discussion for now.
   operands' effects are evaluated left-to-right before the memory effect, and the store yields the
   supplied value to its parent expression. A routine ending in a store returns that value. The
   result is not a readback or proof of what a later load will observe; memory effects still need
-  their own dependency ordering. Separate operations exist for wide loads and stores.
+  their own dependency ordering. A load executes even if no one uses its result, waiting
+  synchronously for the bus interface to supply the value; it cannot be eliminated as dead merely
+  because its result is unused. This rule does not rely on a generic load/store fault. Separate
+  operations exist for wide loads and stores.
 - A wide load produces a fixed-size group of individually accessible words, which the compiler can
   track as lanes rather than as an inherently opaque scalar or arbitrary-length list. `lane` is a
   zero-based projection yielding a word value, not an updatable view of the group; lowering need not

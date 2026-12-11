@@ -119,9 +119,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, state at control-flow merges, and
     target-specific `modac` operands and AC.cc mask for `addc` result materialization.
-12. **Observable effects:** Identify which memory, device, atomic/synchronization, faulting, and
-    assembly operations are observable and how potentially aliased operations constrain reordering.
-    Left-to-right source evaluation is already established.
+12. **Observable effects:** Loads execute even when their result is unused; they wait for the bus
+    interface to provide their value and cannot be eliminated solely for lack of a result consumer.
+    Identify remaining memory, device, atomic/synchronization, faulting, and assembly effects and
+    how potentially aliased operations constrain reordering. Left-to-right source evaluation is
+    already established; no generic load/store fault is assumed by the unused-load rule.
 
 ### Execution and reference consistency
 

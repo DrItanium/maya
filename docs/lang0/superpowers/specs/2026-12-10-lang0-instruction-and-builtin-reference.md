@@ -70,10 +70,12 @@ rather than inferred for the whole catalog.
   an exhaustive load/store list.
 - **Source direction:** Any lang0 form directly representing one of these MEM operations takes an
   EFA argument, inline or from a local EFA binding. A load supplies an ordinary word or, for `ldq`,
-  a group of four selectable word lanes. A store takes its value **before** its address argument,
-  evaluates both operands in that order before the memory effect, and yields the supplied value (not
-  a readback). The working shapes `(ldq <EFA>)` and `(stq <value-expression> <EFA>)` illustrate this
-  direction without fixing all instruction-head and result spellings.
+  a group of four selectable word lanes. Even if that result is unused, the load executes and
+  waits for its value from the bus interface; it cannot be eliminated solely as an unused
+  computation. A store takes its value **before** its address argument, evaluates both operands in
+  that order before the memory effect, and yields the supplied value (not a readback). The working
+  shapes `(ldq <EFA>)` and `(stq <value-expression> <EFA>)` illustrate this direction without fixing
+  all instruction-head and result spellings. No generic load/store fault is assumed by this rule.
 - **Still open:** Complete load/store instruction inventory, final individual source shapes,
   width-specific constraints, and lowering details. Older `(address-value ...)` examples predate the
   EFA rule.

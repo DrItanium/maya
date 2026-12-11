@@ -106,8 +106,15 @@ including pure computations, so their source order also controls code generation
 contribute no runtime computation of their own. A bound EFA captures its ordinary register-field
 results in that order at the bind; later uses do not recompute them.
 
-**Still to settle:** Which operations are observable in detail (including memory and device
-accesses), and how the compiler represents the necessary dependencies when addresses may alias.
+**Direction established for layer-0 loads:** A load's memory access is an observable operation even
+when its result is unused. It must execute and wait for the bus interface to supply the value; an
+interpreter or compiler cannot remove it merely because no later form consumes the result. Its
+place among other observable effects follows the source-order rule above. This is not justified by
+assuming a generic load/store fault.
+
+**Still to settle:** Which other operations are observable in detail (including device accesses),
+and how the compiler represents the necessary dependencies when addresses may alias. Device
+protocols and bus-error behavior are not specified by the unused-load rule.
 
 ## 3. Results of forms
 **Direction established:** `bind` yields the value it assigns, so it can participate in an enclosing
