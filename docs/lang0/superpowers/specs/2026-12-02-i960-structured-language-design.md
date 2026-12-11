@@ -116,7 +116,13 @@ scheduling out of the source-level structural discussion for now.
 - Observable effects follow the written order of body forms and of child expressions, left-to-right,
   including nested child effects before the enclosing operation's own effect. This fixes
   interpreter/compiler behavior but does not prescribe the final instruction schedule; pure work may
-  be rearranged without changing observable effects.
+  be rearranged without changing observable effects. An explicit register-only arithmetic
+  instruction still runs when its outputs are discarded. Warn at its source site if it has no other
+  required effect, rather than silently removing it; consuming CCR provenance counts as using an
+  output. If its result is bound to a local variable never read on any reachable path, warn at that
+  binding rather than duplicating the warning at the instruction. A separately consumed `bind`
+  result still uses the arithmetic output; the instruction is not eliminated. This does not relax
+  the separate error for an unused CCR-only comparison.
 - Layer 1 begins the higher-level descriptions of Boolean, symbol, and string types. Boolean
   conjunction and disjunction short-circuit left-to-right, skipping later operand expressions and
   their effects once the result is known. They are not numeric bitwise operations. This does not
@@ -127,10 +133,11 @@ scheduling out of the source-level structural discussion for now.
   operands' effects are evaluated left-to-right before the memory effect, and the store yields the
   supplied value to its parent expression. A routine ending in a store returns that value. The
   result is not a readback or proof of what a later load will observe; memory effects still need
-  their own dependency ordering. A load executes even if no one uses its result, waiting
-  synchronously for the bus interface to supply the value; it cannot be eliminated as dead merely
-  because its result is unused. This rule does not rely on a generic load/store fault. Separate
-  operations exist for wide loads and stores.
+  their own dependency ordering. Each reached load or store executes even if no one uses its
+  result, since its address might refer to memory-mapped I/O. A load waits synchronously for the
+  bus interface to supply the value; neither operation can be eliminated as dead merely because
+  its result is unused. This rule does not rely on a generic load/store fault. Separate operations
+  exist for wide loads and stores.
 - A wide load produces a fixed-size group of individually accessible words, which the compiler can
   track as lanes rather than as an inherently opaque scalar or arbitrary-length list. `lane` is a
   zero-based projection yielding a word value, not an updatable view of the group; lowering need not

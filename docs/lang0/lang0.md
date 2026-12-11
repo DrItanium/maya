@@ -119,11 +119,16 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, state at control-flow merges, and
     target-specific `modac` operands and AC.cc mask for `addc` result materialization.
-12. **Observable effects:** Loads execute even when their result is unused; they wait for the bus
-    interface to provide their value and cannot be eliminated solely for lack of a result consumer.
-    Identify remaining memory, device, atomic/synchronization, faulting, and assembly effects and
-    how potentially aliased operations constrain reordering. Left-to-right source evaluation is
-    already established; no generic load/store fault is assumed by the unused-load rule.
+12. **Observable effects and explicit operations:** Each reached load and store executes even if
+    its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
+    bus value. Explicit register-only arithmetic instructions also remain emitted despite unused
+    outputs; warn at that source site when no output or other required effect is used. Warn also
+    when such a result is bound to a local variable never read on any reachable path, even if the
+    `bind` result is used elsewhere. Extending this local-binding warning to non-arithmetic
+    results is a possible future decision, not a current rule. A consumed CCR result is not unused.
+    Identify remaining device, atomic/synchronization, faulting, and assembly effects and how
+    potentially aliased operations constrain reordering. Left-to-right source evaluation is
+    established; this does not assume generic load/store faults.
 
 ### Execution and reference consistency
 

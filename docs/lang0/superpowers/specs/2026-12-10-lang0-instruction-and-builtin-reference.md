@@ -40,7 +40,12 @@ rather than inferred for the whole catalog.
   condition-code writer.
 - **Source direction:** The working notation treats two input expressions as supplying one ordinary
   word result, with the physical destination chosen by the compiler; for example `(addi ?index 1)`
-  inside an EFA register field. Written operand effects retain the lang0 left-to-right rule.
+  inside an EFA register field. Written operand effects retain the lang0 left-to-right rule. Like
+  other explicit register-only arithmetic instructions, a reached `addi` or `addo` is emitted even
+  when its result is discarded and it otherwise has no observable effect. Warn at the static source
+  site for that unused result; the warning does not permit removing the instruction or its operand
+  computations. If its result is bound to a local that is never read on any reachable path, warn
+  at the `bind` site instead; a separately consumed `bind` result still uses the arithmetic output.
 - **Still open:** A complete source operand/literal contract and final instruction-specific result
   and fault details. The examples do not convert an arbitrary constant into an EFA register operand
   without `ldconst`.
@@ -61,7 +66,9 @@ rather than inferred for the whole catalog.
   live CCR dependency. One execution yields an ordinary destination word and successor CCR
   provenance; `(lane 0 ?step)` equals `?step`, `(cc ?step)` selects the live dependency, and
   `(lane 1 ?step)` separately materializes the AC.cc pattern as described in the CCR-state design.
-  These are not multiple `addc` executions.
+  These are not multiple `addc` executions. The register-only arithmetic preservation rule retains
+  a reached `addc` even if its outputs are unused; consuming either its word or its CCR provenance
+  prevents the unused-outputs warning. This does not replace its required live input CCR reference.
 - **Still open:** Final source arity and the exact target-specific materialization details.
 
 ### `ld` / `ldq` and `st` / `stq` — MEM instructions; established common operand contracts
@@ -70,12 +77,13 @@ rather than inferred for the whole catalog.
   an exhaustive load/store list.
 - **Source direction:** Any lang0 form directly representing one of these MEM operations takes an
   EFA argument, inline or from a local EFA binding. A load supplies an ordinary word or, for `ldq`,
-  a group of four selectable word lanes. Even if that result is unused, the load executes and
-  waits for its value from the bus interface; it cannot be eliminated solely as an unused
-  computation. A store takes its value **before** its address argument, evaluates both operands in
-  that order before the memory effect, and yields the supplied value (not a readback). The working
-  shapes `(ldq <EFA>)` and `(stq <value-expression> <EFA>)` illustrate this direction without fixing
-  all instruction-head and result spellings. No generic load/store fault is assumed by this rule.
+  a group of four selectable word lanes. Each reached load and store performs its memory access
+  even if its result is unused: the address may refer to memory-mapped I/O. A load waits for its
+  value from the bus interface. A store takes its value **before** its address argument, evaluates
+  both operands in that order before the memory effect, and yields the supplied value (not a
+  readback). The working shapes `(ldq <EFA>)` and `(stq <value-expression> <EFA>)` illustrate this
+  direction without fixing all instruction-head and result spellings. No generic load/store fault
+  is assumed by this rule.
 - **Still open:** Complete load/store instruction inventory, final individual source shapes,
   width-specific constraints, and lowering details. Older `(address-value ...)` examples predate the
   EFA rule.
@@ -150,7 +158,9 @@ rather than inferred for the whole catalog.
   it may be nested where that kind of value is allowed. A `void` expression cannot be the right-hand
   side. Binding a CCR-only result carries its provenance for a later `(cc ...)` but not an ordinary
   word; binding an EFA captures its register-field results once and retains the EFA item, not the
-  final numeric address.
+  final numeric address. When the assigned expression is explicit register-only arithmetic, warn
+  if a local target is never read on any reachable path, whether or not `bind`'s yielded value is
+  used elsewhere. That warning does not remove the instruction or change CCR-only comparison errors.
 - **Boundary:** A locally bound EFA may be reused as a MEM operand within its routine, but not
   passed as a function argument, returned, or stored in a nonlocal/global binding under the current
   EFA draft. A name's lexical scope is not a physical register allocation or a promise of

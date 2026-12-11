@@ -106,11 +106,36 @@ including pure computations, so their source order also controls code generation
 contribute no runtime computation of their own. A bound EFA captures its ordinary register-field
 results in that order at the bind; later uses do not recompute them.
 
-**Direction established for layer-0 loads:** A load's memory access is an observable operation even
-when its result is unused. It must execute and wait for the bus interface to supply the value; an
-interpreter or compiler cannot remove it merely because no later form consumes the result. Its
-place among other observable effects follows the source-order rule above. This is not justified by
-assuming a generic load/store fault.
+**Direction established for layer-0 memory operations:** On a reached path, each explicit load and
+store must perform its memory access even when its result is unused: the address may designate
+memory-mapped I/O. A load waits for the bus interface to supply its value. An interpreter or
+compiler cannot remove either operation merely because no later form consumes its result. Their
+place among other observable effects follows the source-order rule above; this does not rely on a
+generic load/store fault.
+
+**Direction established for explicit register-only arithmetic:** A source form directly
+representing a register-only arithmetic instruction still emits that instruction on a reached path
+even if its result is unused and it otherwise has no observable effect. Warn at the static source
+site when all of that instruction's outputs are discarded and it has no other required effect. For
+`addi` and `addo`, this includes a discarded numeric result; for an instruction that also produces
+CCR provenance, consuming that provenance is a use of an output. The warning does not invalidate
+the form or permit omission of the instruction or its operand computations. This preservation
+requirement is distinct from the rule allowing pure computations to be rearranged without changing
+observable effect order. It does not change the separate error for an unused CCR-only comparison or
+settle the effects and result contracts of instructions not yet specified in lang0.
+
+**Direction established for a bound arithmetic result:** If a local `bind` stores the result of an
+explicit register-only arithmetic instruction in a variable that is never read on any reachable
+path, warn at that binding site. The instruction still executes. `bind` itself yields the assigned
+result: when an enclosing expression consumes that yielded result, the warning concerns the
+never-read local, not an unused arithmetic output. A read of the binding's word or live CCR
+provenance counts as a use. Diagnose the bound case at `bind`, not again at the arithmetic site
+for the same unused value. This rule does not classify a mutable global as unused merely because
+the current body does not read it.
+
+**Deferred:** Consider extending the never-read-local warning to bindings of non-arithmetic
+results if doing so proves useful. No such general warning is established now; the arithmetic-only
+rule above and existing diagnostics for other result kinds remain unchanged.
 
 **Still to settle:** Which other operations are observable in detail (including device accesses),
 and how the compiler represents the necessary dependencies when addresses may alias. Device
