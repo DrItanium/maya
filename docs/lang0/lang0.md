@@ -54,7 +54,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary symbol
    values. Converting Boolean `FALSE` or `TRUE` to a numeric word also requires an explicit
    conversion, yielding 0 or 1, respectively. The conversion forms' spellings and Boolean runtime
-   representation remain open, as does the boundary between multifields and lane groups.
+   representation remain open, as does the boundary between multifields and lane groups. Layer 1
+   begins the higher-level descriptions of Boolean, symbol, and string types. Its Boolean
+   conjunction and disjunction short-circuit in source order: later operands and their effects are
+   skipped once the result is known. They are distinct from numeric bitwise operations and the
+   currently unused `~`, `&`, and `|` connective constraints; Boolean operator spellings remain
+   open.
 3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
@@ -139,10 +144,12 @@ Their full lang0 operand, result, and fault contracts remain open under item 8.
 
 The layer boundary is now established: **layer 0** includes binding, ordered bodies and their
 scopes, named body entrances, explicit branches, and the instruction-facing operations they compose.
-**Higher layers** supply `if`, functions, and other convenient constructs by using lower-layer
-contracts. The CLIPS/C++ compiler/interpreter sits below layer 0; implementation details do not
-supply missing source-language semantics. This assigns a home to the primitives without approving
-all the example spellings or settling their remaining behavior.
+**Layer 1** begins the descriptions of higher-level types such as Boolean, symbol, and string, with
+short-circuit Boolean conjunction and disjunction. Other higher-layer constructs, including `if`
+and functions, use lower-layer contracts; their exact layer placement remains open. The CLIPS/C++
+compiler/interpreter sits below layer 0; implementation details do not supply missing
+source-language semantics. This assigns a home to the primitives without approving example
+spellings or settling their remaining behavior.
 
 The missing specifications above cut across layers, so split them by what a higher construct
 actually needs:
@@ -152,12 +159,14 @@ actually needs:
   rules (items 4–5). Specify the necessary instruction effects and CCR dependencies (items 8, 11–12)
   for the chosen control-flow examples. The effective-address rules already provide a substantial
   starting point for MEM operands (item 9).
-- **Higher layers, dependent on that core:** Define `if` in terms of layer-0 conditional control
-  flow, preserving its existing `FALSE` and scope contracts (items 2–3, 5). Define functions only
-  once layer 0 has sufficient entry, call/return, argument, result, and state mechanisms; do not
-  treat a branch to a body as a call (items 6–7). The full inventory of i960 instructions,
-  wide-value constructors, and unrelated nonlocal features need not be settled before exploring
-  these dependencies (items 7–10).
+- **Layer 1 and other higher layers, dependent on that core:** Specify Boolean, symbol, and string
+  type behavior at Layer 1, including Boolean short-circuiting, without treating numeric bitwise
+  operations as Boolean operations. Define `if` in terms of lower-layer conditional control flow,
+  preserving its existing `FALSE` and scope contracts (items 2–3, 5). Define functions only once
+  layer 0 has sufficient entry, call/return, argument, result, and state mechanisms; do not treat a
+  branch to a body as a call (items 6–7). The full inventory of i960 instructions, wide-value
+  constructors, and unrelated nonlocal features need not be settled before exploring these
+  dependencies (items 7–10).
 - **Compiler/interpreter and reference work:** Defer internal pass architecture and the on-device
   assembler/loader (item 13), while stating source-visible requirements of both execution modes at
   layer 0. The two previously noted i960 reference discrepancies are resolved; instruction-specific

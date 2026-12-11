@@ -117,6 +117,11 @@ scheduling out of the source-level structural discussion for now.
   including nested child effects before the enclosing operation's own effect. This fixes
   interpreter/compiler behavior but does not prescribe the final instruction schedule; pure work may
   be rearranged without changing observable effects.
+- Layer 1 begins the higher-level descriptions of Boolean, symbol, and string types. Boolean
+  conjunction and disjunction short-circuit left-to-right, skipping later operand expressions and
+  their effects once the result is known. They are not numeric bitwise operations. This does not
+  assign Boolean operator meanings to the currently unused `~`, `&`, and `|` connective constraints
+  or establish source spellings for the Boolean operations.
 - A load produces a value for enclosing expressions. A single-word or wide store takes the value
   first and the address second, matching i960 assembly: “store this value to this address.” Both
   operands' effects are evaluated left-to-right before the memory effect, and the store yields the

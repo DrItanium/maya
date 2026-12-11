@@ -163,6 +163,18 @@ conversions' source spellings, Boolean runtime representation, other Boolean-pro
 floating-point conversion remain open. This preserves the established `if`-specific Boolean
 `FALSE` result and `void` handling.
 
+**Direction established for Layer 1 Boolean connectives:** Boolean conjunction and disjunction
+evaluate Boolean operand expressions from left to right and short-circuit. Conjunction yields
+Boolean `FALSE` when an evaluated operand is false, without evaluating any remaining operands;
+disjunction yields Boolean `TRUE` when an evaluated operand is true, likewise skipping the rest.
+For a nonempty conjunction whose operands all evaluate to `TRUE`, the result is `TRUE`; for a
+nonempty disjunction whose operands all evaluate to `FALSE`, the result is `FALSE`. Skipped
+operands have no effects, while evaluated operands obey the existing source-order rule. These are
+higher-level Boolean operations, not numeric bitwise operations or uses of the currently unused
+`~`, `&`, and `|` connective-constraint tokens. Source spellings, supported operand counts
+(including whether zero operands are legal), and the contracts of other Boolean operations remain
+open.
+
 **Direction established for layer-0 branch-if chains:** A selected inline deferred body has no
 automatic edge to a chain join; only its explicit transfer can leave it. The outermost branch-if's
 not-taken continuation can reach the next enclosing form when no test matches, but the chain

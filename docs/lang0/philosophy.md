@@ -83,10 +83,16 @@ constructs can appeal for missing semantics.
   instructions and other primitive constructs that higher layers need to express their behavior. It
   must have explicit contracts for the capabilities higher layers build on; not every primitive has
   to correspond one-to-one with an i960 instruction.
-- **Higher layers:** These express more convenient constructs using the capabilities of lower
-  layers. Functions, for example, are higher-layer syntactic sugar rather than an unexplained
-  compiler-level primitive. The exact number of higher layers, their boundaries, and the complete
-  inventory of instruction-layer primitives remain to be designed.
+- **Layer 1: higher-level type descriptions.** This layer begins the design of types such as
+  Boolean, symbol, and string. Boolean conjunction and disjunction belong here and short-circuit
+  left-to-right: later operands and their effects do not execute once the result is known. This
+  describes source behavior, not a new machine instruction or a use of the currently unused
+  connective-constraint tokens.
+- **Other higher-layer constructs:** These express more convenient constructs using lower-layer
+  capabilities. Functions, for example, are higher-layer syntactic sugar rather than an unexplained
+  compiler-level primitive. The precise placement of `if` and functions, the full Layer 1 type
+  contracts, the number of further layers, and the inventory of instruction-layer primitives remain
+  to be designed.
 
 A programmer may use forms from several language layers in one program. The compiler/interpreter
 translates higher-layer forms into lower-layer forms, ultimately reaching the instruction layer and
