@@ -14,8 +14,9 @@ scheduling out of the source-level structural discussion for now.
   parent/child expression objects from parentheses for later modules to interpret. `cortex/l0.clp`
   sketches operation packages whose destination registers are assigned later.
 - The scanner distinguishes symbols, strings, integers, floats, instance names, local and global
-  single-/multifield variables, bare wildcards, and `~`, `&`, `|` constraint tokens. Form heads such
-  as `load` are ordinary symbols, not new lexer tokens.
+  single-/multifield variables, bare wildcards, and the `~`, `&`, `|` connective-constraint tokens.
+  The connective constraints are currently unused by lang0. Form heads such as `load` are ordinary
+  symbols, not new lexer tokens.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. The allocator must respect the
   target's group-placement constraints; this draft does not prescribe an allocation algorithm.
@@ -145,16 +146,19 @@ and returns the loaded four-word value as the routine's result.
 ## Reserved and deferred features
 - Bare `?` and `$?` retain their CLIPS-style wildcard meanings (one required field and zero or more
   fields, respectively), but generic pattern matching is not part of this low-level layer yet.
-- `~`, `&`, and `|` are reserved for connective constraints in a possible pattern layer, not
-  ordinary infix computation. `[name]` instance-name tokens can name the entrance of a `progn` body
-  or a branch-if's inline `(body ...)` arm; their other source roles follow the named-body draft or
-  remain open.
+- `~`, `&`, and `|` are currently unused **connective constraints**, not ordinary infix
+  computation. The tokenizer classifies them as NOT, AND, and OR constraint tokens; they could be
+  given connective-constraint roles in a future lang0 design. This does not specify their placement,
+  composition, or meaning in source, nor require a pattern layer. `[name]` instance-name tokens can
+  name the entrance of a `progn` body or a branch-if's inline `(body ...)` arm; their other source
+  roles follow the named-body draft or remain open.
 - A future form may explicitly interpret a symbol as a label and obtain its address. Label lookup,
   special treatment of strings and symbols, compile-time type checks, runtime symbol resolution,
   register-width details beyond the bundle shape, and instruction sequences are deliberately
   deferred.
-- Recognized tokens need not be accepted by this language: unsupported wildcards, constraints, or
-  instance names can be rejected until they gain defined roles.
+- Recognized tokens need not be accepted by this language: unsupported wildcards, currently unused
+  connective constraints, or instance names in unsupported positions can be rejected until they gain
+  defined roles.
 
 ## Open decisions for continued discussion
 - Which routine, parameter, binding, and operation shapes should the modules after

@@ -8,6 +8,12 @@ provisional source-facing catalog.
 `cortex/tokenizer.clp` is the first pass. Later modules must classify forms by head and context;
 operation arity alone cannot distinguish an operation, a binding, a body-bearing form, and a store.
 
+The scanner and tokenizer recognize `~`, `&`, and `|` as `NOT_CONSTRAINT`, `AND_CONSTRAINT`, and
+`OR_CONSTRAINT` connective-constraint tokens. They are currently unused as lang0 source constraints,
+but could gain connective-constraint roles in the future. No source placement, combination, or
+meaning is established, and this does not commit lang0 to a pattern layer or make these tokens
+ordinary infix operators. Recognition alone does not require current lang0 source to accept them.
+
 ## 1. Binding versus operand
 **Direction established:** A variable occurrence has a role determined by its enclosing form: the
 target in `(bind ?x ...)` is a **binding** occurrence, which defines or updates `?x`; an occurrence
