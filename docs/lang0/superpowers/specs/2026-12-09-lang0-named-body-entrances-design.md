@@ -155,9 +155,28 @@ is permitted when `[check]` resolves to a visible body name. `?destination` and 
 denote the same local variable in single- and multifield use. Such a reference may **not** be held
 in a lang0 nonlocal/global variable (`?*destination*` or `$?*destination*`); “global” here does not
 mean an i960 physical global register. A variable may be rebound without redirecting `[check]`
-itself. A branch may use its current reference directly, as in `(b ?destination)`. Whether a body
-reference may escape its owning scope through a return, an outer local binding, or another transfer
-still needs explicit rules.
+itself. A branch may use its current reference directly, as in `(b ?destination)`. A non-function
+body reference must not escape the lexical scope in which its body's name is introduced. Binding or
+rebinding an outer local with a reference whose name belongs to a nested scope, returning it across
+that scope boundary, or otherwise propagating it outside the name's owning scope is a source error
+at the propagation site, even if no branch later uses it. A reference to an active enclosing body
+may be moved into an enclosing local if that body's name remains in scope there; this does not relax
+the active-target restriction at a later branch.
+
+For example, the final `bind` below is invalid even without a subsequent `b`:
+
+```lisp
+(progn [outer]
+  (bind ?destination [outer])
+  (progn
+    (progn [inner])
+    (bind ?destination [inner])))
+```
+
+`[inner]` belongs to the nested `progn`'s scope, but `?destination` is owned by `[outer]`; the
+assignment would carry the non-function reference outside `[inner]`'s owning scope. This rule is
+about reference escape, distinct from a branch's separate requirement for an eligible active target
+and from the first-class rules for closed function values.
 
 Holding a non-function body reference does **not** make that body a function value. A variable-held
 callable function reference and a reference to a branch destination have distinct invocation,
@@ -472,7 +491,8 @@ inline deferred `(body ...)` is not a source-level `b` to a named entrance and r
   automatically changing `bind`: `bind` updates an existing visible variable or creates one in the
   nearest body-bearing scope. Body names remain fixed; closed function references can be variable
   values, and local variables can hold references to other named bodies. Fresh entry clears the
-  previous values of bindings owned by the re-entered body; reference escape remains open.
+  previous values of bindings owned by the re-entered body; a non-function body reference cannot
+  escape its name's owning scope, unlike an eligible closed function value.
 - Source-visible instance-name destinations and compiler-generated internal labels have different
   roles. This draft does not require a one-to-one mapping between a name and a machine instruction
   or any particular i960 branch encoding.
@@ -482,10 +502,13 @@ inline deferred `(body ...)` is not a source-level `b` to a named entrance and r
   `(b ?destination)` and a variable-held branch-if use the current reference only on paths that
   transfer. At each site, pre-execution validation must prove one and the same eligible active
   target on all such paths; otherwise the site is invalid, even if multiple possible targets are
-  individually legal. Lang0 nonlocal/global variables may not hold non-function body references. Can
-  such a reference escape its owning lexical scope through a return or an enclosing local variable?
-  Genuinely runtime-selected destinations and the required body-address and indirect-transfer
-  contracts remain separate questions; neither branch instruction is dynamically re-encoded.
+  individually legal. Lang0 nonlocal/global variables may not hold non-function body references.
+  Such a reference cannot escape the scope owning its target name: reject an assignment to an outer
+  local, a return, or other propagation that would carry it out, even if no branch uses it. A
+  reference to an active enclosing body may move into an enclosing local when its name remains in
+  scope there. Genuinely runtime-selected destinations and the required body-address and
+  indirect-transfer contracts remain separate questions; neither branch instruction is dynamically
+  re-encoded.
 - **Function-value details:** What is the syntax for indirect calls, and how are callable values
   represented and kept valid? How does a directly called nested function access an active parent's
   locals? First-class conversion of such a function is initially an error; closure/environment

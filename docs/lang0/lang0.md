@@ -64,10 +64,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    an enclosing expression or routine return; intervening effects may be skipped on the transfer
    path. This exception does not grant variable-held forward exits, direct branch-if forward
    destinations, or entry to an unselected deferred body. Re-entry starts target-body bindings fresh
-   while enclosing bindings retain their values. Decide whether future transfers to other sibling or
-   inactive bodies can preserve the established path-sensitive requirements, and whether
-   non-function body references can escape their owning scope. Lexical visibility alone does not
-   establish entry validity.
+   while enclosing bindings retain their values. Non-function body references cannot escape the
+   scope owning the target name: an assignment or return that would carry one outside that scope is
+   invalid even if no branch uses it. Decide whether future transfers to other sibling or inactive
+   bodies can preserve the established path-sensitive requirements. Lexical visibility alone does
+   not establish entry validity.
 5. **Conditional branch-chain boundaries:** The outermost branch-if's unmatched not-taken path
    proceeds to its next enclosing form through ordinary sequencing; a nested not-taken result can
    forward CCR provenance to another test. That path may then execute further effects or transfer

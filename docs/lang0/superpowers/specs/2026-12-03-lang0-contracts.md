@@ -23,6 +23,14 @@ updatable view or an alias that can be written through. This does not require a 
 copy. A future extension may construct a wide value directly from individual words, without first
 performing a wide load.
 
+**Direction established for non-function body references:** A reference to a named non-function body
+may be held in a local variable but cannot escape the lexical scope that owns the body's name. A
+bind to an outer local, a return, or another propagation that would carry the reference beyond that
+scope is a source error at the propagation site, even if the reference is never used as a branch
+destination. Moving a reference to an active enclosing body into an enclosing local remains valid
+when the body's name stays in scope there; any later branch must still prove one eligible active
+target. This does not restrict eligible first-class function values under their separate contract.
+
 **Direction established for MEM-format arguments:** In an `(effective-address ...)` form,
 `(abase ?x)` already selects `?x`'s current result for use as an address when that result is
 register-valued. An additional `(address-value ?x)` wrapper is not needed there. This is not an
