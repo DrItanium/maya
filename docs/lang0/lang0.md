@@ -173,8 +173,9 @@ branch or settle body-address representation for genuinely runtime-selected targ
 while enclosing bindings keep their current values and
 [CCR references remain path-sensitive](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#ccr-references-at-named-body-entrances).
 An escaping taken edge from a value-used body is invalid, but a **self-back-edge within that same
-value-used eager `progn`** is permitted: the transfer itself supplies no value. How the body's
-eventual completion and result after re-entry are described remains open. Separately,
+value-used eager `progn`** is permitted: the transfer itself supplies no value. Reaching the bottom
+after re-entry is the `progn`'s normal exit; the final form determines its result. An early
+completion with a result needs a separate breakout mechanism, not `b`. Separately,
 [test-if materializes one condition as a 1/0 word](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#compare-producers-and-conditional-consumers)
 and carries forward its tested CCR provenance while live; it neither extracts the CCR bits nor
 settles higher-layer `if` truth testing.

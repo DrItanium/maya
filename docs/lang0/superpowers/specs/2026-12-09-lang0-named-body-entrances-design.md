@@ -56,6 +56,14 @@ every reachable path through a selected deferred body must explicitly transfer c
 end. An implicit routine body should follow the same naming principle if it can be named, but the
 placement of its optional name relative to a routine's name and parameters is not specified here.
 
+An eager `progn` reaches a normal exit by executing through its bottom, even after one or more
+self-back-edges. Its final form supplies its result under that form's existing contract: a
+value-producing final form supplies that value, while a `void` final form supplies no ordinary
+value. An empty `progn` completes as `void`. A back-edge only restarts execution; it never supplies
+a value. Completing the `progn` early would require a separate breakout mechanism, with its own
+result contract; neither `b` nor a branch-if's taken transfer has that meaning. No such mechanism
+is established here. This does not change a selected `(body ...)`'s explicit-exit requirement.
+
 An explicit body name is introduced **in that body's immediate parent**, regardless of what kind of
 form the parent is. Its visibility and lexical lifetime follow the same scope boundaries as lang0
 variables: the parent and code nested within its scope can refer to the name, but the name does not
@@ -468,11 +476,22 @@ complete. Each re-entry starts body-local bindings fresh and must satisfy the us
 required-binding and CCR checks; a branch to an enclosing or sibling body that escapes the
 value-used `progn` remains invalid.
 
-**Open question:** The existing eager `progn` result rule still applies to ordinary completion, but
-how source describes completion and the resulting value after one or more self-back-edges needs
-further discussion. Allowing the back-edge does not invent a result at the branch or require a
-selected inline deferred `(body ...)` to gain normal fall-off. Explicit named-body branches from
-bodies used only for their effects remain permitted when the other target and lifetime rules allow
+In this illustrative source shape, the self-back-edge restarts the value-used `progn`; when `bne` is
+not taken, execution reaches its last form and normally completes with the current `?count`:
+
+```lisp
+(bind ?count 0)
+(bind ?result
+  (progn [retry]
+    (bind ?count (addi ?count 1))
+    (bne (cc (cmpi ?count 3)) [retry])
+    ?count))
+```
+
+Each taken edge skips the final `?count` and supplies no result to `?result`. The not-taken
+continuation reaches the bottom of `[retry]`, whose final form supplies the value to `bind`. The
+`bne` spelling remains illustrative; no early breakout form is established. Explicit branches from
+bodies used only for their effects remain permitted when their other target and lifetime rules allow
 them.
 
 ## Boundaries inherited from existing contracts
@@ -533,9 +552,11 @@ them.
   incoming paths only when the current result is live at its consumer on every path. An explicit
   branch escaping a value-used body is invalid because it abandons the pending value computation. A
   self-back-edge within the same value-used eager `progn` is allowed without itself producing a
-  value. How to describe that body's eventual completion and resulting value after re-entry remains
-  open. The exact analysis proving a single fixed variable-held target is an implementation
-  question, not permission for runtime target selection.
+  value. Reaching the bottom after any number of re-entries is its normal exit; the final form's
+  existing contract determines its result. Completing early would require a separate breakout
+  mechanism whose source and result contracts remain open. The exact analysis proving a single
+  fixed variable-held target is an implementation question, not permission for runtime target
+  selection.
 - **Names and grammar:** Duplicate body names in one immediate parent or along its enclosing lexical
   scope chain are rejected before execution, regardless of reachability or path selection; nested
   shadowing is not permitted. The same body name may be reused in non-overlapping lexical scopes. A

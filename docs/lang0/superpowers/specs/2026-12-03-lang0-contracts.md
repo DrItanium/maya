@@ -127,6 +127,13 @@ the end is invalid, even if the last form yields a value or `void`. An explicit 
 source path rather than completing the body as `void`. This rule does not change the eager `progn`'s
 ordinary completion or a branch-if's not-taken continuation.
 
+For a nonempty eager `progn`, reaching the bottom is a normal exit even after self-reentry. Its
+final form determines the result under that form's existing contract: a value-producing final form
+supplies that value, while a `void` final form supplies no ordinary value. A back-edge never
+produces the result itself. Completing the `progn` early would require a separate breakout
+mechanism, with its own source and result contract; an existing `b` or branch-if transfer does not
+complete it. This does not permit a branch escaping a value-used body.
+
 **Direction established:** A `void` form may stand alone in a body for its effect, but it is invalid
 in a value-required position such as a `bind` right-hand side, an arithmetic operand, or an `if`
 condition. The post-tokenizer semantic passes can check this value-versus-void distinction without
@@ -155,8 +162,9 @@ variable-held destination has the same terminating behavior on its taken transfe
 false edge retains the established not-taken CCR continuation. A direct or proven single-target
 self-back-edge within the same value-used eager `progn` is permitted, including on a branch-if's
 taken edge: it does not supply a value or abandon the pending value computation. A transfer that
-escapes a value-used body remains invalid. How to describe completion and the resulting value after
-one or more self-reentries remains open.
+escapes a value-used body remains invalid. Reaching the `progn`'s bottom after re-entry completes it
+normally under its final form's existing result contract; an early result-bearing completion needs
+the separate breakout mechanism described above.
 
 **Direction established for a selected body's forward exit:** From inside an already selected
 branch-if `(body ...)`, the working `(b [after])` form may explicitly leave for a visible, lexically

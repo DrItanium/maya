@@ -182,12 +182,13 @@ pre-execution proof of its one fixed target at this site. The named entrance sta
 bindings owned by that body; explicit CCR uses there must have a live producer on every reaching
 path. The target restriction and the rules against escaping a value-used body apply exactly as for
 an explicit `b`; a self-back-edge within the same value-used eager `progn` is permitted when its
-entry and path-sensitive CCR uses are valid. That edge produces no value; how completion and the
-resulting value are described after re-entry remains open. The narrow forward `b [after]` exit
-applies inside an already selected inline arm, not to a branch-if's directly named or variable-held
-taken destination. Referring to a target neither implicitly repeats an earlier comparison nor
-creates a function call. A runtime-selected branch destination would require a separate lower-layer
-contract.
+entry and path-sensitive CCR uses are valid. That edge produces no value. If execution later reaches
+the eager `progn`'s bottom, it completes normally under its final form's existing result contract;
+an early completion with a result would need a separate breakout mechanism, not the branch-if. The
+narrow forward `b [after]` exit applies inside an already selected inline arm, not to a branch-if's
+directly named or variable-held taken destination. Referring to a target neither implicitly repeats
+an earlier comparison nor creates a function call. A runtime-selected branch destination would
+require a separate lower-layer contract.
 
 The outermost not-taken continuation is **not an ordinary-value merge**. An operation inside a
 selected body may produce a value under that operation's own contract, but the selected path must
