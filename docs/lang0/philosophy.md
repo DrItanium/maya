@@ -82,7 +82,11 @@ constructs can appeal for missing semantics.
 - **Layer 0: instruction layer.** This is the lowest source-language layer. It exposes the
   instructions and other primitive constructs that higher layers need to express their behavior. It
   must have explicit contracts for the capabilities higher layers build on; not every primitive has
-  to correspond one-to-one with an i960 instruction.
+  to correspond one-to-one with an i960 instruction. This layer also includes primitive data types like
+  `integer`, `ordinal`, `real`, `long real`, `extended real`, `byte ordinal`, `byte integer`, 
+  `short integer`, `short ordinal`, `quad ordinal`, `long integer`, `long ordinal`, and `triple ordinal`. 
+  Not all builtin functions are directly associated with a specific i960 instruction but a large 
+  number of them do.
 - **Layer 1: higher-level type descriptions.** This layer begins the design of types such as
   Boolean, symbol, and string. Boolean conjunction and disjunction belong here and short-circuit
   left-to-right: later operands and their effects do not execute once the result is known. This
