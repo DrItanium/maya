@@ -143,11 +143,21 @@ scheduling out of the source-level structural discussion for now.
 - A wide load produces a fixed-size group of individually accessible words, which the compiler can
   track as lanes rather than as an inherently opaque scalar or arbitrary-length list. `lane` is a
   zero-based projection yielding a word value, not an updatable view of the group; lowering need not
-  copy the corresponding physical register. CLIPS's `nth$` is one-based and returns `nil` for index
-  zero; retaining that name with zero-based indexing would be misleading. Layer 0 can construct a
-  fixed-width wide value from individual word values without first loading it from memory. The
-  number of supplied word fields determines its width in words, rather than a separately chosen
-  width. Currently only two, three, or four word fields are accepted for construction. Each word
+  copy the corresponding physical register. Ordinary wide-group `lane` reads an evaluated wide
+  expression, not necessarily a local binding. Each static read requires one provable supported
+  width N for that operand's value on every reachable path, after its nested effects. Different
+  possible widths at the read are invalid even if the index fits each; the binding may change width
+  elsewhere. The index must be a provably compile-time-constant expression resolving to a
+  zero-based integer from 0 through N−1; runtime-dependent values are invalid. `addc`'s lane-0 and
+  lane-1 projections remain special source results, not an ordinary two-word group; lane 1 retains
+  its separate live-CCR requirement. A static `lane` site must prove one interpretation on every
+  reachable path: an ordinary wide-group word or an `addc` projection. Mixing them is invalid even
+  if both yield a word at the selected index. Different `addc` executions may reach a site; lane 1
+  still requires live CCR state on every relevant path. CLIPS's `nth$` is one-based and returns
+  `nil` for index zero; retaining that name with zero-based indexing would be misleading. Layer 0
+  can construct a fixed-width wide value from individual words without first loading from memory.
+  Its word-field count determines its width in words, not a separately chosen width. Currently
+  only two, three, or four word fields are accepted for construction. Each word
   identifies its zero-based lane explicitly instead of acquiring a lane from its position in the
   constructor. With N supplied word fields, each lane from 0 through N−1 must be identified exactly
   once; the fields need not be written in numerical lane order. Any provably compile-time-constant
@@ -167,17 +177,23 @@ scheduling out of the source-level structural discussion for now.
   wide-value expression or a new binding; the variable occurrence is a binding target rather than a
   use of its value. For now the target must be a body-local binding, including one visible from an
   enclosing body. A routine parameter holding a wide value of a supported width is eligible; the
-  binding need not originate from `bind`. Mutable globals are not targets until wide-global
-  eligibility is settled. The operands occur in this order: binding target, lane index, replacement
-  word expression. The bound value may come from any producer, including a load or construction.
-  For an N-word value, the selected lane must be a zero-based integer from 0 through N−1, supplied
-  by any provably compile-time-constant expression; a runtime-dependent index is invalid. The
-  replacement word need not be constant. Evaluate it and its nested effects before updating the
-  target binding. For example, `(replace-lane ?words 1 (lane 0 ?words))` reads lane 0 before
-  changing lane 1. Unlike construction, replacement selects just one lane rather than covering
-  every lane. If the inner expression also updates the target binding, the outer `replace-lane`
-  applies to its then-current value. Changes to other lanes made by the inner expression survive;
-  an earlier snapshot is not restored. This leaves `lane` read-only and does not prescribe physical
+  binding need not originate from `bind`. Replacing its lane changes the callee's parameter binding,
+  not the caller's binding; the updated value may be returned and explicitly bound by the caller.
+  Mutable globals are not targets until wide-global eligibility is settled. The operands are the
+  binding target, lane index, then replacement word expression. The bound value may come from any
+  producer, including a load or construction. A binding may change width over time, but each static
+  `replace-lane` site requires one provable supported width for the binding's value after the word
+  expression and its nested effects finish, on every reachable path. Different possible widths at
+  that update make the site invalid even if the chosen lane exists in all of them; separate sites
+  with known widths remain valid. This does not require runtime width tracking or fix a binding's
+  width for its entire lifetime. For the site's proven width N, the index must be a zero-based
+  integer from 0 through N−1, supplied by any provably compile-time-constant expression;
+  runtime-dependent indices are invalid. The replacement word need not be constant. Evaluate it
+  and its nested effects before updating the target binding. For example,
+  `(replace-lane ?words 1 (lane 0 ?words))` reads lane 0 before lane 1 changes. Unlike construction,
+  replacement selects only one lane. If the inner expression also updates the target binding, the
+  outer update uses its then-current value, preserving inner changes to other lanes rather than
+  restoring an earlier snapshot. This leaves `lane` read-only and does not prescribe physical
   register allocation or lowering.
 
 Illustrative source, **not finalized grammar or selector names**. `address-value` below means “use

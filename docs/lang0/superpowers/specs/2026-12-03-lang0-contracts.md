@@ -40,6 +40,20 @@ is accepted wherever a wide value of the same width is accepted, including as th
 a wide store; its origin does not restrict its consumers. This does not equate fixed-width wide
 values with general multifields.
 
+**Direction established for ordinary wide-group `lane`:** `(lane <lane-index> <wide-result>)` reads
+one word from its evaluated wide-value operand, which need not be a binding target. At each static
+`lane` site, that operand must have one provable supported width N on every reachable path when its
+value is produced, after its nested effects. A binding may hold other widths elsewhere, but
+multiple possible widths at this read are invalid even when the index fits each. The index must
+resolve to a zero-based integer from 0 through N−1 through a provably compile-time-constant
+expression; a runtime-dependent index is invalid. This does not impose `replace-lane`'s body-local
+target restriction on a read. `addc`'s lane-0 and lane-1 result projections are separate
+source-level projections, not an ordinary two-word group; lane 1 still requires live CCR state.
+Each static `lane` site must have one provable interpretation on every reachable path: ordinary
+wide-group word selection or an `addc` result projection. Mixing these at a site is invalid even
+when the same index is legal for both and both yield words. Different `addc` executions may reach
+one site if its special projection is valid on each path, including lane 1's CCR-liveness proof.
+
 **Direction established:** `(replace-lane ?target <lane-index> <word-expression>)` replaces one
 selected word lane of an existing two-, three-, or four-word wide value held in a binding. It
 updates that binding's current wide value rather than producing a distinct wide value, preserving
@@ -48,15 +62,23 @@ its width and the other lanes' word values. The operation yields the updated wid
 variable occurrence naming an existing wide-value binding, not an arbitrary wide-value expression
 or an implicit new binding. The binding must be local to a body, including a visible enclosing
 body. A routine parameter holding a wide value of a supported width is a valid target; the binding
-need not have been introduced by `bind`. A nonlocal/global binding cannot be a `replace-lane` target
-under the present contract. That occurrence is a binding target, not an expression-operand use. The
-operands occur in this order: binding target, lane index, replacement word expression. The bound
-value may come from any producer, including a load or construction. For an N-word value, the
-selected lane must be a zero-based integer from 0 through N−1, supplied by any provably
-compile-time-constant expression; a runtime-dependent index is invalid. The replacement word need
-not be constant, as with construction. Its expression and nested effects finish before updating the
-target binding. Reads of that binding within the expression precede this `replace-lane` update. For
-example, `(replace-lane ?words 1 (lane 0 ?words))` reads lane 0 before lane 1 is replaced.
+need not have been introduced by `bind`. Replacing its lane updates the callee's parameter binding,
+not the caller's binding. The updated value may be returned for the caller to bind explicitly;
+`replace-lane` does not itself propagate the binding update across the call. A nonlocal/global
+binding cannot be a `replace-lane` target under the present contract. The target occurrence is a
+binding, not an expression-operand use. Operands occur in this order: binding target, lane index,
+replacement word expression. The bound value may come from any producer, including a load or
+construction. A binding may hold different widths at different points, but each static
+`replace-lane` site must have one provable supported width N for the value it updates on every
+reachable path. This proof concerns the binding after the word expression and its nested effects
+finish, not a snapshot from before them. A site with multiple possible widths is invalid even if
+the selected index fits every width; separate sites with known widths remain possible. No runtime
+width tracking is introduced by this rule. For the site's proven width N, the index must be a
+zero-based integer from 0 through N−1, supplied by any provably compile-time-constant expression.
+A runtime-dependent index is invalid. The replacement word need not be constant, as with
+construction. Its expression and nested effects finish before updating the target binding. A read
+of that binding within the expression precedes this `replace-lane` update. For example,
+`(replace-lane ?words 1 (lane 0 ?words))` reads lane 0 before lane 1 is replaced.
 Replacement selects one lane; construction instead supplies every lane. If a nested expression
 updates the same binding, the outer `replace-lane` uses its current value. It preserves nested
 changes to other lanes rather than restoring a snapshot from before the expression. This is

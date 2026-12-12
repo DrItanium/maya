@@ -122,22 +122,37 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     in any source order. Any provably compile-time-constant expression may supply an index when it
     resolves to the required integer; runtime-dependent indices are invalid to respect wide-register
     alignment. Supplied word values need not be compile-time constants. Specify the constructor's
-    source form and lowering. The established replacement form is
+    source form and lowering. Ordinary read-only `lane` accepts a wide-value expression, not just a
+    binding. At each static read site, its evaluated operand must have one provable supported width
+    N on every reachable path, after its nested effects. Multiple possible widths at that read are
+    invalid even if the index fits each; bindings may change widths elsewhere. Its index must be a
+    provably compile-time-constant expression resolving to an integer from 0 through N−1, not a
+    runtime-dependent value. `addc`'s special lane-0 and lane-1 projections remain distinct from a
+    two-word wide group. Each static `lane` site must prove one interpretation on reachable paths:
+    ordinary wide-group selection or an `addc` projection. Mixing them is invalid even if both
+    yield a word at that index. Different `addc` executions remain possible; lane 1 still requires
+    live CCR on each relevant path. The established replacement form is
     `(replace-lane ?target <lane-index> <word-expression>)`. It selects one lane of an existing
     two-, three-, or four-word wide value held in a binding. It updates that binding's current wide
     value, preserving its width and other lanes rather than producing a distinct wide value, and
-    yields the updated wide value. For a value N words wide, replacement selects one zero-based lane
-    from 0 through N−1 using a provably compile-time-constant expression, not a runtime-dependent
-    index; the replacement word need not be constant. Unlike construction, replacement need not
-    cover every lane. Its target directly names an existing wide-value binding rather than accepting
-    an arbitrary wide-value expression or introducing a binding. For now that binding must be
-    body-local, including a visible enclosing-body binding or a routine parameter holding a
-    supported-width wide value; a mutable global is not a valid target. The target need not have
-    been introduced by `bind`. The replacement word expression and its nested effects complete
-    before the target is updated; reads of that binding in the expression precede this update. If it
-    also updates that binding, the outer replacement applies to its post-expression value. This
-    retains nested changes to other lanes rather than restoring an earlier snapshot. `lane` remains
-    a read-only projection.
+    yields the updated wide value. A binding's width may change over time, but each static
+    `replace-lane` site requires one provable supported width on every reachable path after the word
+    expression and its nested effects finish. Multiple possible widths at that update invalidate
+    the site even when its index fits all of them; separate sites with known widths remain valid.
+    This does not require runtime width tracking. For the proven width N, replacement selects one
+    zero-based lane from 0 through N−1 using a provably compile-time-constant expression, not a
+    runtime-dependent index; the replacement word need not be constant. Unlike construction,
+    replacement need not cover every lane. Its target directly names an existing wide-value
+    binding, not an arbitrary wide-value expression or a newly introduced binding. For now, only
+    body-local bindings are valid targets, including visible enclosing-body bindings and routine
+    parameters holding supported-width wide values; a mutable global is not a valid target. Routine
+    parameters need not have been introduced by `bind`. Replacing a routine parameter's lane changes
+    only the callee's binding; the caller may explicitly bind a returned updated value. The
+    replacement word expression and its nested effects complete before the target is updated; reads
+    of that binding in the expression precede this update. If the expression also updates that
+    binding, the outer replacement applies to its post-expression value. This retains nested
+    changes to other lanes rather than restoring an earlier snapshot. `lane` remains a read-only
+    projection.
     Specify replacement lowering, clarify how wide values relate to multifields, and define exact
     alignment and register-group constraints for each operation.
 11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,

@@ -168,14 +168,21 @@ rather than inferred for the whole catalog.
   binding, not an arbitrary wide-value expression or a newly introduced binding. The occurrence
   is a binding target rather than an expression-operand use. Only body-local bindings, including
   visible enclosing-body bindings and wide-valued routine parameters, may be targeted for now; a
-  mutable global is not a valid target. A parameter need not have been introduced by `bind`. The
+  mutable global is not a valid target. A parameter need not have been introduced by `bind`.
+  Replacing its lane updates only the callee's parameter binding, leaving the caller's binding
+  unchanged; the updated value may instead be returned and explicitly bound by the caller. The
   operand order is binding target, lane index, replacement word expression. The bound value may
   come from a load, construction, or another producer. Replacement is separate from ordinary `lane`
-  projection, which yields a word value rather than a writable alias. For an N-word value, the
-  selected lane must be a zero-based integer from 0 through N−1 supplied by any provably
-  compile-time-constant expression; runtime-dependent indices are invalid. The replacement word
-  need not be constant. Its expression and nested effects complete before the target binding is
-  updated, so a read of that binding within the expression sees its value before this update.
+  projection, which yields a word value rather than a writable alias. A binding may have different
+  widths at different points, but the value updated at each static `replace-lane` site must have
+  one provable supported width on every reachable path after the word expression's nested effects
+  finish. Multiple possible widths at that update are invalid even if the index fits all of them;
+  use separate sites with known widths instead. No runtime width tracking is implied. For its
+  proven width N, the selected lane must be a zero-based integer from 0 through N−1, supplied by
+  any provably compile-time-constant expression; runtime-dependent indices are invalid. The
+  replacement word need not be constant. Its expression and nested effects complete before the
+  target binding is updated, so a read of that binding within the expression sees its value before
+  this update.
   If the expression also updates the binding, the outer replacement uses its current value after
   those inner effects, preserving changes to other lanes rather than restoring a pre-expression
   snapshot. Unlike construction, replacement does not supply every lane. Lowering remains open;
@@ -224,9 +231,18 @@ rather than inferred for the whole catalog.
   missing or stale reference is an error. A CCR reference itself cannot be returned as an ordinary
   routine value.
 - `(lane <zero-based-word-index> <wide-result>)` selects a word value from a wide group without
-  replaying its producer. The CCR-state design also gives `addc` its special lane-0 and lane-1
-  result projections; lane 1 requests a fresh AC.cc-pattern materialization requiring the relevant
-  state to remain live. This does not make a general word lane into a writable alias.
+  replaying its producer. The wide operand may be an expression, not only a body-local binding. At
+  each static ordinary wide-group `lane` site, its evaluated operand must have one provable
+  supported width N on every reachable path, after its nested effects. Multiple possible widths at
+  this read are invalid even if the index fits each; the binding may change width elsewhere.
+  The index must be a provably compile-time-constant expression resolving to an integer from 0
+  through N−1; runtime-dependent indices are invalid. The CCR-state design also gives `addc` its
+  special lane-0 and lane-1 result projections, not an ordinary two-word wide group; lane 1 requests
+  a fresh AC.cc-pattern materialization requiring the relevant state to remain live. Each static
+  `lane` site must prove one of these interpretations on every reachable path. A mixture is invalid
+  even if the chosen index exists in both and both produce words. Different `addc` executions may
+  still reach one site; lane 1 requires live CCR state on every relevant path. No general word lane
+  becomes a writable alias.
 
 ### `if`, body-bearing forms, and named-body transfers — working language forms
 - `if` requires a Boolean expression as its condition, not a bare numeric instruction result; an

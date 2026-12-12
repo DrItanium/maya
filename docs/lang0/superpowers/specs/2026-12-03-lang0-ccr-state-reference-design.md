@@ -321,9 +321,17 @@ expression.
 
 ## Word lanes and `addc` result projections
 For a fixed-width wide group, `lane` continues to select a zero-based **word value**; selecting
-several such lanes does not repeat the instruction that produced the group. An `addc` result instead
-describes two *source-level word projections* of one `addc` execution, plus a separate non-value CCR
-reference:
+several such lanes does not repeat the instruction that produced the group. An ordinary wide-group
+`lane` site requires one provable supported width for its evaluated operand on every reachable path
+after that operand's nested effects, and a provably compile-time-constant in-range index.
+
+Each static `lane` site must be proven to read an ordinary wide group or an `addc` result on every
+reachable path. A mixture is invalid even if the same index is legal for both and both yield a
+word. Different `addc` executions may reach the site; a lane-1 projection still requires live CCR
+provenance on every such path, not one common producer.
+
+An `addc` result instead describes two *source-level word projections* of one `addc` execution,
+plus a separate non-value CCR reference; these are not an ordinary two-word wide group:
 
 - `?step` and `(lane 0 ?step)` both select the word written to `addc`'s destination register.
 - `(cc ?step)` selects the live successor AC.cc state established by that `addc`, as a dependency
