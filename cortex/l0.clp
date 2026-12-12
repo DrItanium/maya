@@ -32,147 +32,137 @@
                    ?ALL)
            (export ?ALL))
 
-(defclass lang0::register
-  (is-a USER)
-  (slot group
+(defclass lang0::effective-address-computation
+  (is-a expression)
+  (multislot offset
+             (type INTEGER
+                   LEXEME
+                   INSTANCE)
+             (range 0 4095)
+             (default-dynamic))
+  (multislot displacement
+             (type INTEGER
+                   LEXEME
+                   INSTANCE)
+             (default-dynamic))
+  (multislot abase
+             (type INSTANCE
+                   SYMBOL)
+             (allowed-symbols ip)
+             (default-dynamic))
+  (multislot index-register
+             (type INSTANCE)
+             (default-dynamic))
+  (multislot index-scale
+             (type INTEGER)
+             (allowed-integers 1 2 4 8 16)
+             (default-dynamic)))
+
+(deftemplate lang0::builtin-operation-association
+             (slot title
+                   (type SYMBOL)
+                   (default ?NONE))
+             (slot target-class
+                   (type SYMBOL)
+                   (default ?NONE)))
+(defclass lang0::builtin-operation
+  (is-a expression)
+  (slot title
+        (type SYMBOL)
+        (default ?NONE))
+  (slot class
         (type SYMBOL)
         (storage shared)
         (visibility public)
         (access read-only)
-        (default MUST-OVERRIDE-IN-CHILD-CLASS))
-  (slot index
-        (type INTEGER)
-        (storage local)
-        (visibility public)
-        (range 0 31)
-        (access initialize-only)
-        (default ?NONE)))
+        (default FALSE))
 
-(defclass lang0::general-purpose-register
-  (is-a register)
-  (slot group
+(defclass lang0::MEM-format-operation
+  (is-a builtin-operation)
+  (slot class
         (source composite)
-        (default general-purpose-register))
-  (slot is-local
-        (type SYMBOL)
-        (allowed-symbols FALSE
-                         TRUE)
-        (storage local)
-        (visibility public)
-        (access initialize-only))
-  (message-handler init after))
-
-(defmessage-handler lang0::general-purpose-register
-                    init
-                    after
-                    ()
-                    (bind ?self:is-local
-                          (< ?self:index 
-                             16)))
-(defclass lang0::floating-point-register
-  (is-a register)
-  (slot group
+        (default MEM)))
+(defclass lang0::REG-format-operation
+  (is-a builtin-operation)
+  (slot class
         (source composite)
-        (default floating-point-register)))
+        (default REG)))
+(defclass lang0::CTRL-format-operation
+  (is-a builtin-operation)
+  (slot class
+        (source composite)
+        (default CTRL)))
+(defclass lang0::COBR-format-operation
+  (is-a builtin-operation)
+  (slot class
+        (source composite)
+        (default COBR)))
 
-(definstances lang0::registers
-              (pfp of general-purpose-register (index 0))
-              (sp of general-purpose-register (index 1))
-              (rip of general-purpose-register (index 2))
-              (r3 of general-purpose-register (index 3))
-              (r4 of general-purpose-register (index 4))
-              (r5 of general-purpose-register (index 5))
-              (r6 of general-purpose-register (index 6))
-              (r7 of general-purpose-register (index 7))
-              (r8 of general-purpose-register (index 8))
-              (r9 of general-purpose-register (index 9))
-              (r10 of general-purpose-register (index 10))
-              (r11 of general-purpose-register (index 11))
-              (r12 of general-purpose-register (index 12))
-              (r13 of general-purpose-register (index 13))
-              (r14 of general-purpose-register (index 14))
-              (r15 of general-purpose-register (index 15))
-              (g0 of general-purpose-register (index 16))
-              (g1 of general-purpose-register (index 17))
-              (g2 of general-purpose-register (index 18))
-              (g3 of general-purpose-register (index 19))
-              (g4 of general-purpose-register (index 20))
-              (g5 of general-purpose-register (index 21))
-              (g6 of general-purpose-register (index 22))
-              (g7 of general-purpose-register (index 23))
-              (g8 of general-purpose-register (index 24))
-              (g9 of general-purpose-register (index 25))
-              (g10 of general-purpose-register (index 26))
-              (g11 of general-purpose-register (index 27))
-              (g12 of general-purpose-register (index 28))
-              (g13 of general-purpose-register (index 29))
-              (g14 of general-purpose-register (index 30))
-              (fp of general-purpose-register (index 31))
-              (fp0 of floating-point-register (index 0))
-              (fp1 of floating-point-register (index 1))
-              (fp2 of floating-point-register (index 2))
-              (fp3 of floating-point-register (index 3)))
 
-(defclass lang0::package
-  "describes a package of execution that defers the identification of destination registers until way later in the process, this design allows one to use nesting to describe assembly instructions without having to keep track of the destinations in your head"
-  (is-a has-parent)
-  (slot operation
-        (type LEXEME)
-        (storage local)
-        (default ?NONE))
-  (slot has-destination
-        (type SYMBOL)
-        (allowed-symbols FALSE
-                         TRUE)
-        (access initialize-only)
-        (storage local)
-        (visibility public)
-        (default-dynamic TRUE)))
-
-(defclass lang0::binary-package
-  (is-a package)
-  (slot src1
-        (storage local)
-        (default ?NONE))
-  (slot src2
-        (storage local)
-        (default ?NONE)))
-(defclass lang0::unary-package
-  (is-a package)
-  (slot src1
-        (storage local)
-        (default ?NONE)))
-(defclass lang0::complex-package
-  (is-a package)
-  (multislot contents
-             (storage local)
-             (default ?NONE)))
-
-(defrule lang0::identify-binary-package
-         ?o <- (object (is-a expression)
-                       (name ?expr)
-                       (parent ?parent)
-                       (contents ?operation 
-                                 ?src1
-                                 ?src2))
+;----
+(defrule lang0::identify-effective-address-form
+         (object (is-a MEM-format-operation)
+                 (contents $? ?efa $?))
+         ?f <- (object (is-a expression&~effective-address-computation)
+                       (name ?efa)
+                       (parent ?p)
+                       (contents effective-address|efa $?rest))
          =>
-         (unmake-instance ?o)
-         (make-instance ?expr of binary-package
-                        (parent ?parent)
-                        (operation ?operation)
-                        (src1 ?src1)
-                        (src2 ?src2)))
+         (unmake-instance ?f)
+         (make-instance ?efa of effective-address-computation
+                        (parent ?p)
+                        (contents $?rest)))
 
-(defrule lang0::identify-unary-package
-         ?o <- (object (is-a expression)
-                       (name ?expr)
-                       (parent ?parent)
-                       (contents ?operation 
-                                 ?src1))
+(defrule lang0::populate-offset-field
+         ?q <- (object (is-a effective-address-computation)
+                       (offset)
+                       (contents $? ?offset $?))
+         (object (is-a expression)
+                 (name ?offset)
+                 (contents offset 
+                           ?value))
          =>
-         (unmake-instance ?o)
-         (make-instance ?expr of binary-package
-                        (parent ?parent)
-                        (operation ?operation)
-                        (src1 ?src1)))
+         (modify ?q
+                 (offset ?value)))
 
+(defrule lang0::populate-abase-field
+         ?q <- (object (is-a effective-address-computation)
+                       (abase)
+                       (contents $? ?offset $?))
+         (object (is-a expression)
+                 (name ?offset)
+                 (contents abase 
+                           ?value))
+         =>
+         (modify ?q
+                 (abase ?value)))
+         
+
+         
+
+
+(defrule lang0::populate-displacement-field
+         ?q <- (object (is-a effective-address-computation)
+                       (displacement)
+                       (contents $? ?offset $?))
+         (object (is-a expression)
+                 (name ?offset)
+                 (contents displacement 
+                           ?value))
+         =>
+         (modify ?q
+                 (displacement ?value)))
+
+(defrule lang0::populate-index-field
+         ?q <- (object (is-a effective-address-computation)
+                       (index-register)
+                       (index-scale)
+                       (contents $? ?offset $?))
+         (object (is-a expression)
+                 (name ?offset)
+                 (contents index 
+                           ?value ?scale))
+         =>
+         (modify ?q
+                 (index-register ?value)
+                 (index-scale ?scale)))
