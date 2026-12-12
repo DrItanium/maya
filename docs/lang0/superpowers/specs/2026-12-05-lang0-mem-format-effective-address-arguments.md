@@ -3,6 +3,7 @@ Status: Working design for discussion, not an approved grammar or an implementat
 This replaces the earlier draft's contradictory examples and encoding claims. It describes the
 source-level effective-address argument, not the complete syntax of each MEM-format instruction.
 
+
 ## Purpose
 Every lang0 MEM-format instruction form requires an effective-address item for its effective-address
 argument, supplied by an `(effective-address ...)` form or by a variable bound to such an item. The
@@ -232,15 +233,22 @@ specified here.
 ; MEMB: base, scaled index, and displacement.
 (effective-address
   (abase ?pointer)
-  (index ?element 4)
+  (index ?element 
+         4)
   (displacement -8))
 ```
 
 For contrast, neither of these is a legal effective-address argument:
 
 ```lisp
-(effective-address (abase ?pointer) (offset 12) (displacement -8))
-(effective-address (abase ip) (index ?element 4))
+(effective-address 
+  (abase ?pointer) 
+  (offset 12) 
+  (displacement -8))
+(effective-address 
+  (abase ip) 
+  (index ?element 
+         4))
 ```
 
 The first mixes MEMA and MEMB fields; the second has no IP-plus-displacement addressing mode. An
