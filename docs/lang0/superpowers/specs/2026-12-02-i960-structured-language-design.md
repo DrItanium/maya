@@ -146,12 +146,32 @@ scheduling out of the source-level structural discussion for now.
   copy the corresponding physical register. CLIPS's `nth$` is one-based and returns `nil` for index
   zero; retaining that name with zero-based indexing would be misleading. Layer 0 can construct a
   fixed-width wide value from individual word values without first loading it from memory. The
-  supplied words each identify their zero-based lane explicitly, rather than acquiring a lane from
-  their position in the constructor. The constructed value is usable wherever a wide value of the
-  same width is accepted, including wide stores; consumers do not distinguish it from a wide value
-  obtained by a load or another instruction. The relationship between lane groups and general
-  multifields is still subject to refinement. Construction's source spelling and lowering remain
-  open, as does the treatment of missing or duplicate lane indices.
+  number of supplied word fields determines its width in words, rather than a separately chosen
+  width. Currently only two, three, or four word fields are accepted for construction. Each word
+  identifies its zero-based lane explicitly instead of acquiring a lane from its position in the
+  constructor. With N supplied word fields, each lane from 0 through N−1 must be identified exactly
+  once; the fields need not be written in numerical lane order. Any provably compile-time-constant
+  expression may supply a lane index if it resolves to that integer lane, not only a literal.
+  Runtime-dependent indices are invalid so the compiler can respect the register group's alignment
+  and placement constraints; the word values themselves need not be compile-time constants. The
+  constructed value is usable wherever a wide value of the same width is accepted, including wide
+  stores; consumers do not distinguish it from a wide value obtained by a load or another
+  instruction. The relationship between lane groups and general multifields is still subject to
+  refinement. Construction's source spelling and lowering remain open; wider values may be added
+  in a future extension.
+- Layer 0 uses `(replace-lane ?target <lane-index> <word-expression>)` to replace one selected word
+  lane of an existing two-, three-, or four-word wide value held in a binding. It updates that
+  binding's current wide value rather than producing a distinct wide value, retaining its width and
+  the other lanes' word values. The operation yields the updated wide value, as `bind` yields its
+  assigned value. The target directly names an existing wide-value binding, not an arbitrary
+  wide-value expression or a new binding; the variable occurrence is a binding target rather than a
+  use of its value. The operands occur in this order: binding target, lane index, replacement word
+  expression. The bound value may come from a load, construction, or another producer. For a value
+  N words wide, the one selected lane must be a zero-based integer from 0 through N−1, supplied by
+  any provably compile-time-constant expression; a runtime-dependent index is invalid. The
+  replacement word need not be constant. Unlike construction, replacement selects just one lane
+  rather than covering every lane. This does not make the read-only `lane` projection writable or
+  prescribe physical register allocation. Lowering remains open.
 
 Illustrative source, **not finalized grammar or selector names**. `address-value` below means “use
 the address held in this variable”; it is not a label-resolution form or the address of the
@@ -196,10 +216,17 @@ and returns the loaded four-word value as the routine's result.
   other heads are body-bearing remains open beyond `progn` and the branch-if-specific `body`; `bind`
   updates an existing outer name rather than shadowing it, and an explicit shadowing mechanism is
   deferred unless a use case requires one.
-- What source form should construct a fixed-width wide value from individual words, and should a
-  separate form replace one word? Construction, explicit zero-based lane indices for its words, and
-  same-width consumer compatibility are established; `lane` itself only reads a word value.
-  Constructor spelling, lowering, missing or duplicate indices, and replacement are open.
+- What source form should construct a fixed-width wide value from individual words? Construction,
+  width determined by the number of supplied word fields (currently two, three, or four), explicit
+  zero-based indices covering each lane exactly once in any source order, any provably
+  compile-time-constant expression supplying a constructor index, and same-width consumer
+  compatibility are established. Single-lane replacement is also established for those widths and
+  updates an existing wide-value binding rather than making a distinct wide value; it yields the
+  updated wide value. Its single zero-based index obeys the constructor's compile-time-constant and
+  in-range rules but does not have to cover all lanes. The established `replace-lane` form directly
+  targets an existing wide-value binding rather than accepting an arbitrary wide-value expression;
+  `lane` itself only reads a word value. Constructor spelling and lowering, replacement lowering,
+  and future wider widths remain open.
 - How are the settled left-to-right effect dependencies represented during lowering, including
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
 - Which routine-defining form should source use? `routine` in the examples is a placeholder; the

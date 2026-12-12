@@ -27,11 +27,34 @@ the address, data, or lane it needs rather than relying on inference.
 **Direction established:** Selecting a lane of a wide value yields that word's value, not an
 updatable view or an alias that can be written through. This does not require a physical register
 copy. Layer 0 can also construct a fixed-width wide value from individual word values without first
-performing a wide load. Each supplied word explicitly identifies its zero-based lane; its lane is
-not inferred from its position among the supplied words. A constructed wide value is accepted
-wherever a wide value of the same width is accepted, including as the value operand of a wide store;
-its origin does not restrict its consumers. This does not equate fixed-width wide values with
-general multifields.
+performing a wide load. The number of supplied word fields determines the constructed value's width
+in words; width is not a separate choice independent of those fields. Construction currently accepts
+only two, three, or four word fields. Each supplied word explicitly identifies its zero-based lane;
+its lane is not inferred from its position among the supplied words. For N supplied word fields,
+the indices must be exactly 0 through N−1, each appearing once; they need not appear in numerical
+order. Any provably compile-time-constant expression may supply an index if it resolves to the
+required integer lane; literal spelling is not required. Runtime-dependent indices are invalid so
+the compiler can respect the wide register group's placement and alignment constraints. This
+requirement does not make the supplied word values compile-time constants. A constructed wide value
+is accepted wherever a wide value of the same width is accepted, including as the value operand of
+a wide store; its origin does not restrict its consumers. This does not equate fixed-width wide
+values with general multifields.
+
+**Direction established:** `(replace-lane ?target <lane-index> <word-expression>)` replaces one
+selected word lane of an existing two-, three-, or four-word wide value held in a binding. It
+updates that binding's current wide value rather than producing a distinct wide value, preserving
+its width and the other lanes' word values. The operation yields the updated wide value, like
+`bind`, rather than computing an unrelated replacement value. Its target is a direct
+variable occurrence naming an existing wide-value binding, not an arbitrary wide-value expression
+or an implicit new binding. That occurrence is a binding target, not an expression-operand use. The
+operands occur in this order: binding target, lane index, replacement word expression. The bound
+value may have come from a load, construction, or another producer. For a width of N words, the one
+selected lane must be a zero-based integer from 0 through N−1, supplied by any provably
+compile-time-constant expression; a runtime-dependent index is invalid. As with construction, the
+supplied word value need not be constant. Replacement selects one lane, not every lane as
+construction does. This is a separate capability, not an updatable `lane` projection or a writable
+alias; updating the binding does not prescribe physical register allocation or an instruction
+sequence.
 
 **Direction established for non-function body references:** A reference to a named non-function body
 may be held in a local variable but cannot escape the lexical scope that owns the body's name. A
@@ -95,9 +118,11 @@ warn. The warning does not change the selected mode or make the source invalid.
 future operation that converts a symbol or named body to a machine address would require its own
 rules for resolution, representation, and validity; this discussion does not add one or make a body
 reference a raw address. Whether an address-of-variable-storage operation exists at all, other
-selector spellings, and the source spelling and lowering of wide-value construction remain open,
-as do the handling of missing or duplicate constructor lanes and whether and how individual words
-of a wide value can be replaced.
+selector spellings, and the source spelling and lowering of wide-value construction remain open.
+The lowering of `replace-lane` remains open. The full classification of compile-time-constant
+expressions remains a separate open question, not a literal-only restriction for construction or
+replacement indices. Wider constructions may be added later; they are not supported by the present
+two-, three-, and four-word rule.
 
 ## 2. Observable order
 **Direction established:** Observable effects of body forms and child expressions occur in source

@@ -115,11 +115,24 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    modes and field ranges do not settle these questions.
 10. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
     value from individual word values without first loading it; any consumer accepting that width,
-    including a wide store, may use it regardless of origin. Each supplied word identifies its
-    zero-based lane explicitly, not by its position. Specify the constructor's source form and
-    lowering, and the treatment of missing or duplicate indices; decide whether words in
-    long/triple/quad values can be replaced, clarify how wide values relate to multifields, and
-    define width, alignment, and register-group constraints for each operation.
+    including a wide store, may use it regardless of origin. The number of supplied word fields
+    determines the value's width in words; only two, three, or four fields are accepted for
+    construction now, with wider widths possible later. Each field identifies its zero-based lane
+    explicitly, not by its position. For N fields, indices must cover 0 through N−1 exactly once,
+    in any source order. Any provably compile-time-constant expression may supply an index when it
+    resolves to the required integer; runtime-dependent indices are invalid to respect wide-register
+    alignment. Supplied word values need not be compile-time constants. Specify the constructor's
+    source form and lowering. The established replacement form is
+    `(replace-lane ?target <lane-index> <word-expression>)`. It selects one lane of an existing
+    two-, three-, or four-word wide value held in a binding. It updates that binding's current wide
+    value, preserving its width and other lanes rather than producing a distinct wide value, and
+    yields the updated wide value. For a value N words wide, replacement selects one zero-based lane
+    from 0 through N−1 using a provably compile-time-constant expression, not a runtime-dependent
+    index; the replacement word need not be constant. Unlike construction, replacement need not
+    cover every lane. Its target directly names an existing wide-value binding rather than accepting
+    an arbitrary wide-value expression or introducing a binding. `lane` remains a read-only
+    projection. Specify replacement lowering; clarify how wide values relate to multifields, and
+    define exact alignment and register-group constraints for each operation.
 11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, state at control-flow merges, and
     target-specific `modac` operands and AC.cc mask for `addc` result materialization.

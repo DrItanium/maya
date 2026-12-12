@@ -146,13 +146,34 @@ rather than inferred for the whole catalog.
 ## Language builtins and selectors
 ### Fixed-width wide-value construction — established capability, open source shape
 - Layer 0 can construct a fixed-width wide value from individual word values without first loading
-  it from memory. Each supplied word identifies its zero-based lane explicitly; the lane is not
-  inferred from the word's position. The result may be supplied to any consumer accepting a wide
-  value of that same width, including a wide store; ordinary `lane` projection selects a word from
-  the result. This does not make `lane` writable, equate wide values with general multifields, or
-  extend the special `addc` result projections to ordinary wide groups. The constructor's source
-  spelling, lowering, treatment of missing or duplicate indices, and whether a word-replacement
-  form exists remain open.
+  it from memory. The number of supplied word fields determines the result's width in words; no
+  independent width choice is needed. Construction currently accepts only two, three, or four word
+  fields. Each supplied word identifies its zero-based lane explicitly; the lane is not inferred
+  from the word's position. For N supplied word fields, the indices must cover 0 through N−1
+  exactly once each, but need not occur in numerical source order. Any expression provably constant
+  at compile time may supply an index if it resolves to the required integer lane; runtime-dependent
+  indices are invalid. Fixed indices permit wide register-group placement and alignment; the
+  supplied word values need not be constants. The result may be supplied to any consumer
+  accepting a wide value of that same width, including a wide store; ordinary `lane` projection
+  selects a word from the result. This does not make `lane` writable, equate wide values with
+  general multifields, or extend the special `addc` result projections to ordinary wide groups. The
+  constructor's source spelling, lowering, and future support for wider constructions remain open.
+
+### `replace-lane` — established wide-value update, open lowering
+- **Source:** `(replace-lane ?target <lane-index> <word-expression>)` replaces one word lane of an
+  existing two-, three-, or four-word wide value held in a binding. It updates that binding's
+  current wide value rather than producing a distinct wide value, preserving its width and the
+  other lanes' word values. The operation yields the updated wide value, as `bind` yields its
+  assigned value. Its target is a direct variable occurrence identifying an existing wide-value
+  binding, not an arbitrary wide-value expression or a newly introduced binding. The occurrence
+  is a binding target rather than an expression-operand use. The operand order is binding target,
+  lane index, replacement word expression. The bound value may come from a load, construction, or
+  another producer. Replacement is separate from ordinary `lane` projection, which yields a word
+  value and is not an updatable view or writable alias. For a value N words wide, the one selected
+  lane must be a zero-based integer from 0 through N−1 supplied by any provably
+  compile-time-constant expression; runtime-dependent indices are invalid. The replacement word
+  need not be constant. Unlike construction, replacement does not supply every lane. Lowering
+  remains open; no particular physical register assignment or instruction sequence is required.
 
 ### Layer 1 Boolean operations — established semantic direction, open source spellings
 - Boolean conjunction evaluates operand expressions from left to right, stops at the first `FALSE`,
