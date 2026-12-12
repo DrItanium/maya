@@ -166,11 +166,13 @@ rather than inferred for the whole catalog.
   other lanes' word values. The operation yields the updated wide value, as `bind` yields its
   assigned value. Its target is a direct variable occurrence identifying an existing wide-value
   binding, not an arbitrary wide-value expression or a newly introduced binding. The occurrence
-  is a binding target rather than an expression-operand use. The operand order is binding target,
-  lane index, replacement word expression. The bound value may come from a load, construction, or
-  another producer. Replacement is separate from ordinary `lane` projection, which yields a word
-  value and is not an updatable view or writable alias. For a value N words wide, the one selected
-  lane must be a zero-based integer from 0 through N−1 supplied by any provably
+  is a binding target rather than an expression-operand use. Only body-local bindings, including
+  visible enclosing-body bindings and wide-valued routine parameters, may be targeted for now; a
+  mutable global is not a valid target. A parameter need not have been introduced by `bind`. The
+  operand order is binding target, lane index, replacement word expression. The bound value may
+  come from a load, construction, or another producer. Replacement is separate from ordinary `lane`
+  projection, which yields a word value rather than a writable alias. For an N-word value, the
+  selected lane must be a zero-based integer from 0 through N−1 supplied by any provably
   compile-time-constant expression; runtime-dependent indices are invalid. The replacement word
   need not be constant. Its expression and nested effects complete before the target binding is
   updated, so a read of that binding within the expression sees its value before this update.

@@ -165,18 +165,20 @@ scheduling out of the source-level structural discussion for now.
   the other lanes' word values. The operation yields the updated wide value, as `bind` yields its
   assigned value. The target directly names an existing wide-value binding, not an arbitrary
   wide-value expression or a new binding; the variable occurrence is a binding target rather than a
-  use of its value. The operands occur in this order: binding target, lane index, replacement word
-  expression. The bound value may come from a load, construction, or another producer. For a value
-  N words wide, the one selected lane must be a zero-based integer from 0 through N−1, supplied by
-  any provably compile-time-constant expression; a runtime-dependent index is invalid. The
-  replacement word need not be constant. Evaluate its expression, including nested effects, before
-  updating the target binding. Thus `(replace-lane ?words 1 (lane 0 ?words))` reads the existing
-  lane 0 before changing lane 1. Unlike construction, replacement selects just one lane rather than
-  covering every lane. If the inner expression also updates the target binding, the outer
-  `replace-lane` applies to its then-current value; changes to other lanes made by the inner
-  expression survive rather than being lost to an earlier snapshot. This does not make the
-  read-only `lane` projection writable or prescribe physical register allocation. Lowering remains
-  open.
+  use of its value. For now the target must be a body-local binding, including one visible from an
+  enclosing body. A routine parameter holding a wide value of a supported width is eligible; the
+  binding need not originate from `bind`. Mutable globals are not targets until wide-global
+  eligibility is settled. The operands occur in this order: binding target, lane index, replacement
+  word expression. The bound value may come from any producer, including a load or construction.
+  For an N-word value, the selected lane must be a zero-based integer from 0 through N−1, supplied
+  by any provably compile-time-constant expression; a runtime-dependent index is invalid. The
+  replacement word need not be constant. Evaluate it and its nested effects before updating the
+  target binding. For example, `(replace-lane ?words 1 (lane 0 ?words))` reads lane 0 before
+  changing lane 1. Unlike construction, replacement selects just one lane rather than covering
+  every lane. If the inner expression also updates the target binding, the outer `replace-lane`
+  applies to its then-current value. Changes to other lanes made by the inner expression survive;
+  an earlier snapshot is not restored. This leaves `lane` read-only and does not prescribe physical
+  register allocation or lowering.
 
 Illustrative source, **not finalized grammar or selector names**. `address-value` below means “use
 the address held in this variable”; it is not a label-resolution form or the address of the
@@ -229,9 +231,9 @@ and returns the loaded four-word value as the routine's result.
   updates an existing wide-value binding rather than making a distinct wide value; it yields the
   updated wide value. Its single zero-based index obeys the constructor's compile-time-constant and
   in-range rules but does not have to cover all lanes. The established `replace-lane` form directly
-  targets an existing wide-value binding rather than accepting an arbitrary wide-value expression;
-  `lane` itself only reads a word value. Constructor spelling and lowering, replacement lowering,
-  and future wider widths remain open.
+  targets an existing body-local wide-value binding rather than a global or an arbitrary wide-value
+  expression; `lane` itself only reads a word value. Constructor spelling and lowering, replacement
+  lowering, and future wider widths remain open.
 - How are the settled left-to-right effect dependencies represented during lowering, including
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
 - Which routine-defining form should source use? `routine` in the examples is a placeholder; the

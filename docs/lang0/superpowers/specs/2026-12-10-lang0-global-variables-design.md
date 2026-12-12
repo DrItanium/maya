@@ -92,6 +92,11 @@ named-body reference cannot be held in one. Eligibility of CCR-provenance result
 register-lane groups, and first-class function values for global bindings needs their own
 representation and lifetime contracts; the global declaration alone does not make them eligible.
 
+The current `replace-lane` contract only targets existing body-local wide-value bindings, including
+wide-valued routine parameters; it does not accept a global target even if that global is declared
+mutable. This does not decide future eligibility of wide values in globals or their representation
+and lifetime.
+
 Declaration resolution, mutability, compile-time eligibility, and initializer cycles are checked
 before the invalid source has effects. An undeclared global use or `bind` target, duplicate
 declaration, missing qualifier or initializer, write to a constant global, unsupported initializer,

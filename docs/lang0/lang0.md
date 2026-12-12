@@ -130,13 +130,16 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     from 0 through N−1 using a provably compile-time-constant expression, not a runtime-dependent
     index; the replacement word need not be constant. Unlike construction, replacement need not
     cover every lane. Its target directly names an existing wide-value binding rather than accepting
-    an arbitrary wide-value expression or introducing a binding. The replacement word expression
-    and its nested effects complete before the target binding is updated; its reads of that binding
-    precede this update. If it also updates that binding, the outer replacement applies to its
-    post-expression value, retaining nested changes to other lanes rather than restoring an earlier
-    snapshot. `lane` remains a read-only projection. Specify replacement lowering; clarify how wide
-    values relate to multifields, and define exact alignment and register-group constraints for each
-    operation.
+    an arbitrary wide-value expression or introducing a binding. For now that binding must be
+    body-local, including a visible enclosing-body binding or a routine parameter holding a
+    supported-width wide value; a mutable global is not a valid target. The target need not have
+    been introduced by `bind`. The replacement word expression and its nested effects complete
+    before the target is updated; reads of that binding in the expression precede this update. If it
+    also updates that binding, the outer replacement applies to its post-expression value. This
+    retains nested changes to other lanes rather than restoring an earlier snapshot. `lane` remains
+    a read-only projection.
+    Specify replacement lowering, clarify how wide values relate to multifields, and define exact
+    alignment and register-group constraints for each operation.
 11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, state at control-flow merges, and
     target-specific `modac` operands and AC.cc mask for `addc` result materialization.

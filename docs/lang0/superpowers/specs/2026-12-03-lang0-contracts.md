@@ -46,19 +46,22 @@ updates that binding's current wide value rather than producing a distinct wide 
 its width and the other lanes' word values. The operation yields the updated wide value, like
 `bind`, rather than computing an unrelated replacement value. Its target is a direct
 variable occurrence naming an existing wide-value binding, not an arbitrary wide-value expression
-or an implicit new binding. That occurrence is a binding target, not an expression-operand use. The
+or an implicit new binding. The binding must be local to a body, including a visible enclosing
+body. A routine parameter holding a wide value of a supported width is a valid target; the binding
+need not have been introduced by `bind`. A nonlocal/global binding cannot be a `replace-lane` target
+under the present contract. That occurrence is a binding target, not an expression-operand use. The
 operands occur in this order: binding target, lane index, replacement word expression. The bound
-value may have come from a load, construction, or another producer. For a width of N words, the one
+value may come from any producer, including a load or construction. For an N-word value, the
 selected lane must be a zero-based integer from 0 through N−1, supplied by any provably
-compile-time-constant expression; a runtime-dependent index is invalid. As with construction, the
-supplied word value need not be constant. Evaluate the replacement word expression and all its
-nested effects before updating the target binding. A read of that binding within the expression
-therefore precedes this `replace-lane` update. In `(replace-lane ?words 1 (lane 0 ?words))`,
-lane 0 is read before lane 1 is replaced. Replacement selects one lane, not every lane as
-construction does. If a nested expression updates the same binding, the outer `replace-lane` then
-replaces its selected lane in the binding's current value, preserving nested changes to other lanes;
-it does not restore a snapshot from before the expression. This is separate from the read-only
-`lane` projection and does not prescribe physical register allocation or an instruction sequence.
+compile-time-constant expression; a runtime-dependent index is invalid. The replacement word need
+not be constant, as with construction. Its expression and nested effects finish before updating the
+target binding. Reads of that binding within the expression precede this `replace-lane` update. For
+example, `(replace-lane ?words 1 (lane 0 ?words))` reads lane 0 before lane 1 is replaced.
+Replacement selects one lane; construction instead supplies every lane. If a nested expression
+updates the same binding, the outer `replace-lane` uses its current value. It preserves nested
+changes to other lanes rather than restoring a snapshot from before the expression. This is
+separate from read-only `lane` projection and does not prescribe physical register allocation or
+an instruction sequence.
 
 **Direction established for non-function body references:** A reference to a named non-function body
 may be held in a local variable but cannot escape the lexical scope that owns the body's name. A
