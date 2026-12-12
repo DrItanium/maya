@@ -51,10 +51,14 @@ operands occur in this order: binding target, lane index, replacement word expre
 value may have come from a load, construction, or another producer. For a width of N words, the one
 selected lane must be a zero-based integer from 0 through N−1, supplied by any provably
 compile-time-constant expression; a runtime-dependent index is invalid. As with construction, the
-supplied word value need not be constant. Replacement selects one lane, not every lane as
-construction does. This is a separate capability, not an updatable `lane` projection or a writable
-alias; updating the binding does not prescribe physical register allocation or an instruction
-sequence.
+supplied word value need not be constant. Evaluate the replacement word expression and all its
+nested effects before updating the target binding. A read of that binding within the expression
+therefore precedes this `replace-lane` update. In `(replace-lane ?words 1 (lane 0 ?words))`,
+lane 0 is read before lane 1 is replaced. Replacement selects one lane, not every lane as
+construction does. If a nested expression updates the same binding, the outer `replace-lane` then
+replaces its selected lane in the binding's current value, preserving nested changes to other lanes;
+it does not restore a snapshot from before the expression. This is separate from the read-only
+`lane` projection and does not prescribe physical register allocation or an instruction sequence.
 
 **Direction established for non-function body references:** A reference to a named non-function body
 may be held in a local variable but cannot escape the lexical scope that owns the body's name. A

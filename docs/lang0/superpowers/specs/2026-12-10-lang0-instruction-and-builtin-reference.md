@@ -172,8 +172,12 @@ rather than inferred for the whole catalog.
   value and is not an updatable view or writable alias. For a value N words wide, the one selected
   lane must be a zero-based integer from 0 through N−1 supplied by any provably
   compile-time-constant expression; runtime-dependent indices are invalid. The replacement word
-  need not be constant. Unlike construction, replacement does not supply every lane. Lowering
-  remains open; no particular physical register assignment or instruction sequence is required.
+  need not be constant. Its expression and nested effects complete before the target binding is
+  updated, so a read of that binding within the expression sees its value before this update.
+  If the expression also updates the binding, the outer replacement uses its current value after
+  those inner effects, preserving changes to other lanes rather than restoring a pre-expression
+  snapshot. Unlike construction, replacement does not supply every lane. Lowering remains open;
+  no particular physical register assignment or instruction sequence is required.
 
 ### Layer 1 Boolean operations — established semantic direction, open source spellings
 - Boolean conjunction evaluates operand expressions from left to right, stops at the first `FALSE`,

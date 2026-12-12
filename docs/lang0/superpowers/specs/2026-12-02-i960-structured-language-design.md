@@ -169,9 +169,14 @@ scheduling out of the source-level structural discussion for now.
   expression. The bound value may come from a load, construction, or another producer. For a value
   N words wide, the one selected lane must be a zero-based integer from 0 through N−1, supplied by
   any provably compile-time-constant expression; a runtime-dependent index is invalid. The
-  replacement word need not be constant. Unlike construction, replacement selects just one lane
-  rather than covering every lane. This does not make the read-only `lane` projection writable or
-  prescribe physical register allocation. Lowering remains open.
+  replacement word need not be constant. Evaluate its expression, including nested effects, before
+  updating the target binding. Thus `(replace-lane ?words 1 (lane 0 ?words))` reads the existing
+  lane 0 before changing lane 1. Unlike construction, replacement selects just one lane rather than
+  covering every lane. If the inner expression also updates the target binding, the outer
+  `replace-lane` applies to its then-current value; changes to other lanes made by the inner
+  expression survive rather than being lost to an earlier snapshot. This does not make the
+  read-only `lane` projection writable or prescribe physical register allocation. Lowering remains
+  open.
 
 Illustrative source, **not finalized grammar or selector names**. `address-value` below means “use
 the address held in this variable”; it is not a label-resolution form or the address of the
