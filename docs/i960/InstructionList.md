@@ -180,7 +180,7 @@ The following is the list of i960 instructions sorted by opcode.
 | 0x69E  |   REG            | tanrl      | src,       dst            | 17-151 | Numerics | No | No |
 | 0x69F  |   REG            | classrl    | src                       | 17-32 | Numerics | No | No |
 | 0x6C0  |   REG            | cvtri      | src,       dst            | 17-56 | Numerics | No | No |
-| 0x6Cl  |   REG            | cvtril     | src,       dst            | 17-56 | Numerics | No | No |
+| 0x6C1  |   REG            | cvtril     | src,       dst            | 17-56 | Numerics | No | No |
 | 0x6C2  |   REG            | cvtzri     | src,       dst            | 17-56 | Numerics | No | No |
 | 0x6C3  |   REG            | cvtzril    | src,       dst            | 17-56 | Numerics | No | No |
 | 0x6C9  |   REG            | movr       | src,       dst            | 17-97 | Numerics | No | No |
