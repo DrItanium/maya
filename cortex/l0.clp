@@ -58,13 +58,16 @@
              (allowed-integers 1 2 4 8 16)
              (default-dynamic)))
 
-(deftemplate lang0::builtin-operation-association
-             (slot title
-                   (type SYMBOL)
-                   (default ?NONE))
+(deftemplate lang0::builtin-operator-class-association
+             "Maps many builtin operator names to a single class to use when instantiating"
              (slot target-class
                    (type SYMBOL)
-                   (default ?NONE)))
+                   (default ?NONE))
+             (multislot instructions
+                        (cardinality 1 ?VARIABLE)
+                        (type SYMBOL)
+                        (default ?NONE)))
+
 (defclass lang0::builtin-operation
   (is-a expression)
   (slot title
@@ -166,3 +169,80 @@
          (modify ?q
                  (index-register ?value)
                  (index-scale ?scale)))
+(defrule lang0::rewrite-expression-to-builtin-operator
+         "At layer 0, each operator has a unique name"
+         ?obj <- (object (is-a expression)
+                         (name ?expr)
+                         (parent ?p)
+                         (contents ?title 
+                                   $?rest))
+         (builtin-operator-class-association (instructions $? ?title $?)
+                                             (target-class ?class-kind))
+         =>
+         (unmake-instance ?obj)
+         (make-instance ?expr of ?class-kind
+                        (parent ?parent)
+                        (title ?title)
+                        (contents $?rest)))
+
+(deffacts lang0::builtin-operator-associations
+          (builtin-operator-class-association (target-class MEM-format-operation)
+                                              (instructions ldob stob
+                                                            ldos stos
+                                                            ld st
+                                                            ldl stl
+                                                            ldt stt
+                                                            ldq stq
+                                                            ldib stib
+                                                            ldis stis
+                                                            lda callx
+                                                            balx bx))
+          (builtin-operator-class-association (target-class CTRL-format-operation)
+                                              (instructions b 
+                                                            call
+                                                            ret 
+                                                            bal
+                                                            bno
+                                                            bg
+                                                            be
+                                                            bge
+                                                            bl
+                                                            bne
+                                                            ble
+                                                            bo
+                                                            faultno
+                                                            faultg
+                                                            faulte
+                                                            faultge
+                                                            faultl
+                                                            faultne
+                                                            faultle
+                                                            faulto))
+          (builtin-operator-class-association (target-class COBR-format-operation)
+                                              (instructions testno
+                                                            testg
+                                                            teste
+                                                            testge
+                                                            testl
+                                                            testne
+                                                            testle
+                                                            testo
+                                                            bbc
+                                                            cmpobg
+                                                            cmpobe
+                                                            cmpobge
+                                                            cmpobl
+                                                            cmpobne
+                                                            cmpoble
+                                                            bbs
+                                                            cmpibno
+                                                            cmpibg
+                                                            cmpibe
+                                                            cmpibge
+                                                            cmpibl
+                                                            cmpible
+                                                            cmpibne
+                                                            cmpible
+                                                            cmpibo))
+          )
+
