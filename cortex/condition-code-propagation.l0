@@ -53,6 +53,7 @@
           ; treat-as-ccr will force the arithmetic status bits into the condition code register via truncation
           (bind ?cond
                 (treat-as-ccr (classr ?value)))
+          ; the branch-if statements must take in a body which is a sequence of instructions that are meant to break the sequential nature of execution.
           (bl (cc ?cond)
               (body (be (cc ?cond)
                         (body (bg (cc ?cond) [UndefinedIsType])
