@@ -1,0 +1,89 @@
+; destination after condition code
+(function on-classify-real1
+          (?value)
+          ; have classr return the status but we don't directly materialize it
+          ; the compiler is responsible for converting this into an appropriate instruction sequence
+          ; we return the arithmetic status bits but do not materialize unless asked for it
+          ; 
+          ; classr returns a non-materialized arithmetic status bits
+          ; treat-as-ccr will force the arithmetic status bits into the condition code register via truncation
+          (bind ?cond
+                (treat-as-ccr (classr ?value)))
+          (bg (cc (be (cc (bl (cc ?cond)
+                              (body (bg (cc (be (cc ?cond)
+                                                (body (bg (cc ?cond)
+                                                          [UndefinedIsType])
+                                                      (b [ReservedIsType]))))
+                                        [sNanIsType])
+                                    (b [qNanIsType]))))
+                      (body (bg (cc ?cond)
+                                [InfinityIsType])
+                            (b [NormalIsType]))))
+              [DenormalIsType])
+          (b [ZeroIsType])
+          (progn [ZeroIsType]
+                 (b [Done]))
+          (progn [DenormalIsType]
+                 (b [Done]))
+          (progn [NormalIsType]
+                 (b [Done]))
+          (progn [InfinityIsType]
+                 (b [Done]))
+          (progn [UndefinedIsType]
+                 (b [Done]))
+          (progn [ReservedIsType]
+                 (b [Done]))
+          (progn [sNanIsType]
+                 (b [Done]))
+          (progn [qNanIsType]
+                 (b [Done]))
+          (progn [Done]
+                 (ret)))
+
+; structure explictness via the shared condition code as well as spatial layout
+; it is much easier to read this way. Perhaps no forward propagation of the condition code
+; through subexpressions unless it is the immediate value.
+(function on-classify-real2
+          (?value)
+          ; have classr return the status but we don't directly materialize it
+          ; the compiler is responsible for converting this into an appropriate instruction sequence
+          ; we return the arithmetic status bits but do not materialize unless asked for it
+          ; 
+          ; classr returns a non-materialized arithmetic status bits
+          ; treat-as-ccr will force the arithmetic status bits into the condition code register via truncation
+          (bind ?cond
+                (treat-as-ccr (classr ?value)))
+          (bl (cc ?cond)
+              (body (be (cc ?cond)
+                        (body (bg (cc ?cond) [UndefinedIsType])
+                              (b [ReservedIsType])))
+                    (bg (cc ?cond) [sNanIsType])
+                    (b [qNanIsType])))
+          (be (cc ?cond)
+              (body (bg (cc ?cond)
+                        [InfinityIsType])
+                    (b [NormalIsType])))
+          (bg (cc ?cond)
+              [DenormalIsType])
+          (b [ZeroIsType])
+
+          (progn [ZeroIsType]
+                 (b [Done]))
+          (progn [DenormalIsType]
+                 (b [Done]))
+          (progn [NormalIsType]
+                 (b [Done]))
+          (progn [InfinityIsType]
+                 (b [Done]))
+          (progn [UndefinedIsType]
+                 (b [Done]))
+          (progn [ReservedIsType]
+                 (b [Done]))
+          (progn [sNanIsType]
+                 (b [Done]))
+          (progn [qNanIsType]
+                 (b [Done]))
+          (progn [Done]
+                 (ret)))
+
+; how does addc and subc work with the propagation model? Forced binds?
