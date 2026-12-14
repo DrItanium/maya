@@ -79,16 +79,17 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    invalid even if no branch uses it. Decide whether future transfers to other sibling or inactive
    bodies can preserve the established path-sensitive requirements. Lexical visibility alone does
    not establish entry validity.
-5. **Conditional branch-chain boundaries:** The outermost branch-if's unmatched not-taken path
-   proceeds to its next enclosing form through ordinary sequencing; a nested not-taken result can
-   forward CCR provenance to another test. That path may then execute further effects or transfer
-   elsewhere: it need not reach a selected arm's forward target. A selected inline body has no
-   automatic path to that continuation and must explicitly exit, for example with `b [after]` to a
-   valid later eager named body used only for effects. The layer-0 chain produces no ordinary value
-   there. A directly named taken destination, or a local variable proven before execution to name
-   one fixed eligible active body on every reachable taken path, transfers to that entrance instead
-   of selecting an inline arm. A false test does not read the variable-held destination. Genuinely
-   runtime-selected targets and their lower-layer representation remain open.
+5. **Conditional branch fallthrough:** A branch-if's CCR operand precedes its one taken destination.
+   On a false test it skips that destination and reaches the next sibling form in the ordered body.
+   Successive branch-ifs therefore appear in execution order and must each identify a live CCR
+   value; a branch-if produces neither a CCR value nor an ordinary value and cannot be used as an
+   expression operand. Fallthrough may execute further effects or transfer elsewhere: it need not
+   reach a selected arm's forward target. A selected deferred `(body ...)` has no automatic path to
+   that continuation and must explicitly exit, for example with `b [after]` to a valid later eager
+   named body used only for effects. A directly named taken destination, or a local variable proven
+   before execution to name one fixed eligible active body on every reachable taken path, transfers
+   to that entrance instead of selecting a deferred arm. A false test does not read a variable-held
+   destination. Genuinely runtime-selected targets and their lower-layer representation remain open.
 6. **Functions and calls:** Specify direct and indirect call forms, parameters and returns,
    activation and register-frame behavior, access to a live parent's locals from a directly called
    nested function, and the representation and lifetime of first-class function values.
@@ -128,10 +129,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     invalid even if the index fits each; bindings may change widths elsewhere. Its index must be a
     provably compile-time-constant expression resolving to an integer from 0 through N−1, not a
     runtime-dependent value. `addc`'s special lane-0 and lane-1 projections remain distinct from a
-    two-word wide group. Each static `lane` site must prove one interpretation on reachable paths:
-    ordinary wide-group selection or an `addc` projection. Mixing them is invalid even if both
-    yield a word at that index. Different `addc` executions remain possible; lane 1 still requires
-    live CCR on each relevant path. The established replacement form is
+    two-word wide group. `addc` and `subc` lane 0 selects a destination word; lane 1 selects an
+    unmaterialized CCR value, so `(cc (lane 1 ?step))` is valid while `(cc ?step)` is not. Each
+    static `lane` site must prove one interpretation on reachable paths: ordinary wide-group
+    selection or an `addc`/`subc` projection. Mixing them is invalid even where both have the
+    chosen index: their lane-1 result kinds differ. Different `addc`/`subc` executions remain
+    possible; lane 1 requires live CCR on each relevant path. The established replacement form is
     `(replace-lane ?target <lane-index> <word-expression>)`. It selects one lane of an existing
     two-, three-, or four-word wide value held in a binding. It updates that binding's current wide
     value, preserving its width and other lanes rather than producing a distinct wide value, and
@@ -156,8 +159,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     Specify replacement lowering, clarify how wide values relate to multifields, and define exact
     alignment and register-group constraints for each operation.
 11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
-    conditional-consumer behavior, carry initialization, state at control-flow merges, and
-    target-specific `modac` operands and AC.cc mask for `addc` result materialization.
+    conditional-consumer behavior, carry initialization, and state at control-flow merges. Specify
+    a separate explicit AC.cc-pattern materialization form plus target-specific `modac` operands and
+    AC.cc mask for that operation; `lane 1` does not materialize AC.cc.
 12. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Explicit register-only arithmetic instructions also remain emitted despite unused
@@ -224,9 +228,9 @@ actually needs:
 destinations share a
 [single-target proof](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md#working-source-shape):
 before execution, each static transferring branch site must have one and the same eligible active
-body on every reachable transfer path. A branch-if does not read its destination on a false path and
-retains its
-[not-taken CCR continuation](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#branch-if-fallthrough-chains);
+body on every reachable transfer path. A branch-if does not read its destination on a false path:
+it skips that target and continues to the next sibling form, without producing a CCR result
+([branch-if fallthrough](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#branch-if-fallthrough-sequences));
 a true edge to a named or variable-held destination transfers as `b` would. A selected inline
 `(body ...)` instead requires an explicit exit; only a directly named `b` within that arm has the
 narrow validated forward-target exception. This does not require dynamic re-encoding of an i960
@@ -239,7 +243,8 @@ value-used eager `progn`** is permitted: the transfer itself supplies no value. 
 after re-entry is the `progn`'s normal exit; the final form determines its result. An early
 completion with a result needs a separate breakout mechanism, not `b`. Separately,
 [test-if materializes one condition as a 1/0 word](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#compare-producers-and-conditional-consumers)
-and carries forward its tested CCR provenance while live; it neither extracts the CCR bits nor
-directly supplies a Boolean. An explicit numeric-to-Boolean conversion makes its zero result false
-and its nonzero result true for a higher-layer `if`. A separate explicit conversion maps Boolean
+and does not forward a CCR-valued result; a later consumer must name the original CCR value while
+live. It neither extracts the CCR bits nor directly supplies a Boolean. An explicit
+numeric-to-Boolean conversion makes its zero result false and its nonzero result true for a
+higher-layer `if`. A separate explicit conversion maps Boolean
 `FALSE` to numeric 0 and Boolean `TRUE` to numeric 1.

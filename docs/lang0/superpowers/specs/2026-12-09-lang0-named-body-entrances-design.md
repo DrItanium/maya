@@ -105,8 +105,8 @@ eligible function body, this is a callable function reference; the initial no-cl
 below still applies. An eager body-bearing expression used as a value instead yields its *execution
 result*, if it has one under that form's result contract. If it produces `void`, it cannot supply a
 `bind` right-hand side. A branch's deferred `(body ...)` does not become an eager expression merely
-by appearing in a value-required position, and no value computed within it becomes the branch-if
-chain's result. Naming a body does not change whether that body's containing form evaluates it
+by appearing in a value-required position, and no value computed within it becomes a branch-if
+result. Naming a body does not change whether that body's containing form evaluates it
 eagerly or defers it until a branch is taken.
 
 The working direct-branch spelling is `(b [check])`: `b` transfers control to the entrance of the
@@ -119,10 +119,11 @@ nonlocal/global variable cannot hold such a non-function body reference. A branc
 taken destination: its inline deferred `(body ...)`, a directly named active body such as `[check]`,
 or a local variable holding an eligible active-body reference such as `?destination`. On a true
 test, either body-reference alternative transfers exactly as `(b [check])` would; it does not
-evaluate the body as an ordinary value or acquire an implicit join after the chain. On a false test,
-branch-if does not read a variable-held destination and retains its existing not-taken CCR
-continuation. Variable-held transfers require the single-target proof below. The branch-if head and
-operand positions remain open; `body` is settled for its inline taken arm.
+evaluate the body as an ordinary value or acquire an implicit join. The live CCR-value operand
+appears before the destination. On a false test, branch-if does not read a variable-held destination
+and continues with the next sibling form without producing a CCR value. Variable-held transfers
+require the single-target proof below. The branch-if head remains open; `body` is settled for its
+inline taken arm.
 
 An explicit `b` is a control-flow terminator at its source location: after transferring to its
 target, it does not complete there as a value-producing or normally completing `void` form. Later
@@ -386,10 +387,10 @@ form.
 
 The ordinary active-target restriction applies to a branch-if's **directly named or proven
 variable-held** taken destination, without the selected-arm forward exception. A true test transfers
-as an explicit `b` to that active entrance and abandons the current branch-if chain; it does not
-select an inline deferred body. A false test does not read a variable-held destination, does not
-enter the target, and may forward the proven live CCR reference and failed-test information to a
-nested not-taken test. A body reference does not replay a comparison outside its body, create a
+as an explicit `b` to that active entrance; it does not select an inline deferred body. A false
+test does not read a variable-held destination or enter the target: it reaches the next sibling
+form without producing a CCR value. A later branch-if may explicitly use the same bound CCR value
+if it remains live. A body reference does not replay a comparison outside its body, create a
 function activation, or grant entry to a visible but inactive body.
 
 Except for that directly named exit from a selected arm to a later eager `progn`, an explicit `b` to
@@ -506,8 +507,8 @@ them.
   may target a visible, lexically later eager named `progn` used only for effects if entry is valid,
   skipping intervening effects on that path. An unmatched outermost branch-if can reach the target
   sequentially, but may instead take a different path; no false-path route to that target is
-  required. Neither path supplies an ordinary value to the chain. A directly named or proven
-  variable-held taken destination of the branch-if instead transfers to an active entrance.
+  required. Neither path supplies an ordinary or CCR value from the branch-if. A directly named
+  or proven variable-held taken destination instead transfers to an active entrance.
 - Named entrances follow the existing lexical scope boundaries for visibility and lifetime without
   automatically changing `bind`: `bind` updates an existing visible variable or creates one in the
   nearest body-bearing scope. Body names remain fixed; closed function references can be variable
@@ -564,9 +565,10 @@ them.
   before its body appears in source; resolution alone does not permit a branch to an ineligible
   target. What is the exact name position for a routine's implicit body, and what are the final
   branch-if head and operand spellings? The lifetime/extent of the translation-unit scope for
-  top-level named bodies is deferred; naming across translation units remains open. Directly named
-  and proven single-target local-variable alternatives are established; genuinely runtime-selected
-  targets remain open.
+  top-level named bodies is deferred; naming across translation units remains open. The CCR-value
+  operand precedes the taken destination, though exact branch-if heads remain illustrative.
+  Directly named and proven single-target local-variable alternatives are established; genuinely
+  runtime-selected targets remain open.
 
 None of these open decisions changes the core distinction: the body's name identifies an entrance;
 the branch supplies the transfer; the body's end alone does not.

@@ -57,21 +57,22 @@ rather than inferred for the whole catalog.
 - **Source direction:** `(cmpo ?left ?right)` and `(cmpi ?left ?right)` illustrate a result with CCR
   provenance but **no ordinary word value**. A meaningful CCR consumer must use the result on at
   least one reachable path; a discarded or bound-but-never-consumed CCR-only comparison is invalid.
-  `(cc ?comparison)` selects its proven, live reference, not a copied register value.
+  `(cc ?comparison)` accepts the bound CCR value while it is live, not a copied register value.
 - **Still open:** Complete operand constraints and exact machine condition-code semantics belong to
   instruction-specific work and the CCR-state design.
 
-### `addc` — REG instruction; established result projections, provisional source shape
-- **Machine:** The i960 list marks `addc` as both reading and writing AC.cc, with two sources and a
+### `addc` / `subc` — REG instructions; established result kinds, provisional source shapes
+- **Machine:** The i960 list marks both as reading and writing AC.cc, with two sources and a
   destination.
 - **Source direction:** The working form `(addc ?left ?right (cc ?prior))` explicitly supplies a
-  live CCR dependency. One execution yields an ordinary destination word and successor CCR
-  provenance; `(lane 0 ?step)` equals `?step`, `(cc ?step)` selects the live dependency, and
-  `(lane 1 ?step)` separately materializes the AC.cc pattern as described in the CCR-state design.
-  These are not multiple `addc` executions. The register-only arithmetic preservation rule retains
-  a reached `addc` even if its outputs are unused; consuming either its word or its CCR provenance
+  live CCR dependency; analogous `subc` spelling remains illustrative. One execution yields an
+  ordinary destination word and a distinct CCR-valued successor component. `(lane 0 ?step)` and
+  bare `?step` select the destination word; `(lane 1 ?step)` selects the unmaterialized CCR value.
+  `(cc (lane 1 ?step))` uses it as a dependency, while `(cc ?step)` is invalid. No projection
+  reruns the producer or reads AC.cc into a word. The register-only arithmetic preservation rule
+  retains a reached instruction even if its outputs are unused; consuming either component
   prevents the unused-outputs warning. This does not replace its required live input CCR reference.
-- **Still open:** Final source arity and the exact target-specific materialization details.
+- **Still open:** Final source arity and a separate explicit AC.cc-pattern materialization form.
 
 ### `ld` / `ldq` and `st` / `stq` — MEM instructions; established common operand contracts
 - **Machine:** The i960 list records word and quad load/store instructions as MEM format, with an
@@ -105,31 +106,33 @@ rather than inferred for the whole catalog.
 ### Conditional branches and test-if instructions — CTRL / COBR catalog candidates
 - The i960 list includes `be`/`bg` and other conditional branches in CTRL format, and `teste` and
   other test-if instructions in COBR format. The CCR-state design illustrates a branch consuming
-  `(cc ...)` with an inline deferred `(body ...)` taken arm; `body` is established as that arm's
+  `(cc ...)` **before** an inline deferred `(body ...)` taken arm; `body` is established as that arm's
   head, not as a general deferred-body form. A selected arm must explicitly exit on every reachable
-  path; it never automatically joins the chain after its last form. A branch-if may instead take a
-  directly named current or active enclosing body, or a local body-reference variable proven to name
-  the same one eligible active body on every reachable taken path, as its one taken destination. A
-  true test with such a destination transfers as `b` would; a false test does not read the
-  variable-held destination. The outermost unmatched not-taken path continues in sequence after a
-  nested chain, while a not-taken branch-if may still forward CCR provenance to another test. A
-  selected inline arm can explicitly branch forward to a valid later eager named `progn` used only
-  for effects through directly named `b`; the target's result must not feed an enclosing expression
-  or routine return. Intervening effects may be skipped, and the false path may transfer elsewhere
-  without reaching that target. This is not an automatic taken-arm join or a permission for the
-  branch-if itself to take a forward named destination. The chain produces no ordinary value there.
-  Exact conditional-branch heads, operand positions, and genuinely runtime-selected branch targets
-  remain open; a local reference does not re-encode a branch or automatically become a MEM EFA
-  operand.
+  path; it never automatically joins the next sibling after its last form. A branch-if may instead
+  take a directly named current or active enclosing body, or a local body-reference variable proven
+  to name the same one eligible active body on every reachable taken path, as its one taken
+  destination. A true test with such a destination transfers as `b` would; a false test does not
+  read the variable-held destination. The not-taken path skips its target and continues with the next
+  sibling form; another branch-if there may explicitly name the same bound CCR value while live.
+  No branch-if yields a CCR or ordinary value, so `(cc (be ...))` and other expression-operand
+  nesting of a branch-if are invalid. A selected inline arm can explicitly branch forward to a
+  valid later eager named `progn` used only for effects through directly named `b`; the target's
+  result must not feed an enclosing expression or routine return. Intervening effects may be
+  skipped, and the false path may transfer elsewhere without reaching that target. This is not an
+  automatic taken-arm join or a permission for the branch-if itself to take a forward named
+  destination. Exact conditional-branch heads and genuinely runtime-selected branch targets remain
+  open; the CCR-before-target order is established. A local reference does not re-encode a branch
+  or automatically become a MEM EFA operand.
 - **Test-if result direction:** A test-if consumes an explicit live CCR reference and materializes
   its particular condition as an ordinary register-valued word, **1** when met and **0** otherwise.
-  It does not extract AC.cc bits or change AC.cc. Its result also carries the tested CCR provenance
-  separately, so `(cc ?tested)` after binding a test-if result may select the original state while
-  that state is live; a later clobber invalidates that reference, not the already materialized 1/0
-  word. To use the numeric result as a higher-layer `if` condition, source must explicitly convert
-  it to Boolean: zero yields Boolean `FALSE`, and nonzero yields Boolean `TRUE`. These are distinct
-  from numeric 0/1 and ordinary symbols. The conversion form and Boolean runtime representation
-  remain open, as do final test-if operand spellings and instruction-specific conditions.
+  It does not extract AC.cc bits or change AC.cc. Its result is an ordinary word, not a CCR value:
+  `(cc ?tested)` after binding a test-if result is invalid. Another consumer may explicitly select
+  the original CCR value while live; a later clobber invalidates that original reference, not the
+  already materialized 1/0 word. To use the numeric result as a higher-layer `if` condition, source
+  must explicitly convert it to Boolean: zero yields Boolean `FALSE`, and nonzero yields Boolean
+  `TRUE`. These are distinct from numeric 0/1 and ordinary symbols. The conversion form and Boolean
+  runtime representation remain open, as do final test-if operand spellings and instruction-specific
+  conditions.
 - **Fault-if boundary:** The i960 list also includes `faultno`, `faultg`, and other fault-if CTRL
   instructions that read but do not write AC.cc. Lang0 treats them as effect-only CCR consumers,
   without an ordinary word result. A triggered fault constructs a fault record including the CCR and
@@ -139,9 +142,8 @@ rather than inferred for the whole catalog.
   a selected `(body ...)`, fault-if alone does not count as an explicit exit: source must provide an
   explicit transfer for the continuing path rather than assume a handler will not return. A
   deliberate non-resuming path would require an explicit source-flow contract not established here.
-  Record layout, precise resumption behavior, source-level CCR provenance across a returned fault,
-  and whether the non-triggered continuation forwards CCR provenance as a source result remain open
-  pending further research.
+  Record layout, precise resumption behavior, and source-level CCR provenance across a returned
+  fault remain open pending further research. Its non-triggered continuation has no CCR-valued result.
 
 ## Language builtins and selectors
 ### Fixed-width wide-value construction — established capability, open source shape
@@ -156,8 +158,9 @@ rather than inferred for the whole catalog.
   supplied word values need not be constants. The result may be supplied to any consumer
   accepting a wide value of that same width, including a wide store; ordinary `lane` projection
   selects a word from the result. This does not make `lane` writable, equate wide values with
-  general multifields, or extend the special `addc` result projections to ordinary wide groups. The
-  constructor's source spelling, lowering, and future support for wider constructions remain open.
+  general multifields, or extend the special `addc`/`subc` result projections to ordinary wide
+  groups. The constructor's source spelling, lowering, and future support for wider constructions
+  remain open.
 
 ### `replace-lane` — established wide-value update, open lowering
 - **Source:** `(replace-lane ?target <lane-index> <word-expression>)` replaces one word lane of an
@@ -227,22 +230,24 @@ rather than inferred for the whole catalog.
   `(efa ...)` alias or another address-value selector.
 
 ### `cc` / `lane` — established projections with working spellings
-- `(cc <result>)` selects proven, live CCR provenance, not an AC.cc read or an ordinary result. A
-  missing or stale reference is an error. A CCR reference itself cannot be returned as an ordinary
-  routine value.
+- `(cc <CCR-value>)` requires a live CCR-valued operand, not an ordinary word or a composite result.
+  It selects a dependency without reading AC.cc. A missing or stale CCR value is an error; the
+  reference cannot be returned as an ordinary routine value.
 - `(lane <zero-based-word-index> <wide-result>)` selects a word value from a wide group without
   replaying its producer. The wide operand may be an expression, not only a body-local binding. At
   each static ordinary wide-group `lane` site, its evaluated operand must have one provable
   supported width N on every reachable path, after its nested effects. Multiple possible widths at
   this read are invalid even if the index fits each; the binding may change width elsewhere.
   The index must be a provably compile-time-constant expression resolving to an integer from 0
-  through N−1; runtime-dependent indices are invalid. The CCR-state design also gives `addc` its
-  special lane-0 and lane-1 result projections, not an ordinary two-word wide group; lane 1 requests
-  a fresh AC.cc-pattern materialization requiring the relevant state to remain live. Each static
-  `lane` site must prove one of these interpretations on every reachable path. A mixture is invalid
-  even if the chosen index exists in both and both produce words. Different `addc` executions may
-  still reach one site; lane 1 requires live CCR state on every relevant path. No general word lane
-  becomes a writable alias.
+  through N−1; runtime-dependent indices are invalid. The CCR-state design also gives `addc` and
+  `subc` special lane-0 and lane-1 projections, not ordinary two-word wide groups: lane 0 selects
+  a destination word and lane 1 selects an unmaterialized, live CCR value. `(cc (lane 1 ?step))`
+  uses it, while `(cc ?step)` is invalid. A separate explicit operation would materialize AC.cc
+  bits as an ordinary word; its spelling remains open. Each static `lane` site must prove one
+  interpretation on every reachable path. A mixture with ordinary wide-group selection is invalid
+  even if the chosen index exists in both: their lane-1 results have different kinds. Different
+  `addc`/`subc` executions may still reach one site; lane 1 requires live CCR state on every
+  relevant path. No general word lane becomes a writable alias.
 
 ### `if`, body-bearing forms, and named-body transfers — working language forms
 - `if` requires a Boolean expression as its condition, not a bare numeric instruction result; an

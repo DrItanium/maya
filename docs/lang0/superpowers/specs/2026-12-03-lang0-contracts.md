@@ -47,12 +47,13 @@ value is produced, after its nested effects. A binding may hold other widths els
 multiple possible widths at this read are invalid even when the index fits each. The index must
 resolve to a zero-based integer from 0 through N−1 through a provably compile-time-constant
 expression; a runtime-dependent index is invalid. This does not impose `replace-lane`'s body-local
-target restriction on a read. `addc`'s lane-0 and lane-1 result projections are separate
-source-level projections, not an ordinary two-word group; lane 1 still requires live CCR state.
+target restriction on a read. `addc`/`subc` have separate source-level projections, not ordinary
+two-word groups: lane 0 is a word and lane 1 is an unmaterialized CCR value requiring live state.
 Each static `lane` site must have one provable interpretation on every reachable path: ordinary
-wide-group word selection or an `addc` result projection. Mixing these at a site is invalid even
-when the same index is legal for both and both yield words. Different `addc` executions may reach
-one site if its special projection is valid on each path, including lane 1's CCR-liveness proof.
+wide-group word selection or an `addc`/`subc` result projection. Mixing these at a site is invalid
+even when the index is legal for both: lane 1 of the latter yields a CCR value rather than a word.
+Different `addc`/`subc` executions may reach one site if its special projection is valid on each
+path, including lane 1's CCR-liveness proof.
 
 **Direction established:** `(replace-lane ?target <lane-index> <word-expression>)` replaces one
 selected word lane of an existing two-, three-, or four-word wide value held in a binding. It
@@ -270,15 +271,15 @@ higher-level Boolean operations, not numeric bitwise operations or uses of the c
 (including whether zero operands are legal), and the contracts of other Boolean operations remain
 open.
 
-**Direction established for layer-0 branch-if chains:** A selected inline deferred body has no
-automatic edge to a chain join; only its explicit transfer can leave it. The outermost branch-if's
-not-taken continuation can reach the next enclosing form when no test matches, but the chain
-produces no ordinary value there: values computed inside a selected body do not flow into the chain,
-and an unmatched path supplies no fallback. Such a chain cannot satisfy an ordinary-value-required
-operand or `bind` right-hand side. This is not a blanket `void` classification for branch-if, whose
-not-taken result may still carry CCR provenance through `(cc ...)` to the next nested test. A
-higher-layer `if` must construct its established result through lower-layer operations rather than
-borrow a value from the branch-if chain; its `FALSE` fallback remains specific to `if`.
+**Direction established for layer-0 branch-if sequences:** The branch-if's first operand selects
+a live CCR value; its taken target follows that operand. A selected deferred `(body ...)` has no
+automatic edge to the next sibling form; only its explicit transfer can leave it. On a false test,
+execution skips the target and reaches the next sibling form in source order. That form can be
+another branch-if explicitly naming the same live CCR value, but no branch-if yields either a CCR
+value or an ordinary value, even on fallthrough. A branch-if is invalid as another expression's
+operand or a `bind` right-hand side; `(cc (be ...))` is invalid. A higher-layer `if` must construct
+its established result through lower-layer operations rather than borrow a value from a branch-if;
+its `FALSE` fallback remains specific to `if`.
 
 **Direction established for explicit layer-0 branches:** An unconditional `(b [name])` or proven
 `(b ?destination)` is a control-flow terminator at its source location, not a form that normally
@@ -286,12 +287,12 @@ completes with a `void` result. It supplies no ordinary value, `FALSE`, or norma
 enclosing consumer. Forms written after it in the current body are not reached on that transfer
 path; they may still be reached through another path. A branch-if with a directly named or proven
 variable-held destination has the same terminating behavior on its taken transfer edge only; its
-false edge retains the established not-taken CCR continuation. A direct or proven single-target
-self-back-edge within the same value-used eager `progn` is permitted, including on a branch-if's
-taken edge: it does not supply a value or abandon the pending value computation. A transfer that
-escapes a value-used body remains invalid. Reaching the `progn`'s bottom after re-entry completes it
-normally under its final form's existing result contract; an early result-bearing completion needs
-the separate breakout mechanism described above.
+false edge reaches the next sibling form without producing a CCR value. A direct or proven
+single-target self-back-edge within the same value-used eager `progn` is permitted, including on a
+branch-if's taken edge: it does not supply a value or abandon the pending value computation. A
+transfer that escapes a value-used body remains invalid. Reaching the `progn`'s bottom after
+re-entry completes it normally under its final form's existing result contract; an early
+result-bearing completion needs the separate breakout mechanism described above.
 
 **Direction established for a selected body's forward exit:** From inside an already selected
 branch-if `(body ...)`, the working `(b [after])` form may explicitly leave for a visible, lexically
@@ -317,10 +318,11 @@ occur.
 
 **Direction established for layer-0 test-if results:** A test-if instruction materializes its
 selected condition on a live CCR reference as an ordinary word: 1 when met and 0 otherwise. It does
-not extract the CCR bit pattern or change AC.cc. Its result separately carries the same CCR
-provenance forward for an explicit `(cc ...)` use while the original state remains live; a later
-clobber invalidates that reference without changing the already produced 1/0 word. This does not
-make the word a Boolean: a higher-layer `if` requires an explicit numeric-to-Boolean conversion.
+not extract the CCR bit pattern or change AC.cc. Its result does not carry a CCR value: `(cc ?tested)`
+on a bound test-if word is invalid, even while the original state remains live. Another consumer may
+explicitly use that original CCR value while live; a later clobber invalidates the original reference
+without changing the already produced 1/0 word. This does not make the word a Boolean: a
+higher-layer `if` requires an explicit numeric-to-Boolean conversion.
 
 **Working fault-if boundary:** A fault-if is an effect-only conditional CCR consumer, not a
 predicate materialization. If triggered, it constructs a fault record containing the CCR and exits
@@ -334,9 +336,8 @@ use it to waive the exit requirement without additional source-level description
 might be described in source execution flow is deferred; no such description is established here.
 This does not fix where or whether a handler resumes. Fault-if generation is not forbidden merely
 because its fault edge cannot be modeled as an ordinary in-function branch. Record layout, further
-handler/resume behavior, source-level CCR provenance across a returned fault, and whether its
-non-triggered result forwards CCR provenance through `(cc ...)` remain open; no ordinary word result
-is established.
+handler/resume behavior and source-level CCR provenance across a returned fault remain open;
+fault-if produces no CCR value on a non-triggered continuation and no ordinary word result.
 
 **Still to settle:** Which other forms are `void`. `if` is value-producing on normal completion,
 including when a selected branch ends with a `void` effect.
