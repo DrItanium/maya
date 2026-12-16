@@ -82,7 +82,11 @@ rather than inferred for the whole catalog.
   EFA argument, inline or from a local EFA binding. A load supplies an ordinary word or, for `ldq`,
   a group of four selectable word lanes. Each reached load and store performs its memory access
   even if its result is unused: the address may refer to memory-mapped I/O. A load waits for its
-  value from the bus interface. A store takes its value **before** its address argument, evaluates
+  value from the bus interface. Warn at the load site if its result is discarded. If a local `bind`
+  assigns that result, warn at the `bind` site instead when the assigned value is never read on any
+  reachable path before overwrite or scope exit, even if `bind`'s result is separately consumed.
+  Reading a word or any lane of a wide load counts as using the load result. Neither warning removes
+  the load or its address effects. A store takes its value **before** its address argument, evaluates
   both operands in that order before the memory effect, and yields the supplied value (not a
   readback). The working shapes `(ldq <EFA>)` and `(stq <value-expression> <EFA>)` illustrate this
   direction without fixing all instruction-head and result spellings. The value operand of a wide

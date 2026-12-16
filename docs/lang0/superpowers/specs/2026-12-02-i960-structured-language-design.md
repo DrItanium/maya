@@ -143,7 +143,10 @@ scheduling out of the source-level structural discussion for now.
   result, since its address might refer to memory-mapped I/O. A load waits synchronously for the
   bus interface to supply the value; neither operation can be eliminated as dead merely because
   its result is unused. This rule does not rely on a generic load/store fault. Separate operations
-  exist for wide loads and stores.
+  exist for wide loads and stores. Warn at a load site when its result is discarded. If its result
+  is bound to a local but that assigned value is never read before overwrite or scope exit on any
+  reachable path, warn at `bind` instead. A read of any lane of a wide load uses its result. Neither
+  warning permits removing the load or its address effects.
 - A wide load produces a fixed-size group of individually accessible words, which the compiler can
   track as lanes rather than as an inherently opaque scalar or arbitrary-length list. `lane` is a
   zero-based projection yielding a word value, not an updatable view of the group; lowering need not

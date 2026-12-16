@@ -181,6 +181,16 @@ compiler cannot remove either operation merely because no later form consumes it
 place among other observable effects follows the source-order rule above; this does not rely on a
 generic load/store fault.
 
+**Direction established for unused load results:** Warn at an explicit word or wide load's source
+site if its result is discarded. If a local `bind` assigns the load result, warn at the `bind` site
+instead when that assigned value is provably never read on any reachable path before overwrite or
+scope exit. A later read of a different value of the same variable does not count; a read on any
+reachable path before overwrite prevents the warning. Consuming `bind`'s yielded result uses the
+load result but does not read the local binding, so the binding may still warn. Diagnose the bound
+case only at `bind`, not again at the load. Neither warning removes the load, delays or omits its
+memory access, or changes the effects of its address expression. Reading any part of a wide result
+counts as using that load result; the warning does not require every lane to be read.
+
 **Direction established for explicit register-only arithmetic:** A source form directly
 representing a register-only arithmetic instruction still emits that instruction on a reached path
 even if its result is unused and it otherwise has no observable effect. Warn at the static source
@@ -205,9 +215,10 @@ its operand effects still execute; a warning does not establish that an enclosin
 effect-free. This rule does not classify a mutable global as unused merely because the current
 body does not read it.
 
-**Deferred:** Consider extending the never-read-local warning to bindings of non-arithmetic
-results if doing so proves useful. No such general warning is established now; the arithmetic-only
-rule above and existing diagnostics for other result kinds remain unchanged.
+**Deferred:** Consider extending the never-read-local warning beyond arithmetic and load results
+if doing so proves useful. No such general warning is established now; existing diagnostics for
+other result kinds remain unchanged. In particular, this load-result decision does not establish
+a warning for an unused store result.
 
 **Still to settle:** Which other operations are observable in detail (including device accesses),
 and how the compiler represents the necessary dependencies when addresses may alias. Device
