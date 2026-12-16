@@ -25,12 +25,13 @@ omitted designation or initializer is invalid in this initial design. The exact 
 qualifier positions, and translation-unit source grammar remain open.
 
 Within that unit, the declared name resolves in every body, including nested bodies, regardless of
-whether its use precedes the declaration in source order. `$?*name*` denotes the same binding in
-multifield use as `?*name*`, following the existing variable convention; it does not declare a
-second global. Local `?name`/`$?name` tokens are distinct from `?*name*`/`$?*name*`; a `bind` to an
-undeclared global does not implicitly introduce one in the nearest body. Two declarations of the
-same global in one unit are a source error regardless of their qualifiers, positions, or whether any
-body uses them. Cross-unit lookup and linkage are not specified here.
+whether its use precedes the declaration in source order. `$?*name*` denotes the same binding as
+`?*name*`, following the existing variable convention; it neither declares a second global nor
+converts the global's value into a multifield. Local `?name`/`$?name` tokens are distinct from
+`?*name*`/`$?*name*`; a `bind` to an undeclared global does not implicitly introduce one in the
+nearest body. Two declarations of the same global in one unit are a source error regardless of their
+qualifiers, positions, or whether any body uses them. Cross-unit lookup and linkage are not specified
+here.
 
 An initializer may use literals, accepted compile-time expressions, and constant globals in the same
 translation unit, including ones declared later. It cannot depend on a mutable global merely because

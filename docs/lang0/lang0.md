@@ -54,15 +54,18 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary symbol
    values. Converting Boolean `FALSE` or `TRUE` to a numeric word also requires an explicit
    conversion, yielding 0 or 1, respectively. The conversion forms' spellings and Boolean runtime
-   representation remain open, as does the boundary between multifields and lane groups. Layer 1
-   begins the higher-level descriptions of Boolean, symbol, and string types. Its Boolean
-   conjunction and disjunction each take exactly two Boolean operands and short-circuit: evaluate
-   the left operand first, skipping the right operand and its effects if the result is already
-   known. Differently named forms at a layer above Layer 1 accept any positive number of Boolean
-   operands and compose the binary operations while preserving left-to-right short-circuiting.
-   With one operand, they evaluate it once and yield its Boolean value; zero operands are invalid
-   at both layers. These are distinct from numeric bitwise operations and the currently unused
-   `~`, `&`, and `|` connective constraints. Both sets of operator names remain open.
+   representation remain open. Fixed-width lane groups are distinct from multifields: `?words`
+   and `$?words` name the same binding, and neither spelling converts its current value. A
+   multifield-only operand cannot accept a wide value just because its variable is spelled `$?words`;
+   an explicit conversion would need its own contract. Layer 1 begins the higher-level descriptions
+   of Boolean, symbol, and string types. Its Boolean conjunction and disjunction each take exactly
+   two Boolean operands and short-circuit: evaluate the left operand first, skipping the right
+   operand and its effects if the result is already known. Differently named forms above Layer 1
+   accept any positive number of Boolean operands and compose the binary operations while
+   preserving left-to-right short-circuiting. With one operand, they evaluate it once and yield its
+   Boolean value; zero operands are invalid at both layers. These are distinct from numeric bitwise
+   operations and the currently unused `~`, `&`, and `|` connective constraints. Both sets of
+   operator names remain open.
 3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
@@ -158,9 +161,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     of that binding in the expression precede this update. If the expression also updates that
     binding, the outer replacement applies to its post-expression value. This retains nested
     changes to other lanes rather than restoring an earlier snapshot. `lane` remains a read-only
-    projection.
-    Specify replacement lowering, clarify how wide values relate to multifields, and define exact
-    alignment and register-group constraints for each operation.
+    projection. Wide values are not multifields, and switching between `?name` and `$?name` does not
+    convert either kind of value. Specify whether explicit conversions exist and their contracts,
+    replacement lowering, and exact alignment and register-group constraints for each operation.
 11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, and state at control-flow merges. Specify
     a separate explicit AC.cc-pattern materialization form plus target-specific `modac` operands and

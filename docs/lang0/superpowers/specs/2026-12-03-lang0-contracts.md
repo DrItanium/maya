@@ -40,6 +40,14 @@ is accepted wherever a wide value of the same width is accepted, including as th
 a wide store; its origin does not restrict its consumers. This does not equate fixed-width wide
 values with general multifields.
 
+**Direction established for wide values and multifields:** A fixed-width wide value is not a
+multifield. `?words` and `$?words` refer to the same binding; neither spelling changes the kind of
+its current value or performs a conversion. `(bind $?words (ldq ...))` may bind a wide result, but
+the `$?words` spelling does not make it a multifield. A consumer requiring a multifield cannot
+accept that wide value through either spelling without a separately specified explicit conversion.
+Conversely, a multifield does not become a supported-width wide value by changing its variable
+spelling. Whether explicit conversions exist, and their source forms and contracts, remain open.
+
 **Direction established for ordinary wide-group `lane`:** `(lane <lane-index> <wide-result>)` reads
 one word from its evaluated wide-value operand, which need not be a binding target. At each static
 `lane` site, that operand must have one provable supported width N on every reachable path when its
@@ -346,10 +354,11 @@ fault-if produces no CCR value on a non-triggered continuation and no ordinary w
 including when a selected branch ends with a `void` effect.
 
 ## 4. One variable and operand convention
-**Direction established:** `?x` and `$?x` are the same variable within a context, with the latter
-used as a multifield; `?*x*` is a nonlocal reference, not automatically an address or an i960 global
-register. Other bare symbols are symbol values, not implicit label references; `TRUE` and `FALSE`
-are reserved Boolean values.
+**Direction established:** `?x` and `$?x` are the same variable within a context. The multifield
+spelling does not turn its current value into a multifield or change the kind required by an operand;
+the consuming form's contract governs compatibility. `?*x*` is a nonlocal reference, not
+automatically an address or an i960 global register. Other bare symbols are symbol values, not
+implicit label references; `TRUE` and `FALSE` are reserved Boolean values.
 
 **Direction established:** Store operands follow i960 assembly order: `(store value address)`. Under
 left-to-right effect ordering, evaluate the value operand's effects before the address operand's

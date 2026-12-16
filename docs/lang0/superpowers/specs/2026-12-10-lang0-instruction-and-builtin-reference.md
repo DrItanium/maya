@@ -157,10 +157,12 @@ rather than inferred for the whole catalog.
   indices are invalid. Fixed indices permit wide register-group placement and alignment; the
   supplied word values need not be constants. The result may be supplied to any consumer
   accepting a wide value of that same width, including a wide store; ordinary `lane` projection
-  selects a word from the result. This does not make `lane` writable, equate wide values with
-  general multifields, or extend the special `addc`/`subc` result projections to ordinary wide
-  groups. The constructor's source spelling, lowering, and future support for wider constructions
-  remain open.
+  selects a word from the result. This does not make `lane` writable or extend the special
+  `addc`/`subc` result projections to ordinary wide groups. A wide value is not a multifield:
+  `?words` and `$?words` name the same binding without converting its value. A multifield-only
+  consumer cannot accept a wide value simply because it is spelled `$?words`. The constructor's
+  source spelling, lowering, future wider constructions, and any explicit wide-to-multifield
+  conversion remain open.
 
 ### `replace-lane` — established wide-value update, open lowering
 - **Source:** `(replace-lane ?target <lane-index> <word-expression>)` replaces one word lane of an

@@ -70,13 +70,14 @@ scheduling out of the source-level structural discussion for now.
   `TRUE` and `FALSE` instead denote Boolean values. Variables such as `?name` refer to bindings. No
   compile-time type checker is required by this structural layer; later passes may apply operand
   rules.
-- `?name` and `$?name` refer to the same variable in a context, with `$?name` representing its
-  multifield/list use. `?*name*` and `$?*name*` designate bindings outside the current routine,
-  irrespective of whether the corresponding i960 physical registers are called “global.”
-  Declarations can eventually distinguish nonlocal data, constants, and routines, as well as
-  linkage. The same variable token can occur in two roles: a target of `bind` defines or updates the
-  variable, while an occurrence as an expression operand uses its current value. Later parsing
-  passes identify the role from the enclosing form and position, not from a different token kind.
+- `?name` and `$?name` refer to the same variable in a context; the `$?` spelling alone does not
+  convert its current value into a multifield or change an operand's accepted value kinds.
+  `?*name*` and `$?*name*` designate bindings outside the current routine, irrespective of whether
+  the corresponding i960 physical registers are called “global.” Declarations can eventually
+  distinguish nonlocal data, constants, and routines, as well as linkage. The same variable token
+  can occur in two roles: a target of `bind` defines or updates the variable, while an occurrence
+  as an expression operand uses its current value. Later parsing passes identify the role from the
+  enclosing form and position, not from a different token kind.
 - A variable first introduced by `bind` belongs to the nearest enclosing body-bearing form, not
   necessarily the operation containing that `bind`. It can be used by later expressions within that
   body, including outside the nested operation, but its name does not escape that body's lexical
@@ -169,8 +170,10 @@ scheduling out of the source-level structural discussion for now.
   and placement constraints; the word values themselves need not be compile-time constants. The
   constructed value is usable wherever a wide value of the same width is accepted, including wide
   stores; consumers do not distinguish it from a wide value obtained by a load or another
-  instruction. The relationship between lane groups and general multifields is still subject to
-  refinement. Construction's source spelling and lowering remain open; wider values may be added
+  instruction. Fixed-width wide values are distinct from general multifields: neither `?words`
+  nor `$?words` converts a wide result into a multifield. A multifield-only consumer must not accept
+  one by changing the variable spelling. Whether an explicit conversion exists and its contract
+  remain open. Construction's source spelling and lowering remain open; wider values may be added
   in a future extension.
 - Layer 0 uses `(replace-lane ?target <lane-index> <word-expression>)` to replace one selected word
   lane of an existing two-, three-, or four-word wide value held in a binding. It updates that
