@@ -127,6 +127,17 @@ the assembler pseudo-instruction's `src, dest` operands, lang0 does not expose a
 here: the compiler chooses the register and lowering sequence. This does not settle the complete
 constant domain, symbol handling, or machine lowering.
 
+**Direction established for staged evaluation:** Evaluate eligible known portions of ordinary
+expressions during compilation and leave unresolved portions for runtime, rather than requiring
+an entire ordinary expression to be constant or deferring all of it. Known inputs alone do not
+remove a reached explicit Layer 0 instruction, including `ldconst`, register-only arithmetic,
+loads, or stores. EFA `abase` and `index` computations likewise remain runtime work even with
+known inputs. Compile-time-only positions still require a fully resolved value before execution:
+global initializers, `ldconst` operands, encoded EFA `offset` and `displacement` fields, and
+wide-value lane indices have no runtime fallback. Which ordinary operations and user-defined
+functions qualify, and how their effects constrain evaluation, remain to be specified; this
+direction does not declare all user-defined functions compile-time-evaluable.
+
 **Direction established for EFA results:** `(effective-address ...)` produces a conceptual item
 describing the address calculation that an i960 MEM instruction performs when it executes, not an
 already computed numeric address. The item may be bound to a local variable and reused within the
@@ -170,9 +181,11 @@ operation's own effect. An interpreter and a native compiler must agree. General
 semantic ordering rule, not a required i960 instruction schedule; the compiler may rearrange pure
 computations without changing the observable effect order. EFA fields are a deliberate exception:
 the compiler emits runtime computations for `abase` and `index` expressions in written field order,
-including pure computations, so their source order also controls code generation. Static fields
-contribute no runtime computation of their own. A bound EFA captures its ordinary register-field
-results in that order at the bind; later uses do not recompute them.
+including pure computations and those with known inputs, so their source order also controls code
+generation. Eligible known portions of ordinary expressions may be evaluated during compilation,
+but this does not remove reached explicit Layer 0 instructions or these EFA runtime computations.
+Static fields contribute no runtime computation of their own. A bound EFA captures its ordinary
+register-field results in that order at the bind; later uses do not recompute them.
 
 **Direction established for layer-0 memory operations:** On a reached path, each explicit load and
 store must perform its memory access even when its result is unused: the address may designate

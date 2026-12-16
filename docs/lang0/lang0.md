@@ -122,7 +122,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 9. **Constants, symbols, and relocations:** Define compile-time-evaluable functions, the full
    `ldconst` constant domain and lowering contract, symbol/address resolution, relocations, and
    whether an address-of-variable-storage operation exists. The established MEM effective-address
-   modes and field ranges do not settle these questions.
+   modes and field ranges do not settle these questions. The direction is staged evaluation:
+   evaluate eligible known portions of ordinary expressions at compile time, leaving unresolved
+   portions for runtime. This does not remove reached explicit Layer 0 instructions or EFA
+   `abase`/`index` runtime computations, even with known inputs. Positions requiring a compile-time
+   constant still have no runtime fallback. Eligibility, including user-defined functions and
+   effects, needs a separate contract.
 10. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
     value from individual word values without first loading it; any consumer accepting that width,
     including a wide store, may use it regardless of origin. The number of supplied word fields

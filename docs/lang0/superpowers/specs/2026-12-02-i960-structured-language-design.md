@@ -117,7 +117,11 @@ scheduling out of the source-level structural discussion for now.
 - Observable effects follow the written order of body forms and of child expressions, left-to-right,
   including nested child effects before the enclosing operation's own effect. This fixes
   interpreter/compiler behavior but does not prescribe the final instruction schedule; pure work may
-  be rearranged without changing observable effects. An explicit register-only arithmetic
+  be rearranged without changing observable effects. Eligible known portions of ordinary
+  expressions may be evaluated during compilation, leaving unresolved work for runtime; which
+  operations and user-defined functions qualify still needs an effect-aware contract. Reached
+  explicit Layer 0 instructions remain runtime operations even with known inputs, as do EFA
+  `abase` and `index` computations in written field order. An explicit register-only arithmetic
   instruction still runs when its outputs are discarded. Warn at its source site if it has no other
   required effect, rather than silently removing it; consuming CCR provenance counts as using an
   output. If its result is assigned to a local and that assigned value is never read on any

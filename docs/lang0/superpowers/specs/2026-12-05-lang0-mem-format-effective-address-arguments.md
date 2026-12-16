@@ -41,7 +41,9 @@ may omit `abase`, `index`, `offset`, or `displacement`; see the legal combinatio
 **Field order does not select the mode or change its address formula.** Only which fields are
 present (and their values, including the special `ip` base) matters for mode selection. However,
 fields are processed in written order: the compiler emits the runtime computations for `abase` and
-`index` expressions in that order, even when those computations are pure. Static `offset`,
+`index` expressions in that order, even when those computations are pure or their inputs are known
+at compile time. Eligible known portions of ordinary expressions may be evaluated during
+compilation, but the EFA register-field computations remain runtime work. Static `offset`,
 `displacement`, and scale values are resolved before encoding and emit no runtime computation of
 their own; their placement does not change the required order of the other fields. Reordering
 effectful field expressions can therefore change the captured values and resulting address despite
@@ -87,6 +89,13 @@ complete evaluation contract still need a separate specification. A future const
 denoted by a symbol tied to a particular address or number, provided it resolves to an encodable
 constant, but **symbol declaration, resolution, and relocation syntax are not specified here**. This
 does not make an arbitrary bare symbol an address.
+
+Partial compile-time evaluation of an ordinary expression does not relax the requirement that the
+entire encoded `offset` or `displacement` resolve to one constant before instruction encoding.
+An unresolved remainder cannot be deferred to runtime in these fields. Likewise, `ldconst` still
+requires its entire operand to be constant and remains an explicit runtime instruction; a known
+operand does not eliminate it. The classification of eligible ordinary work, including
+user-defined functions and their effects, remains open.
 
 **One encoding per instruction site:** The `offset` is encoded in a MEMA instruction word, and a
 present `displacement` is encoded in a MEMB instruction's second word. Each MEM instruction site
