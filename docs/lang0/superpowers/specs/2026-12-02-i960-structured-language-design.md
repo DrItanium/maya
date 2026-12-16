@@ -118,18 +118,20 @@ scheduling out of the source-level structural discussion for now.
   including nested child effects before the enclosing operation's own effect. This fixes
   interpreter/compiler behavior but does not prescribe the final instruction schedule; pure work may
   be rearranged without changing observable effects. Eligible known portions of ordinary
-  expressions may be evaluated during compilation, leaving unresolved work for runtime; which
-  operations and user-defined functions qualify still needs an effect-aware contract. Reached
-  explicit Layer 0 instructions remain runtime operations even with known inputs, as do EFA
-  `abase` and `index` computations in written field order. An explicit register-only arithmetic
-  instruction still runs when its outputs are discarded. Warn at its source site if it has no other
-  required effect, rather than silently removing it; consuming CCR provenance counts as using an
-  output. If its result is assigned to a local and that assigned value is never read on any
-  reachable path before overwrite or scope exit, warn at the `bind` instead. This applies even
-  when a later value of the variable is read; a path that reads the earlier value prevents its
-  warning. A separately consumed `bind` result still uses the arithmetic output. Neither warning
-  eliminates the instruction or its operand effects or relaxes the error for an unused CCR-only
-  comparison.
+  expressions may be evaluated during compilation, leaving unresolved work for runtime. A
+  user-defined call with known arguments is evaluated automatically when its reached path is
+  fully evaluable to a determined result without runtime-mandatory operations or observable
+  runtime effects; no declaration is required. Detailed eligibility and a possible future
+  declaration of intent remain separate topics. Reached explicit Layer 0 instructions remain
+  runtime operations even with known inputs, as do EFA `abase` and `index` computations in written
+  field order. An explicit register-only arithmetic instruction still runs when its outputs are
+  discarded. Warn at its source site if it has no other required effect, rather than silently
+  removing it; consuming CCR provenance counts as using an output. If its result is assigned to a
+  local and that assigned value is never read on any reachable path before overwrite or scope exit,
+  warn at the `bind` instead. This applies even when a later value of the variable is read; a path
+  that reads the earlier value prevents its warning. A separately consumed `bind` result still uses
+  the arithmetic output. Neither warning eliminates the instruction or its operand effects or
+  relaxes the error for an unused CCR-only comparison.
 - Layer 1 begins the higher-level descriptions of Boolean, symbol, and string types. Its Boolean
   conjunction and disjunction each take exactly two Boolean operands and short-circuit
   left-to-right, skipping the second operand and its effects once the result is known. Distinctly

@@ -111,11 +111,11 @@ accepts an expression's register-valued result. A constant-valued result require
 folded expression, or the current value of a compile-time-constant binding; naming the constant with
 `bind` does not implicitly materialize it. This does not apply to the scale argument or to the
 special `(abase ip)` mode. The `offset` and `displacement` fields require static constants, but may
-obtain them from compile-time-constant bindings or classified compile-time functions with constant
-arguments (for example `(+ 8 4)`); runtime-dependent expressions are invalid in those fields, and
-the resolved constant must fit the selected field's range. For instance, after `(bind ?p 4096)`,
-`(displacement ?p)` is valid but `(offset ?p)` is out of range, while `(abase ?p)` requires
-`(abase (ldconst ?p))` instead. See the
+obtain them from compile-time-constant bindings or eligible calls with known arguments (for example
+`(+ 8 4)`); runtime-dependent expressions are invalid in those fields, and the resolved constant
+must fit the selected field's range. For instance, after `(bind ?p 4096)`, `(displacement ?p)` is
+valid but `(offset ?p)` is out of range, while `(abase ?p)` requires `(abase (ldconst ?p))`
+instead. See the
 [EFA draft](2026-12-05-lang0-mem-format-effective-address-arguments.md) for field combinations and
 ranges. Earlier illustrative `(address-value ...)` examples do not establish a requirement for that
 selector inside EFA.
@@ -129,14 +129,22 @@ constant domain, symbol handling, or machine lowering.
 
 **Direction established for staged evaluation:** Evaluate eligible known portions of ordinary
 expressions during compilation and leave unresolved portions for runtime, rather than requiring
-an entire ordinary expression to be constant or deferring all of it. Known inputs alone do not
-remove a reached explicit Layer 0 instruction, including `ldconst`, register-only arithmetic,
-loads, or stores. EFA `abase` and `index` computations likewise remain runtime work even with
-known inputs. Compile-time-only positions still require a fully resolved value before execution:
-global initializers, `ldconst` operands, encoded EFA `offset` and `displacement` fields, and
-wide-value lane indices have no runtime fallback. Which ordinary operations and user-defined
-functions qualify, and how their effects constrain evaluation, remain to be specified; this
-direction does not declare all user-defined functions compile-time-evaluable.
+an entire ordinary expression to be constant or deferring all of it. A user-defined function call
+with known arguments is evaluated at compile time automatically when the compiler can resolve
+its reached path entirely to a determined result using eligible operations, without a reached
+runtime-mandatory operation or observable runtime effect. Eligibility is decided per call and
+reached path: an instruction in an unselected path does not alone disqualify the call. An explicit
+declaration is not required for this rule; a future declaration of intent and other features are
+separate design topics, with no syntax or semantics chosen here.
+
+Known inputs alone do not remove a reached explicit Layer 0 instruction, including `ldconst`,
+register-only arithmetic, loads, or stores. EFA `abase` and `index` computations likewise remain
+runtime work even with known inputs. An ordinary call that cannot be fully evaluated may still
+have eligible known portions evaluated during compilation, with the rest left for runtime; it is
+not rejected merely for needing runtime work. Compile-time-only positions still require a fully
+resolved value before execution: global initializers, `ldconst` operands, encoded EFA `offset`
+and `displacement` fields, and wide-value lane indices have no runtime fallback. Which individual
+operations are eligible, and the full effect and evaluation contract, remain to be specified.
 
 **Direction established for EFA results:** `(effective-address ...)` produces a conceptual item
 describing the address calculation that an i960 MEM instruction performs when it executes, not an

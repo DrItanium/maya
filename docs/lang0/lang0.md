@@ -101,7 +101,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    destination. Genuinely runtime-selected targets and their lower-layer representation remain open.
 6. **Functions and calls:** Specify direct and indirect call forms, parameters and returns,
    activation and register-frame behavior, access to a live parent's locals from a directly called
-   nested function, and the representation and lifetime of first-class function values.
+   nested function, and the representation and lifetime of first-class function values. An
+   otherwise resolvable user-defined call with known arguments needs no declaration to be evaluated
+   at compile time; its reached path must be fully evaluable without runtime-mandatory operations or
+   observable runtime effects. An explicit declaration of intent and other features may be designed
+   later, separately from this automatic rule.
 7. **Names across scopes and units:** Duplicate body names within one immediate parent or along an
    enclosing lexical scope chain are rejected, including nested shadowing; the same body name may be
    reused in non-overlapping lexical scopes. Tagged body names resolve throughout their parent scope
@@ -119,15 +123,17 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    source operands, legal literal/register forms, result kind, CCR effects, control-flow edges,
    faults, and architecture-level availability. The current instruction reference is only a partial
    catalog.
-9. **Constants, symbols, and relocations:** Define compile-time-evaluable functions, the full
-   `ldconst` constant domain and lowering contract, symbol/address resolution, relocations, and
-   whether an address-of-variable-storage operation exists. The established MEM effective-address
-   modes and field ranges do not settle these questions. The direction is staged evaluation:
-   evaluate eligible known portions of ordinary expressions at compile time, leaving unresolved
-   portions for runtime. This does not remove reached explicit Layer 0 instructions or EFA
-   `abase`/`index` runtime computations, even with known inputs. Positions requiring a compile-time
-   constant still have no runtime fallback. Eligibility, including user-defined functions and
-   effects, needs a separate contract.
+9. **Constants, symbols, and relocations:** Define the remaining compile-time eligibility rules,
+   the full `ldconst` constant domain and lowering contract, symbol/address resolution,
+   relocations, and whether an address-of-variable-storage operation exists. The established MEM
+   effective-address modes and field ranges do not settle these questions. The direction is staged
+   evaluation: evaluate eligible known portions of ordinary expressions at compile time, leaving
+   unresolved portions for runtime. This does not remove reached explicit Layer 0 instructions or
+   EFA `abase`/`index` runtime computations, even with known inputs. Positions requiring a
+   compile-time constant still have no runtime fallback. User-defined calls are evaluated
+   automatically when their arguments are known and their reached path is fully eligible and has a
+   determined result. Otherwise ordinary calls retain runtime work, while static-only positions
+   remain invalid if unresolved. The detailed eligibility and effect contract remains open.
 10. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
     value from individual word values without first loading it; any consumer accepting that width,
     including a wide store, may use it regardless of origin. The number of supplied word fields

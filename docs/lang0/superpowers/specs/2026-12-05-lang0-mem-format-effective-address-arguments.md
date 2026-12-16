@@ -79,23 +79,24 @@ selecting the same mode. Any permutation of an illegal set remains illegal.
 
 `offset` and `displacement` may contain a numeric literal, a binding whose current value is known to
 be constant before instruction encoding, **or an expression evaluated as a constant before
-instruction encoding**. A function classified as evaluable at compile time can participate when its
-arguments are themselves constants: for example, `(+ 8 4)` supplies the constant `12`. A binding
-such as `(bind ?p 4096)` retains a constant value for this purpose while that is its known current
-value; `(displacement ?p)` is then valid, but `(offset ?p)` is out of range. The resolved result
-must fit the field's range; a runtime-dependent expression does not become a valid field merely
-because its eventual value might fit. Which functions qualify for compile-time evaluation and their
-complete evaluation contract still need a separate specification. A future constant might also be
-denoted by a symbol tied to a particular address or number, provided it resolves to an encodable
-constant, but **symbol declaration, resolution, and relocation syntax are not specified here**. This
-does not make an arbitrary bare symbol an address.
+instruction encoding**. An eligible call, including a user-defined call with known arguments whose
+reached path can be evaluated entirely at compile time, may participate without an explicit
+declaration. For example, `(+ 8 4)` supplies the constant `12` when that call is eligible. A
+binding such as `(bind ?p 4096)` retains a constant value for this purpose while that is its known
+current value; `(displacement ?p)` is then valid, but `(offset ?p)` is out of range. The resolved
+result must fit the field's range; a runtime-dependent expression does not become a valid field
+merely because its eventual value might fit. The complete evaluation and effect contract still
+needs a separate specification. A future constant might also be denoted by a symbol tied to a
+particular address or number, provided it resolves to an encodable constant, but
+**symbol declaration, resolution, and relocation syntax are not specified here**. This does not
+make an arbitrary bare symbol an address.
 
 Partial compile-time evaluation of an ordinary expression does not relax the requirement that the
 entire encoded `offset` or `displacement` resolve to one constant before instruction encoding.
 An unresolved remainder cannot be deferred to runtime in these fields. Likewise, `ldconst` still
 requires its entire operand to be constant and remains an explicit runtime instruction; a known
-operand does not eliminate it. The classification of eligible ordinary work, including
-user-defined functions and their effects, remains open.
+operand does not eliminate it. The detailed eligibility of ordinary work and its effects remains
+open; an explicit declaration of compile-time intent, if added later, is a separate topic.
 
 **One encoding per instruction site:** The `offset` is encoded in a MEMA instruction word, and a
 present `displacement` is encoded in a MEMB instruction's second word. Each MEM instruction site
@@ -289,10 +290,10 @@ requirement does not apply to `offset`, `displacement`, the scale argument, or t
   later, raises separate resolution and validity questions; it is not implied by EFA or by the
   possibility of a future selector. Whether an address-of-variable-storage operation exists at all
   is also undecided.
-- The set and evaluation rules of compile-time functions, the exact lowering and broader operand
-  domain of unary lang0 `ldconst`, and any future syntax for symbolic addresses or numbers and
-  relocations still need separate design; none of these changes the constant requirement or
-  immediate-field ranges. `ip` is a deliberate special case, not general label syntax. Physical
+- The detailed eligibility and evaluation rules of compile-time calls, the exact lowering and
+  broader operand domain of unary lang0 `ldconst`, and any future syntax for symbolic addresses or
+  numbers and relocations still need separate design; none of these changes the constant requirement
+  or immediate-field ranges. `ip` is a deliberate special case, not general label syntax. Physical
   register placement and lowering of otherwise valid `abase` and `index` expressions remain compiler
   responsibilities.
 - A present `displacement` selects a two-word mode even when it is zero. The zero-field warning

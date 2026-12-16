@@ -38,8 +38,14 @@ translation unit, including ones declared later. It cannot depend on a mutable g
 that global's initializer is constant. Constant-global dependencies must be acyclic, and each
 initializer must be provably reducible to a determined value before execution; a dependency cycle or
 an expression not established as compile-time constant is an error. The full domain and
-classification of compile-time expressions remains the separate open question in the
+classification of compile-time expressions remains a separate open question in the
 [lang0 contracts](2026-12-03-lang0-contracts.md).
+
+An eligible user-defined call with known arguments is evaluated automatically in an
+initializer when its reached path has no runtime-mandatory operations or observable runtime
+effects and yields a determined value. No explicit declaration is needed. A call that cannot be
+fully resolved before execution remains invalid here, even though it may run in an ordinary
+expression. A future explicit declaration of intent is a separate topic.
 
 The following is illustrative notation, **not final grammar**:
 
