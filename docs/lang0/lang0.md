@@ -56,10 +56,13 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    conversion, yielding 0 or 1, respectively. The conversion forms' spellings and Boolean runtime
    representation remain open, as does the boundary between multifields and lane groups. Layer 1
    begins the higher-level descriptions of Boolean, symbol, and string types. Its Boolean
-   conjunction and disjunction short-circuit in source order: later operands and their effects are
-   skipped once the result is known. They are distinct from numeric bitwise operations and the
-   currently unused `~`, `&`, and `|` connective constraints; Boolean operator spellings remain
-   open. Each operation requires at least one Boolean operand; zero-operand forms are invalid.
+   conjunction and disjunction each take exactly two Boolean operands and short-circuit: evaluate
+   the left operand first, skipping the right operand and its effects if the result is already
+   known. Differently named forms at a layer above Layer 1 accept any positive number of Boolean
+   operands and compose the binary operations while preserving left-to-right short-circuiting.
+   With one operand, they evaluate it once and yield its Boolean value; zero operands are invalid
+   at both layers. These are distinct from numeric bitwise operations and the currently unused
+   `~`, `&`, and `|` connective constraints. Both sets of operator names remain open.
 3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
@@ -197,8 +200,9 @@ Their full lang0 operand, result, and fault contracts remain open under item 8.
 The layer boundary is now established: **layer 0** includes binding, ordered bodies and their
 scopes, named body entrances, explicit branches, and the instruction-facing operations they compose.
 **Layer 1** begins the descriptions of higher-level types such as Boolean, symbol, and string, with
-short-circuit Boolean conjunction and disjunction. Other higher-layer constructs, including `if`
-and functions, use lower-layer contracts; their exact layer placement remains open. The CLIPS/C++
+binary short-circuit Boolean conjunction and disjunction. Differently named, positive-arity forms
+above Layer 1 compose those binary operations. Other higher-layer constructs, including `if` and
+functions, use lower-layer contracts; their exact layer placement remains open. The CLIPS/C++
 compiler/interpreter sits below layer 0; implementation details do not supply missing
 source-language semantics. This assigns a home to the primitives without approving example
 spellings or settling their remaining behavior.

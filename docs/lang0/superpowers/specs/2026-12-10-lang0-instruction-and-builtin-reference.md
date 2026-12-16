@@ -191,15 +191,17 @@ rather than inferred for the whole catalog.
   snapshot. Unlike construction, replacement does not supply every lane. Lowering remains open;
   no particular physical register assignment or instruction sequence is required.
 
-### Layer 1 Boolean operations — established semantic direction, open source spellings
-- Boolean conjunction and disjunction each require at least one Boolean operand; zero-operand forms
-  are invalid. Conjunction evaluates operand expressions from left to right, stops at the first
-  `FALSE`, and yields `FALSE` without evaluating later operands. If every operand evaluates to
-  `TRUE`, it yields `TRUE`. Disjunction stops at the first `TRUE` and yields `TRUE`; if every operand
-  evaluates to `FALSE`, it yields `FALSE`. Skipped operands have no effects. These higher-level
-  Boolean operations are distinct from numeric bitwise operations and the currently unused `~`,
-  `&`, and `|` connective-constraint tokens. Source heads, any upper operand-count bound, and other
-  Boolean operations remain open.
+### Boolean operations by layer — established arity and short-circuiting, open source spellings
+- Layer 1 Boolean conjunction and disjunction each take exactly two Boolean operands. Evaluate the
+  first operand, then the second only if the result is not already known: conjunction stops at
+  `FALSE`, disjunction at `TRUE`. A skipped second operand has no effects. Each operation yields a
+  Boolean result and is distinct from numeric bitwise operations and the currently unused `~`,
+  `&`, and `|` connective-constraint tokens.
+- Differently named forms at a layer above Layer 1 accept any positive number of Boolean operands.
+  They compose the binary operations in source order and stop as soon as the result is known,
+  skipping later operands and their effects. With one operand, they evaluate it once and yield its
+  Boolean value. Neither layer accepts zero operands; `TRUE` and `FALSE` can be used directly.
+  Source heads, exact higher-layer placement, and other Boolean operations remain open.
 
 ### `bind` — established builtin
 - **Source:** `(bind ?name <expression>)`. The target is a binding occurrence; a variable used

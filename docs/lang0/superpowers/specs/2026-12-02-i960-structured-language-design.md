@@ -125,11 +125,14 @@ scheduling out of the source-level structural discussion for now.
   warning. A separately consumed `bind` result still uses the arithmetic output. Neither warning
   eliminates the instruction or its operand effects or relaxes the error for an unused CCR-only
   comparison.
-- Layer 1 begins the higher-level descriptions of Boolean, symbol, and string types. Boolean
-  conjunction and disjunction short-circuit left-to-right, skipping later operand expressions and
-  their effects once the result is known. They are not numeric bitwise operations. This does not
-  assign Boolean operator meanings to the currently unused `~`, `&`, and `|` connective constraints
-  or establish source spellings for the Boolean operations.
+- Layer 1 begins the higher-level descriptions of Boolean, symbol, and string types. Its Boolean
+  conjunction and disjunction each take exactly two Boolean operands and short-circuit
+  left-to-right, skipping the second operand and its effects once the result is known. Distinctly
+  named forms above Layer 1 accept any positive number of Boolean operands by composing those
+  binary operations; a one-operand form evaluates its operand once and yields that Boolean value.
+  Zero operands are invalid at either layer. These are not numeric bitwise operations. This does
+  not assign Boolean operator meanings to the currently unused `~`, `&`, and `|` connective
+  constraints or establish source spellings for either set of Boolean operations.
 - A load produces a value for enclosing expressions. A single-word or wide store takes the value
   first and the address second, matching i960 assembly: “store this value to this address.” Both
   operands' effects are evaluated left-to-right before the memory effect, and the store yields the

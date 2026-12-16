@@ -260,15 +260,19 @@ floating-point conversion remain open. This preserves the established `if`-speci
 `FALSE` result and `void` handling.
 
 **Direction established for Layer 1 Boolean connectives:** Boolean conjunction and disjunction
-each require at least one Boolean operand; zero-operand forms are invalid. They evaluate Boolean
-operand expressions from left to right and short-circuit. Conjunction yields Boolean `FALSE` when
-an evaluated operand is false, without evaluating any remaining operands; disjunction yields
-Boolean `TRUE` when an evaluated operand is true, likewise skipping the rest. If all conjunction
-operands evaluate to `TRUE`, the result is `TRUE`; if all disjunction operands evaluate to `FALSE`,
-the result is `FALSE`. Skipped operands have no effects, while evaluated operands obey the existing
-source-order rule. These are higher-level Boolean operations, not numeric bitwise operations or
-uses of the currently unused `~`, `&`, and `|` connective-constraint tokens. Source spellings, any
-upper operand-count bound, and the contracts of other Boolean operations remain open.
+each take exactly two Boolean operands. Evaluate the first operand; conjunction yields `FALSE`
+without evaluating the second if the first is `FALSE`, while disjunction yields `TRUE` without
+evaluating the second if the first is `TRUE`. Otherwise, evaluate the second and yield its Boolean
+value. The skipped second operand has no effects. These binary operations are distinct from numeric
+bitwise operations and the currently unused `~`, `&`, and `|` connective-constraint tokens.
+
+**Direction established for higher-layer Boolean connectives:** Differently named conjunction and
+disjunction forms at a layer above Layer 1 accept any positive number of Boolean operands. With
+one operand, evaluate it once and yield its Boolean value. With two or more, compose the Layer 1
+binary operations so evaluation and any effects occur from left to right and later operands are
+skipped as soon as the result is known. Zero operands are invalid at both layers; programmers can
+use the Boolean values `TRUE` and `FALSE` directly instead. The source names of both sets of forms
+and the higher forms' exact layer placement remain open.
 
 **Direction established for layer-0 branch-if sequences:** The branch-if's first operand selects
 a live CCR value; its taken target follows that operand. A selected deferred `(body ...)` has no
