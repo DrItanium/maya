@@ -192,13 +192,13 @@ rather than inferred for the whole catalog.
   no particular physical register assignment or instruction sequence is required.
 
 ### Layer 1 Boolean operations — established semantic direction, open source spellings
-- Boolean conjunction evaluates operand expressions from left to right, stops at the first `FALSE`,
-  and yields `FALSE` without evaluating later operands. If every operand of a nonempty conjunction
-  evaluates to `TRUE`, it yields `TRUE`. Boolean disjunction stops at the first `TRUE` and yields
-  `TRUE`; if every operand of a nonempty disjunction evaluates to `FALSE`, it yields `FALSE`.
-  Skipped operands have no effects. These higher-level Boolean operations are distinct from numeric
-  bitwise operations and the currently unused `~`, `&`, and `|` connective-constraint tokens.
-  Source heads, supported operand counts (including whether zero operands are legal), and other
+- Boolean conjunction and disjunction each require at least one Boolean operand; zero-operand forms
+  are invalid. Conjunction evaluates operand expressions from left to right, stops at the first
+  `FALSE`, and yields `FALSE` without evaluating later operands. If every operand evaluates to
+  `TRUE`, it yields `TRUE`. Disjunction stops at the first `TRUE` and yields `TRUE`; if every operand
+  evaluates to `FALSE`, it yields `FALSE`. Skipped operands have no effects. These higher-level
+  Boolean operations are distinct from numeric bitwise operations and the currently unused `~`,
+  `&`, and `|` connective-constraint tokens. Source heads, any upper operand-count bound, and other
   Boolean operations remain open.
 
 ### `bind` — established builtin

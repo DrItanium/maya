@@ -31,3 +31,5 @@ cmd/embedded/lib64
 cmd/embedded/pyvenv.cfg
 
 tmp/
+build/
+build_rel/

@@ -59,7 +59,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    conjunction and disjunction short-circuit in source order: later operands and their effects are
    skipped once the result is known. They are distinct from numeric bitwise operations and the
    currently unused `~`, `&`, and `|` connective constraints; Boolean operator spellings remain
-   open.
+   open. Each operation requires at least one Boolean operand; zero-operand forms are invalid.
 3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit

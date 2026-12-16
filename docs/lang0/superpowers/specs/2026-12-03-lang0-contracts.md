@@ -260,16 +260,15 @@ floating-point conversion remain open. This preserves the established `if`-speci
 `FALSE` result and `void` handling.
 
 **Direction established for Layer 1 Boolean connectives:** Boolean conjunction and disjunction
-evaluate Boolean operand expressions from left to right and short-circuit. Conjunction yields
-Boolean `FALSE` when an evaluated operand is false, without evaluating any remaining operands;
-disjunction yields Boolean `TRUE` when an evaluated operand is true, likewise skipping the rest.
-For a nonempty conjunction whose operands all evaluate to `TRUE`, the result is `TRUE`; for a
-nonempty disjunction whose operands all evaluate to `FALSE`, the result is `FALSE`. Skipped
-operands have no effects, while evaluated operands obey the existing source-order rule. These are
-higher-level Boolean operations, not numeric bitwise operations or uses of the currently unused
-`~`, `&`, and `|` connective-constraint tokens. Source spellings, supported operand counts
-(including whether zero operands are legal), and the contracts of other Boolean operations remain
-open.
+each require at least one Boolean operand; zero-operand forms are invalid. They evaluate Boolean
+operand expressions from left to right and short-circuit. Conjunction yields Boolean `FALSE` when
+an evaluated operand is false, without evaluating any remaining operands; disjunction yields
+Boolean `TRUE` when an evaluated operand is true, likewise skipping the rest. If all conjunction
+operands evaluate to `TRUE`, the result is `TRUE`; if all disjunction operands evaluate to `FALSE`,
+the result is `FALSE`. Skipped operands have no effects, while evaluated operands obey the existing
+source-order rule. These are higher-level Boolean operations, not numeric bitwise operations or
+uses of the currently unused `~`, `&`, and `|` connective-constraint tokens. Source spellings, any
+upper operand-count bound, and the contracts of other Boolean operations remain open.
 
 **Direction established for layer-0 branch-if sequences:** The branch-if's first operand selects
 a live CCR value; its taken target follows that operand. A selected deferred `(body ...)` has no
