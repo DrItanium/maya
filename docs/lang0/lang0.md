@@ -72,7 +72,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    transfer, not by falling off its end. Classify the remaining forms by result kind and define
    value-required positions and results at control-flow joins other than an automatic taken-arm
    join. Preserve the established `if`-specific Boolean `FALSE` fallback rather than treating
-   `FALSE` as the result of every `void` form.
+   `FALSE` as the result of every `void` form. A routine whose final form is a store currently
+   returns the store's input value. A later empty eager `(progn)` would instead finish as `void`;
+   decide whether and how source should explicitly request no return value for a final
+   value-producing effect, without changing the store's own result or skipping its memory access.
 4. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active
    body or an active enclosing body; a directly named `b` inside an already selected branch-if body
    may exit to a visible, lexically later eager named `progn` outside that arm **used only for
@@ -176,10 +179,14 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     consumed. Neither warning eliminates the load or its address effects. Explicit register-only
     arithmetic instructions also remain emitted despite unused outputs; warn at that source site
     when no output or other required effect is used. Apply the same unread-local warning to their
-    bound results without eliminating the arithmetic or its operand effects. Extending the
-    local-binding warning to other non-arithmetic results remains open. A consumed CCR result is not
-    unused. Identify remaining device, atomic/synchronization, faulting, and assembly effects and
-    how potentially aliased operations constrain reordering. Left-to-right source evaluation is
+    bound results without eliminating the arithmetic or its operand effects. A standalone store
+    does not warn merely because its returned input value is ignored, but warn at a local `bind` if
+    its assigned store result is never read before overwrite or scope exit on any reachable path.
+    This remains a binding warning even when `bind`'s result is consumed. A store that is itself a
+    routine's final form still returns its input value, not a readback, without a warning. Extending
+    the local-binding warning to other results remains open. A consumed CCR result is not unused.
+    Identify remaining device, atomic/synchronization, faulting, and assembly effects and how
+    potentially aliased operations constrain reordering. Left-to-right source evaluation is
     established; this does not assume generic load/store faults.
 
 ### Execution and reference consistency

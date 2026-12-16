@@ -137,10 +137,13 @@ scheduling out of the source-level structural discussion for now.
 - A load produces a value for enclosing expressions. A single-word or wide store takes the value
   first and the address second, matching i960 assembly: “store this value to this address.” Both
   operands' effects are evaluated left-to-right before the memory effect, and the store yields the
-  supplied value to its parent expression. A routine ending in a store returns that value. The
-  result is not a readback or proof of what a later load will observe; memory effects still need
-  their own dependency ordering. Each reached load or store executes even if no one uses its
-  result, since its address might refer to memory-mapped I/O. A load waits synchronously for the
+  supplied value to its parent expression. A routine ending in a store returns that value without
+  an unused-binding warning. A standalone store does not warn merely because its returned value
+  is ignored; if that result is assigned to a local and never read before overwrite or scope exit
+  on any reachable path, warn at `bind` instead, even if `bind`'s yielded value is used. The store
+  is still executed. Its result is not a readback or proof of what a later load will observe; memory
+  effects still need their own dependency ordering. Each reached load or store executes even if no
+  one uses its result, since its address might refer to memory-mapped I/O. A load waits for the
   bus interface to supply the value; neither operation can be eliminated as dead merely because
   its result is unused. This rule does not rely on a generic load/store fault. Separate operations
   exist for wide loads and stores. Warn at a load site when its result is discarded. If its result

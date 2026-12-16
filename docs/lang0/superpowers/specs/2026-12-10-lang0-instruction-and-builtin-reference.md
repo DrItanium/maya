@@ -91,8 +91,14 @@ rather than inferred for the whole catalog.
   readback). The working shapes `(ldq <EFA>)` and `(stq <value-expression> <EFA>)` illustrate this
   direction without fixing all instruction-head and result spellings. The value operand of a wide
   store may be a constructed wide value of the required width, just as it may be a wide load result;
-  the store does not require one particular origin for that value. No generic load/store fault is
-  assumed by this rule.
+  the store does not require one particular origin for that value. An ignored standalone store
+  result does not warn. If the store's returned value is assigned to a local that is never read
+  before overwrite or scope exit on any reachable path, warn at `bind` for that unused assignment,
+  even if `bind`'s yielded value is consumed. A store that is itself the final form of a routine
+  returns its supplied value without a warning; no readback occurs. No generic load/store fault
+  is assumed by this rule. A later final empty eager `(progn)` would make that routine return no
+  value instead; whether a more direct source form can request no return after a value-producing
+  store remains open and does not change the store's own result or effect.
 - **Still open:** Complete load/store instruction inventory, final individual source shapes,
   width-specific constraints, and lowering details. Older `(address-value ...)` examples predate the
   EFA rule.

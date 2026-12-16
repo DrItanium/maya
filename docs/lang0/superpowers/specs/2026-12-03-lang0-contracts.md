@@ -191,6 +191,16 @@ case only at `bind`, not again at the load. Neither warning removes the load, de
 memory access, or changes the effects of its address expression. Reading any part of a wide result
 counts as using that load result; the warning does not require every lane to be read.
 
+**Direction established for unused store-result bindings:** A standalone word or wide store does
+not warn merely because its returned input value is ignored; its memory effect is sufficient reason
+to write it as a standalone form. If a local `bind` assigns the store's returned value, warn at
+`bind` when that assigned value is provably never read on any reachable path before overwrite or
+scope exit. A later read of another assigned value does not count; reading it on any reachable path
+prevents the warning. Consuming or returning `bind`'s yielded result does not read the local, so
+the binding may still warn. This is an unused-binding warning, not a warning at the store site or
+permission to remove its memory effect or operand effects. A store that is itself a routine's final
+form returns the supplied value without an unused-binding warning.
+
 **Direction established for explicit register-only arithmetic:** A source form directly
 representing a register-only arithmetic instruction still emits that instruction on a reached path
 even if its result is unused and it otherwise has no observable effect. Warn at the static source
@@ -215,10 +225,9 @@ its operand effects still execute; a warning does not establish that an enclosin
 effect-free. This rule does not classify a mutable global as unused merely because the current
 body does not read it.
 
-**Deferred:** Consider extending the never-read-local warning beyond arithmetic and load results
-if doing so proves useful. No such general warning is established now; existing diagnostics for
-other result kinds remain unchanged. In particular, this load-result decision does not establish
-a warning for an unused store result.
+**Deferred:** Consider extending the never-read-local warning beyond arithmetic, load, and store
+results if doing so proves useful. No such general warning is established now; existing diagnostics
+for other result kinds remain unchanged. No discarded-result warning applies to standalone stores.
 
 **Still to settle:** Which other operations are observable in detail (including device accesses),
 and how the compiler represents the necessary dependencies when addresses may alias. Device
@@ -363,6 +372,14 @@ fault-if produces no CCR value on a non-triggered continuation and no ordinary w
 
 **Still to settle:** Which other forms are `void`. `if` is value-producing on normal completion,
 including when a selected branch ends with a `void` effect.
+
+**Open no-return question:** A routine whose final form is a store returns the input value supplied
+to that store. A later final empty eager `(progn)` instead completes as `void` under the existing
+routine-final-form rule, after the earlier store executes. Should lang0 offer a more direct,
+source-visible way to request no routine return value after a final value-producing effect, such
+as a store? If so, specify its layer, source shape, and interaction with result and warning rules
+without changing the store's own result or suppressing its memory access. No new form or implicit
+discard behavior is established by this question.
 
 ## 4. One variable and operand convention
 **Direction established:** `?x` and `$?x` are the same variable within a context. The multifield
