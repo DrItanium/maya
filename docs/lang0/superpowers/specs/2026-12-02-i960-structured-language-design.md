@@ -122,7 +122,9 @@ scheduling out of the source-level structural discussion for now.
   user-defined call with known arguments is evaluated automatically when its reached path is
   fully evaluable to a determined result without runtime-mandatory operations or observable
   runtime effects; no declaration is required. Detailed eligibility and a possible future
-  declaration of intent remain separate topics. Reached explicit Layer 0 instructions remain
+  declaration of intent remain separate topics. Specializing eligible known portions of a call
+  with partially known arguments is provisional and must be revisited after calls are documented.
+  Reached explicit Layer 0 instructions remain
   runtime operations even with known inputs, as do EFA `abase` and `index` computations in written
   field order. An explicit register-only arithmetic instruction still runs when its outputs are
   discarded. Warn at its source site if it has no other required effect, rather than silently

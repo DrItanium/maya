@@ -105,7 +105,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    otherwise resolvable user-defined call with known arguments needs no declaration to be evaluated
    at compile time; its reached path must be fully evaluable without runtime-mandatory operations or
    observable runtime effects. An explicit declaration of intent and other features may be designed
-   later, separately from this automatic rule.
+   later, separately from this automatic rule. Provisionally, a call with some known and some
+   runtime-dependent arguments specializes its eligible known work at the call site, leaving the
+   rest for runtime. Revisit this direction after call forms and semantics are documented; it may
+   change then.
 7. **Names across scopes and units:** Duplicate body names within one immediate parent or along an
    enclosing lexical scope chain are rejected, including nested shadowing; the same body name may be
    reused in non-overlapping lexical scopes. Tagged body names resolve throughout their parent scope
@@ -133,7 +136,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    compile-time constant still have no runtime fallback. User-defined calls are evaluated
    automatically when their arguments are known and their reached path is fully eligible and has a
    determined result. Otherwise ordinary calls retain runtime work, while static-only positions
-   remain invalid if unresolved. The detailed eligibility and effect contract remains open.
+   remain invalid if unresolved. Partial call-site specialization is a provisional direction under
+   item 6, not a settled call or lowering contract. The detailed eligibility and effect contract
+   remains open.
 10. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
     value from individual word values without first loading it; any consumer accepting that width,
     including a wide store, may use it regardless of origin. The number of supplied word fields

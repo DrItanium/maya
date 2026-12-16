@@ -146,6 +146,14 @@ resolved value before execution: global initializers, `ldconst` operands, encode
 and `displacement` fields, and wide-value lane indices have no runtime fallback. Which individual
 operations are eligible, and the full effect and evaluation contract, remain to be specified.
 
+**Provisional direction for partially known calls:** When some arguments to a user-defined call
+are known and others are runtime-dependent, specialize eligible known portions of the callee's
+work for that call site and leave unresolved work for runtime. This does not elide reached explicit
+Layer 0 instructions, EFA register-field computations, or observable effects, and does not make an
+unresolved result valid in a compile-time-only position. Call forms, parameter binding, and
+lowering are not yet specified; revisit this direction after the call contracts are documented.
+It may change in that design, rather than establishing a final specialization mechanism now.
+
 **Direction established for EFA results:** `(effective-address ...)` produces a conceptual item
 describing the address calculation that an i960 MEM instruction performs when it executes, not an
 already computed numeric address. The item may be bound to a local variable and reused within the
