@@ -127,10 +127,16 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    repacking or a source error. This does not change left-to-right argument evaluation. A wide value
    still counts as one source argument. If all arguments do not fit in `g0`–`g11`, the caller uses a
    stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
-   cutoff depends on register words, not the number of source arguments.
-   Explicit noncontiguous layout choices and stack-block layout remain open. Each parameter
-   explicitly declares its accepted type instead of deriving it only from uses or call sites. A
-   fixed-width wide-value restriction identifies the accepted width. CLIPS-style restriction
+   cutoff depends on register words, not the number of source arguments. Report the all-stack
+   fallback at the call site; it is not a source error. `g0` points to a 16-byte-aligned block.
+   Arguments stay in parameter order. Subword values use natural byte alignment (2 bytes for a
+   16-bit value); one-word values start on 4-byte boundaries, two-word values on 8-byte boundaries,
+   and three- and four-word values on 16-byte boundaries. The compiler inserts padding as needed
+   to avoid costly memory accesses across bus boundaries, without silently padding the register
+   path. Subword stack-slot size and padding contents remain open; no packing of distinct subword
+   arguments is introduced. Explicit noncontiguous register-layout choices remain open. Each
+   parameter explicitly declares its accepted type instead of deriving it only from uses or call
+   sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style restriction
    subexpressions motivate the direction, but exact grammar and the accepted type vocabulary remain
    open. The callee-local parameter binding retains the declaration as an invariant: each later
    `bind` must satisfy its type and any fixed wide width, and `replace-lane` preserves that width.

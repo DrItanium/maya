@@ -126,8 +126,13 @@ rather than inferred for the whole catalog.
   register location does not change argument evaluation order. If the arguments do not fit in
   `g0`–`g11`, the caller puts all arguments in a stack block and passes its pointer in `g0`; no
   register-passed argument prefix accompanies it. This concerns machine transport, not expansion of
-  one wide value into multiple source arguments. Explicit noncontiguous register layouts and
-  stack-block layout remain open.
+  one wide value into multiple source arguments. The all-stack call gets a call-site diagnostic,
+  not an error. `g0` points to a 16-byte-aligned block: in parameter order, subword values use
+  natural byte alignment (2 bytes for 16-bit values), one-word values 4-byte alignment, two-word
+  values 8-byte alignment, and three- and four-word values 16-byte alignment. The compiler pads
+  as needed to avoid costly boundary crossings; it does not apply that rule to register arguments.
+  Subword stack-slot size and padding contents remain open; no packing of distinct subword
+  arguments is introduced. Explicit noncontiguous register layouts remain open.
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.
