@@ -135,7 +135,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    The compiler inserts padding as needed to avoid costly memory accesses across bus boundaries,
    without silently padding the register path. Adjacent narrow fields remain separate arguments
    even when they occupy the same 4-byte memory region; they are not packed into one register
-   value. Padding contents remain open. Explicit noncontiguous register-layout choices remain open.
+   value. Padding contents are unspecified by default; callers need not initialize them, and
+   parameter access uses only its own field. Explicit noncontiguous register-layout choices remain
+   open.
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
    restriction subexpressions motivate the direction, but exact grammar and the accepted type

@@ -133,7 +133,8 @@ rather than inferred for the whole catalog.
   four-word values on 16-byte boundaries. The compiler pads as needed to avoid costly boundary
   crossings; it does not apply that rule to register arguments. Adjacent narrow fields remain
   separate arguments even within the same 4-byte memory region, not one packed register value.
-  Padding contents and explicit noncontiguous register layouts remain open.
+  Padding contents are unspecified by default; callers need not initialize them, and parameter
+  access uses only its own field. Explicit noncontiguous register layouts remain open.
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.

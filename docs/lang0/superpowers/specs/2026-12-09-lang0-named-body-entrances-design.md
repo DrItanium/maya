@@ -186,11 +186,13 @@ each short argument uses a 2-byte field starting on a 2-byte boundary. One-word 
 4-byte boundaries, two-word values on 8-byte boundaries, and three- and four-word values on
 16-byte boundaries. The compiler inserts padding as needed to avoid costly boundary crossings,
 without changing the register path. Adjacent narrow fields remain separate arguments even within
-the same 4-byte memory region; they are not packed into one register value. Padding contents and
-explicit noncontiguous register layouts remain open. Each parameter explicitly restricts the type
-of argument it accepts, including the width of a fixed-width wide value. The exact CLIPS-inspired
-restriction subform is open. The restriction also applies to later `bind` updates to the parameter;
-an incompatible rebinding is invalid, while `replace-lane` preserves a declared wide width.
+the same 4-byte memory region; they are not packed into one register value. Padding contents are
+unspecified by default; callers need not initialize them, and parameter access uses only its own
+field. Explicit noncontiguous register layouts remain open. Each parameter explicitly restricts
+the type of argument it accepts, including the width of a fixed-width wide value. The exact
+CLIPS-inspired restriction subform is open. The restriction also applies to later `bind` updates
+to the parameter; an incompatible rebinding is invalid, while `replace-lane` preserves a declared
+wide width.
 Ordinary locals may still change kinds or widths.
 Method overloading is not part of this contract. Each function has one fixed return footprint of
 zero through four registers on every normally completing path; `void` uses zero, and differing counts

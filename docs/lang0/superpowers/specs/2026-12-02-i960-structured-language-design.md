@@ -77,8 +77,9 @@ scheduling out of the source-level structural discussion for now.
   values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries. Unlike
   register placement, the all-stack path inserts padding to avoid costly accesses across bus
   boundaries. Adjacent narrow fields remain separate arguments even within the same 4-byte memory
-  region; they are not packed into one register value. Padding contents and explicit noncontiguous
-  register-layout choices remain open.
+  region; they are not packed into one register value. Padding contents are unspecified by default;
+  callers need not initialize them, and parameter access uses only its own field. Explicit
+  noncontiguous register-layout choices remain open.
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
   accepted type; a fixed-width wide-value restriction includes its width. The precise
