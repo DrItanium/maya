@@ -179,8 +179,10 @@ in `g0`, a triple can use `g1`–`g3` rather than being silently moved to `g4`�
 one-register argument may still occupy an otherwise unused alignment gap, including an aligned
 triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
 An optional explicit layout belongs to the function's call contract: it chooses parameter starting
-registers and may leave intentional gaps. Every register-passed call, direct or indirect, uses that
-same layout, not a per-call choice or adapter; functions without one retain sequential placement.
+registers and may leave intentional gaps. It must name a starting register for every parameter;
+omitting one is a source error at the function declaration, not an implicit placement. Every
+register-passed call, direct or indirect, uses that same layout, not a per-call choice or adapter;
+functions without one retain sequential placement.
 If a call site supplies a layout for a register-passed call, it must match the callee's declared or
 default layout; a mismatch is a source error at that call site, not an alternative layout.
 An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;

@@ -491,6 +491,8 @@ unused gap produces a warning, not a source error or silent register reassignmen
 placement does not change left-to-right argument evaluation. A wide value still counts as one source
 argument, though it occupies multiple machine registers. A function may declare one explicit
 register layout that chooses starting registers for its parameters and intentionally leaves gaps.
+It must specify a starting register for every parameter; an omission is a source error at the
+function declaration, not a request to assign that parameter a default register.
 Every register-passed call to that function, direct or indirect, must use the same layout. The
 caller does not choose a new layout per call, and no per-call adapter or specialized entry is
 introduced. Without such a declaration, sequential placement applies. Each one-register argument
@@ -502,9 +504,9 @@ declaration is a source error rather than a request for all-stack fallback. Inte
 extend the available register range.
 Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
 argument-expression code in written expression order, not register order. The declared layout does
-not change source argument order or evaluation order. Declaration and call-site syntax, handling of
-parameters without explicit positions, how unavailable-body and indirect callers learn or check the
-layout, and conflicts between placements remain open.
+not change source argument order or evaluation order. Declaration and call-site syntax, how
+unavailable-body and indirect callers learn or check the layout, and conflicts between placements
+remain open.
 
 Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not

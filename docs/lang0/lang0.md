@@ -126,10 +126,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    still hold a later one-register argument, including an aligned triple's fourth slot. An unused
    gap receives a warning, not silent repacking or a source error. A function may instead declare
    one explicit register layout choosing parameter starting registers and intentional gaps. Every
-   register-passed call to that function, direct or indirect, uses its declared layout; call sites
-   cannot select a different layout or request an adapter. Functions without a declared layout
-   retain sequential placement. If a call site supplies a layout for a register-passed call, it must
-   match the callee's declared or default layout; a mismatch is a source error at that call site.
+   parameter must have a starting register in that layout; an omission is a source error at the
+   function declaration, not an implicit placement. Every register-passed call to that function,
+   direct or indirect, uses its declared layout; call sites cannot select a different layout or
+   request an adapter. Functions without a declared layout retain sequential placement. If a call
+   site supplies a layout for a register-passed call, it must match the callee's declared or default
+   layout; a mismatch is a source error at that call site.
    An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
    otherwise the function declaration is a source error, not an all-stack fallback.
    Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime

@@ -69,10 +69,12 @@ scheduling out of the source-level structural discussion for now.
   group remains usable by a later one-register argument, as does any other otherwise unused
   alignment gap. An unused gap receives a warning, not silent repacking or an error. A function
   may declare one explicit register layout choosing parameter starting registers and intentional
-  gaps. Every register-passed call, direct or indirect, uses that function's layout; calls cannot
-  select another layout or request an adapter. Functions without a declared layout retain
-  sequential placement. If a call site supplies a layout for a register-passed call, it must match
-  the callee's declared or default layout; a mismatch is a source error at that call site.
+  gaps. It must give every parameter a starting register; omitting one is a source error at the
+  function declaration, not an implicit placement. Every register-passed call, direct or indirect,
+  uses that function's layout; calls cannot select another layout or request an adapter. Functions
+  without a declared layout retain sequential placement. If a call site supplies a layout for a
+  register-passed call, it must match the callee's declared or default layout; a mismatch is a source
+  error at that call site.
   An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
   otherwise the function declaration is a source error, not an all-stack fallback.
   Regardless of layout syntax, the compiler lays out remaining runtime argument-expression code in
