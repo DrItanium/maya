@@ -116,20 +116,24 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `$?name` does not splice a multifield, and a wide value does not expand into word arguments.
    Variadic parameters, potentially represented by a trailing multifield variable, and any
    explicit multifield or wide-value argument expansion need separate designs. Machine arguments
-   use global registers `g0`–`g11`. By default they start at `g0` in source order, without automatic
-   alignment padding or reordering. A one-word or smaller argument takes one register; subword
-   arguments are not packed together. Two-, three-, and four-word arguments take consecutive
-   registers. Even bases for doubles and four-register-aligned bases for triples and quads are
-   preferred for performance, not required. An unaligned wide argument is valid but receives a
-   performance warning: after a word in `g0`, a triple may use `g1`–`g3` rather than being silently
-   moved to `g4`–`g6`. Any otherwise unused alignment gap, including an aligned triple's fourth
-   slot, can still hold a later one-register argument. An unused gap receives a warning, not silent
-   repacking or a source error. Optional source-visible register placement will let the programmer
-   choose argument starting registers and leave intentional gaps; unannotated calls retain the
-   default sequential placement. Regardless of the eventual placement syntax, the compiler lays
-   out remaining runtime argument-expression code in written expression order, not register order.
+   use global registers `g0`–`g11`. Without a declared layout for the function, they start at `g0`
+   in source order, without automatic alignment padding or reordering. A one-word or smaller
+   argument takes one register; subword arguments are not packed together. Two-, three-, and
+   four-word arguments take consecutive registers. Even bases for doubles and four-register-aligned
+   bases for triples and quads are preferred for performance, not required. An unaligned wide
+   argument is valid but receives a performance warning: after a word in `g0`, a triple may use
+   `g1`–`g3` rather than being silently moved to `g4`–`g6`. Any otherwise unused alignment gap can
+   still hold a later one-register argument, including an aligned triple's fourth slot. An unused
+   gap receives a warning, not silent repacking or a source error. A function may instead declare
+   one explicit register layout choosing parameter starting registers and intentional gaps. Every
+   register-passed call to that function, direct or indirect, uses its declared layout; call sites
+   cannot select a different layout or request an adapter. Functions without a declared layout
+   retain sequential placement. If a call site supplies a layout for a register-passed call, it must
+   match the callee's declared or default layout; a mismatch is a source error at that call site.
+   Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
+   argument-expression code in written expression order, not register order.
    This does not change left-to-right argument evaluation. A wide value still counts as one source
-   argument. Under the default layout, if the arguments do not fit in `g0`–`g11`, the caller uses a
+   argument. Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller uses a
    stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
    cutoff depends on register words, not the number of source arguments. Report the all-stack
    fallback at the call site; it is not a source error. `g0` points to a 16-byte-aligned block.
@@ -140,8 +144,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    without silently padding the register path. Adjacent narrow fields remain separate arguments
    even when they occupy the same 4-byte memory region; they are not packed into one register
    value. Padding contents are unspecified by default; callers need not initialize them, and
-   parameter access uses only its own field. The explicit placement form, caller–callee agreement
-   on the layout, and its interaction with stack fallback remain open.
+   parameter access uses only its own field. Layout declaration and call-site syntax, how callers
+   learn or check the layout when the body is unavailable or the call is indirect, and interaction
+   with stack fallback remain open.
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
    restriction subexpressions motivate the direction, but exact grammar and the accepted type

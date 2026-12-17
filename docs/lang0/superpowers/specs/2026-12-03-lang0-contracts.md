@@ -474,10 +474,11 @@ Whether lang0 later provides an explicit expansion operation for multifields or 
 separate question. Variadic parameters, including a possible final multifield parameter and how it
 would receive excess arguments, are deferred without a source form or contract.
 
-**Direction established for argument transport:** By default, register placement begins at `g0` and
-uses at most `g0`–`g11` in source parameter order, without silently inserting alignment padding or
-reordering earlier arguments to align later ones. Each argument needing one word or less occupies
-one register, including types smaller than a word: subword values are not packed together.
+**Direction established for argument transport:** Without an explicit function layout, register
+placement begins at `g0` and uses at most `g0`–`g11` in source parameter order, without silently
+inserting alignment padding or reordering earlier arguments to align later ones. Each argument
+needing one word or less occupies one register, including types smaller than a word: subword values
+are not packed together.
 Two-word values occupy two consecutive registers; an even base (`g0`, `g2`, `g4`, `g6`, `g8`, or
 `g10`) is preferred for performance but not required. Three- and four-word values occupy three
 or four consecutive registers; bases divisible by four (`g0`, `g4`, or `g8`) are preferred but
@@ -488,17 +489,21 @@ occupies only three registers: a later one-register argument can use its group's
 when available, and the existing permission to use any otherwise unused alignment gap remains. Any
 unused gap produces a warning, not a source error or silent register reassignment. Physical register
 placement does not change left-to-right argument evaluation. A wide value still counts as one source
-argument, though it occupies multiple machine registers. An optional source-visible call feature
-will let the programmer choose an argument's starting register and intentionally leave gaps; without
-it, the existing sequential placement applies. Each one-register argument remains independent, and
-wide arguments still occupy consecutive registers within `g0`–`g11`. Regardless of the eventual
-placement syntax, the compiler lays out remaining runtime argument-expression code in written
-expression order, not register order. Explicit placement does not change source argument order or
-evaluation order. The source form, placement of unspecified arguments, caller–callee agreement on
-the layout (including indirect calls), conflicts and out-of-range choices, and interaction with
-all-stack fallback remain to be specified.
+argument, though it occupies multiple machine registers. A function may declare one explicit
+register layout that chooses starting registers for its parameters and intentionally leaves gaps.
+Every register-passed call to that function, direct or indirect, must use the same layout. The
+caller does not choose a new layout per call, and no per-call adapter or specialized entry is
+introduced. Without such a declaration, sequential placement applies. Each one-register argument
+remains independent; wide arguments still occupy consecutive registers within `g0`–`g11`. If a
+register-passed call supplies a layout, it must match the callee's declared layout or sequential
+default; a mismatch is a source error at that call site, not an override.
+Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
+argument-expression code in written expression order, not register order. The declared layout does
+not change source argument order or evaluation order. Declaration and call-site syntax, handling of
+parameters without explicit positions, how unavailable-body and indirect callers learn or check the
+layout, conflicts and out-of-range choices, and interaction with all-stack fallback remain open.
 
-Under the default layout, if the arguments cannot all fit in `g0`–`g11`, the caller instead puts
+Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not
 mix a register-passed prefix with stack-passed remaining arguments. The cutoff counts registers
 needed for argument values, not source arguments; misalignment alone does not force the stack
@@ -539,8 +544,8 @@ locals retain their ability to change kinds and widths, subject to use-site chec
 select compatible operations but does not waive operand-kind checks: a floating-point value cannot
 implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
 it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
-restriction grammar, indirect-call signature checks, explicit placement details, and return details
-beyond the fixed footprint and compatible source result type remain open.
+restriction grammar, indirect-call signature checks, layout syntax and checking details, and return
+details beyond the fixed footprint and compatible source result type remain open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -561,7 +566,7 @@ connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, result-type
 declaration or inference and compatibility rules, how a caller learns the result type and
-footprint of a function whose body is unavailable, activation behavior, explicit placement details
+footprint of a function whose body is unavailable, activation behavior, layout declaration details
 and remaining stack-block details, other register preservation, direct nested access to live
 parent locals, indirect-call signature checks, function-value lifetime, and details of dynamically
 selecting a callable value. Method overloading, variadic parameters, explicit argument expansion,

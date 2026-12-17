@@ -115,38 +115,42 @@ rather than inferred for the whole catalog.
   an ordinary call supplies exactly one argument expression for each declared parameter. `$?name`
   does not expand a multifield into arguments, and a wide-value argument does not implicitly
   expand into words. Variadic parameters and explicit expansion of multifield or wide-value
-  arguments are deferred. Machine arguments use at most `g0`–`g11`; by default they start at `g0`
-  in source order, without automatic alignment padding or reordering. One-word and subword values
-  each take one register without packing; wide values take consecutive registers. Even bases for
-  two-word values and four-register-aligned bases for three- and four-word values are preferred for
-  performance, not required. An unaligned wide value is valid but receives a performance warning:
-  after a word in `g0`, a triple may take `g1`–`g3`, rather than silently moving to `g4`–`g6`.
+  arguments are deferred. Machine arguments use at most `g0`–`g11`; without a declared function
+  layout they start at `g0` in source order, without automatic alignment padding or reordering.
+  One-word and subword values each take one register without packing; wide values take consecutive
+  registers. Even bases for two-word values and four-register-aligned bases for three- and
+  four-word values are preferred for performance, not required. An unaligned wide value is valid
+  but receives a performance warning: after a word in `g0`, a triple may take `g1`–`g3`, rather
+  than silently moving to `g4`–`g6`.
   A one-register argument may still fill any otherwise unused alignment gap, including an aligned
-  triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error;
-  optional source-visible register placement lets the programmer choose argument starting registers
-  and leave intentional gaps. Unannotated calls retain sequential placement. Regardless of the
-  eventual placement syntax, the compiler lays out remaining runtime argument-expression code in
-  written expression order, not register order; register location does not change argument
-  evaluation order. Under the default layout, if the arguments do not fit in `g0`–`g11`, the caller
-  puts all arguments in a stack block and passes its pointer in `g0`; no register-passed argument
-  prefix accompanies it. This concerns machine transport, not expansion of one wide value into
-  multiple source arguments. The all-stack call gets a call-site diagnostic, not an error. `g0`
-  points to a 16-byte-aligned block: in parameter order, each byte argument uses a 1-byte field,
-  and each short argument uses a 2-byte field starting on a 2-byte boundary.
+  triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
+  An optional explicit layout in the function's call contract chooses parameter starting registers
+  and may leave intentional gaps. Every register-passed call, direct or indirect, follows that
+  layout without a per-call choice or adapter; functions without one retain sequential placement.
+  If a call site supplies a layout for a register-passed call, it must match the callee's declared
+  or default layout; a mismatch is a source error at that call site, not an alternative layout.
+  Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
+  argument-expression code in written expression order, not register order. Register location does
+  not change argument evaluation order. Without a declared layout, if the arguments do not fit in
+  `g0`–`g11`, the caller puts all arguments in a stack block and passes its pointer in `g0`; no
+  register-passed argument prefix accompanies it. This concerns machine transport, not expansion
+  of one wide value into multiple source arguments. The all-stack call gets a call-site diagnostic,
+  not an error. `g0` points to a 16-byte-aligned block. In parameter order, each byte argument uses
+  a 1-byte field, and each short argument uses a 2-byte field starting on a 2-byte boundary.
   One-word values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and
   four-word values on 16-byte boundaries. The compiler pads as needed to avoid costly boundary
   crossings; it does not apply that rule to register arguments. Adjacent narrow fields remain
   separate arguments even within the same 4-byte memory region, not one packed register value.
   Padding contents are unspecified by default; callers need not initialize them, and parameter
-  access uses only its own field. The placement form, caller–callee layout agreement, and interaction
-  with stack fallback remain open.
+  access uses only its own field. Layout declaration and call-site syntax, how unavailable-body and
+  indirect callers learn or check the layout, and interaction with stack fallback remain open.
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.
   Ordinary locals may still change kinds or widths under their use-site checks. A floating-point
   value is not implicitly viewed as ordinal bits for bit-oriented use; explicit reinterpretation
   remains a separate design. Exact CLIPS-inspired restriction grammar, accepted type vocabulary,
-  indirect-call signature checks, explicit placement details and result-type grammar remain
+  indirect-call signature checks, layout declaration details and result-type grammar remain
   open. Method overloading is not established.
 - **Returns:** Each function has one fixed register-return count between zero and four on every
   normally completing path. `void` has a zero-register footprint; a function cannot return
@@ -158,7 +162,7 @@ rather than inferred for the whole catalog.
   return-register alternative. A value-returning function also has one source result type
   compatible with every normally completing path. Matching register counts alone does not make
   source types compatible; callers cannot implicitly reinterpret returned bits.
-  Type declaration or inference, compatibility rules, explicit placement details, other
+  Type declaration or inference, compatibility rules, layout declaration details, other
   register preservation, and how an unavailable body exposes its result type remain open.
 - **Machine relationship:** i960 `call` encodes an IP-relative displacement and may be used for a
   known, locally encodable function. A static name outside the translation unit uses `callx`, as

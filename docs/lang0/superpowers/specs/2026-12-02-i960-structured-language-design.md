@@ -59,20 +59,24 @@ scheduling out of the source-level structural discussion for now.
   affect shared state. The compiler/interpreter chooses i960 `call` or `callx` internally; call
   target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
   expression per declared parameter, with no implicit multifield or wide-value expansion.
-  Machine argument placement uses at most `g0`–`g11`. By default it begins at `g0` in source order,
-  without automatic alignment padding or reordering. A one-word or smaller value takes one register,
-  without subword packing; two-, three-, and four-word values take consecutive registers. Even
-  bases for double words and four-register-aligned bases for triple and quad words are preferred
-  for performance, not required for valid placement. An unaligned wide value produces a performance
-  warning; after a one-word argument in `g0`, a triple may use `g1`–`g3` rather than silently moving
-  to `g4`–`g6`. The fourth register in an aligned triple's group remains usable by a later
-  one-register argument, as does any other otherwise unused alignment gap. An unused gap receives a
-  warning, not silent repacking or an error. Optional source-visible register placement will let
-  the programmer choose argument starting registers and leave intentional gaps; unannotated calls
-  retain sequential placement. Regardless of the eventual placement syntax, the compiler lays out
-  remaining runtime argument-expression code in written expression order, not register order.
+  Machine argument placement uses at most `g0`–`g11`. Without a declared function layout it begins
+  at `g0` in source order, without automatic alignment padding or reordering. A one-word or smaller
+  value takes one register, without subword packing; two-, three-, and four-word values take
+  consecutive registers. Even bases for double words and four-register-aligned bases for triple
+  and quad words are preferred for performance, not required for valid placement. An unaligned
+  wide value produces a performance warning; after a one-word argument in `g0`, a triple may use
+  `g1`–`g3` rather than silently moving to `g4`–`g6`. The fourth register in an aligned triple's
+  group remains usable by a later one-register argument, as does any other otherwise unused
+  alignment gap. An unused gap receives a warning, not silent repacking or an error. A function
+  may declare one explicit register layout choosing parameter starting registers and intentional
+  gaps. Every register-passed call, direct or indirect, uses that function's layout; calls cannot
+  select another layout or request an adapter. Functions without a declared layout retain
+  sequential placement. If a call site supplies a layout for a register-passed call, it must match
+  the callee's declared or default layout; a mismatch is a source error at that call site.
+  Regardless of layout syntax, the compiler lays out remaining runtime argument-expression code in
+  written expression order, not register order.
   Register location does not change left-to-right argument evaluation.
-  Under the default layout, if the arguments do not fit in `g0`–`g11`, the caller instead puts all
+  Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller instead puts all
   of them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A
   multiword value still counts as one source argument. A call-site diagnostic reports the all-stack
   fallback; it is not an error. The block base passed in `g0` is 16-byte aligned. In parameter
@@ -82,8 +86,9 @@ scheduling out of the source-level structural discussion for now.
   Unlike register placement, the all-stack path inserts padding to avoid costly accesses across bus
   boundaries. Adjacent narrow fields remain separate arguments even within the same 4-byte memory
   region; they are not packed into one register value. Padding contents are unspecified by default;
-  callers need not initialize them, and parameter access uses only its own field. The explicit
-  placement form, caller–callee layout agreement, and interaction with stack fallback remain open.
+  callers need not initialize them, and parameter access uses only its own field. Layout declaration
+  and call-site syntax, how unavailable-body and indirect callers learn or check the layout, and
+  interaction with stack fallback remain open.
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
   accepted type; a fixed-width wide-value restriction includes its width. The precise
