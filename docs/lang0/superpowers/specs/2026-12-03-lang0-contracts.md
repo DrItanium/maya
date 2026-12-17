@@ -199,7 +199,9 @@ order, left-to-right, including effects nested inside operands. The rule applies
 child expression's effects occur before proceeding to the next child and before the enclosing
 operation's own effect. An interpreter and a native compiler must agree. Generally this is a
 semantic ordering rule, not a required i960 instruction schedule; the compiler may rearrange pure
-computations without changing the observable effect order. EFA fields are a deliberate exception:
+computations without changing the observable effect order. Call arguments are an exception: the
+compiler lays out remaining runtime argument-expression code in written expression order, not
+register order, even with explicit placement. EFA fields are another deliberate exception:
 the compiler emits runtime computations for `abase` and `index` expressions in written field order,
 including pure computations and those with known inputs, so their source order also controls code
 generation. Eligible known portions of ordinary expressions may be evaluated during compilation,
@@ -489,10 +491,12 @@ placement does not change left-to-right argument evaluation. A wide value still 
 argument, though it occupies multiple machine registers. An optional source-visible call feature
 will let the programmer choose an argument's starting register and intentionally leave gaps; without
 it, the existing sequential placement applies. Each one-register argument remains independent, and
-wide arguments still occupy consecutive registers within `g0`–`g11`. Explicit placement does not
-change source argument order or evaluation order. The source form, placement of unspecified
-arguments, caller–callee agreement on the layout (including indirect calls), conflicts and
-out-of-range choices, and interaction with all-stack fallback remain to be specified.
+wide arguments still occupy consecutive registers within `g0`–`g11`. Regardless of the eventual
+placement syntax, the compiler lays out remaining runtime argument-expression code in written
+expression order, not register order. Explicit placement does not change source argument order or
+evaluation order. The source form, placement of unspecified arguments, caller–callee agreement on
+the layout (including indirect calls), conflicts and out-of-range choices, and interaction with
+all-stack fallback remain to be specified.
 
 Under the default layout, if the arguments cannot all fit in `g0`–`g11`, the caller instead puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not

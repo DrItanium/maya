@@ -179,10 +179,12 @@ one-register argument may still occupy an otherwise unused alignment gap, includ
 triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
 Optional source-visible register placement will let the programmer choose argument starting
 registers and leave intentional gaps; unannotated calls retain sequential placement. Register
-placement does not change source evaluation order. Under the default layout, if the arguments do
-not fit in `g0`–`g11`, all go in a caller-managed stack block, with its pointer passed in `g0`
-and no register-passed prefix. A wide value remains one source argument despite its multiword
-transport. The call site reports that all arguments use memory; this diagnostic is not an error.
+placement does not change source evaluation order. Regardless of the eventual placement syntax,
+the compiler lays out remaining runtime argument-expression code in written expression order,
+not register order. Under the default layout, if the arguments do not fit in `g0`–`g11`, all go
+in a caller-managed stack block, with its pointer passed in `g0` and no register-passed prefix.
+A wide value remains one source argument despite its multiword transport. The call site reports
+that all arguments use memory; this diagnostic is not an error.
 The block base passed in `g0` is 16-byte aligned. In parameter order, each byte argument uses a
 1-byte field; each short argument uses a 2-byte field starting on a 2-byte boundary. One-word
 values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and four-word

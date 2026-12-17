@@ -126,12 +126,13 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    slot, can still hold a later one-register argument. An unused gap receives a warning, not silent
    repacking or a source error. Optional source-visible register placement will let the programmer
    choose argument starting registers and leave intentional gaps; unannotated calls retain the
-   default sequential placement. This does not change left-to-right argument evaluation. A wide
-   value still counts as one source argument. Under the default layout, if the arguments do not fit
-   in `g0`–`g11`, the caller uses a stack block for all of them and passes its pointer in `g0`,
-   with no register-passed prefix. The cutoff depends on register words, not the number of source
-   arguments. Report the all-stack fallback at the call site; it is not a source error. `g0` points
-   to a 16-byte-aligned block.
+   default sequential placement. Regardless of the eventual placement syntax, the compiler lays
+   out remaining runtime argument-expression code in written expression order, not register order.
+   This does not change left-to-right argument evaluation. A wide value still counts as one source
+   argument. Under the default layout, if the arguments do not fit in `g0`–`g11`, the caller uses a
+   stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
+   cutoff depends on register words, not the number of source arguments. Report the all-stack
+   fallback at the call site; it is not a source error. `g0` points to a 16-byte-aligned block.
    Arguments stay in parameter order. A byte argument uses a 1-byte field; a short argument uses
    a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
    two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.

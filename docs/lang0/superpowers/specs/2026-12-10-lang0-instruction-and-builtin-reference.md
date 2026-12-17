@@ -124,13 +124,15 @@ rather than inferred for the whole catalog.
   A one-register argument may still fill any otherwise unused alignment gap, including an aligned
   triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error;
   optional source-visible register placement lets the programmer choose argument starting registers
-  and leave intentional gaps. Unannotated calls retain sequential placement; register location does
-  not change argument evaluation order. Under the default layout, if the arguments do not fit in
-  `g0`–`g11`, the caller puts all arguments in a stack block and passes its pointer in `g0`; no
-  register-passed argument prefix accompanies it. This concerns machine transport, not expansion of
-  one wide value into multiple source arguments. The all-stack call gets a call-site diagnostic,
-  not an error. `g0` points to a 16-byte-aligned block: in parameter order, each byte argument uses
-  a 1-byte field, and each short argument uses a 2-byte field starting on a 2-byte boundary.
+  and leave intentional gaps. Unannotated calls retain sequential placement. Regardless of the
+  eventual placement syntax, the compiler lays out remaining runtime argument-expression code in
+  written expression order, not register order; register location does not change argument
+  evaluation order. Under the default layout, if the arguments do not fit in `g0`–`g11`, the caller
+  puts all arguments in a stack block and passes its pointer in `g0`; no register-passed argument
+  prefix accompanies it. This concerns machine transport, not expansion of one wide value into
+  multiple source arguments. The all-stack call gets a call-site diagnostic, not an error. `g0`
+  points to a 16-byte-aligned block: in parameter order, each byte argument uses a 1-byte field,
+  and each short argument uses a 2-byte field starting on a 2-byte boundary.
   One-word values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and
   four-word values on 16-byte boundaries. The compiler pads as needed to avoid costly boundary
   crossings; it does not apply that rule to register arguments. Adjacent narrow fields remain

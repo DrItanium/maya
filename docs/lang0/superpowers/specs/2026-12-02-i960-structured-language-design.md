@@ -69,7 +69,9 @@ scheduling out of the source-level structural discussion for now.
   one-register argument, as does any other otherwise unused alignment gap. An unused gap receives a
   warning, not silent repacking or an error. Optional source-visible register placement will let
   the programmer choose argument starting registers and leave intentional gaps; unannotated calls
-  retain sequential placement. Register location does not change left-to-right argument evaluation.
+  retain sequential placement. Regardless of the eventual placement syntax, the compiler lays out
+  remaining runtime argument-expression code in written expression order, not register order.
+  Register location does not change left-to-right argument evaluation.
   Under the default layout, if the arguments do not fit in `g0`–`g11`, the caller instead puts all
   of them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A
   multiword value still counts as one source argument. A call-site diagnostic reports the all-stack
@@ -164,14 +166,15 @@ scheduling out of the source-level structural discussion for now.
   variable.
 - Observable effects follow the written order of body forms and of child expressions, left-to-right,
   including nested child effects before the enclosing operation's own effect. This fixes
-  interpreter/compiler behavior but does not prescribe the final instruction schedule; pure work may
-  be rearranged without changing observable effects. Eligible known portions of ordinary
-  expressions may be evaluated during compilation, leaving unresolved work for runtime. A
-  user-defined call with known arguments is evaluated automatically when its reached path is
-  fully evaluable to a determined result without runtime-mandatory operations or observable
-  runtime effects; no declaration is required. Detailed eligibility and a possible future
-  declaration of intent remain separate topics. Specializing eligible known portions of a call
-  with partially known arguments is provisional and must be revisited after calls are documented.
+  interpreter/compiler behavior but does not generally prescribe the final instruction schedule;
+  pure work may be rearranged without changing observable effects, except where call argument code
+  has the written-order layout rule above. Eligible known portions of ordinary expressions may be
+  evaluated during compilation, leaving unresolved work for runtime. A user-defined call with known
+  arguments is evaluated automatically when its reached path is fully evaluable to a determined
+  result without runtime-mandatory operations or observable runtime effects; no declaration is
+  required. Detailed eligibility and a possible future declaration of intent remain separate
+  topics. Specializing eligible known portions of a call with partially known arguments is
+  provisional and must be revisited after calls are documented.
   Reached explicit Layer 0 instructions remain
   runtime operations even with known inputs, as do EFA `abase` and `index` computations in written
   field order. An explicit register-only arithmetic instruction still runs when its outputs are
