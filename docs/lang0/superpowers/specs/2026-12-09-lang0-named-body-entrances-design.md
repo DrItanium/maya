@@ -169,19 +169,28 @@ callee's `bind` or `replace-lane` on that parameter does not update the caller's
 globals and explicit writes through passed addresses retain their separate effects. An ordinary
 call supplies one argument expression per declared parameter; `$?name` does not splice a multifield
 and a wide-value argument does not expand into word arguments. Variadic parameters and explicit
-argument expansion are separate deferred designs. Each parameter explicitly restricts the type of
-argument it accepts, including width when it accepts a fixed-width wide value. The exact
-CLIPS-inspired restriction subform is open. The restriction also applies to later `bind` updates
-to the parameter; an incompatible rebinding is invalid, while `replace-lane` preserves a declared
-wide width. Ordinary locals may still change kinds or widths. Method overloading is not part of
-this contract. Each function has one fixed return footprint of zero through four registers on
-every normally completing path; `void` uses zero, and differing counts are invalid. The body may
-establish the count when available, but a caller must know it before using the result. Caller-frame
-stack storage is not a substitute for this return transport. A value-returning function has one
-source result type compatible with all normally completing paths; a shared register count is not
-sufficient to justify different interpretations. Callers cannot implicitly reinterpret its bits.
-Result-type grammar and compatibility, register placement, and how type and footprint are known
-when the body is unavailable remain open.
+argument expansion are separate deferred designs. Machine arguments start at `g0` and use at most
+`g0`–`g11`: one-word and subword arguments each use one register, with no subword packing.
+Two-word arguments require adjacent registers with even bases (`g0`, `g2`, `g4`, `g6`, `g8`, `g10`);
+three- and four-word arguments start at `g0`, `g4`, or `g8`. A one-register argument may occupy any
+alignment gap, including a triple's unused fourth group slot, without changing source evaluation
+order. If aligned placement is impossible, all arguments go in a caller-managed stack block, with
+its pointer passed in `g0` and no register-passed prefix. A wide value remains one source argument
+despite its multiword transport. Register-layout choices and stack-block layout remain open. Each
+parameter explicitly restricts the type of argument it accepts, including width when it accepts a
+fixed-width wide value. The exact CLIPS-inspired restriction subform is open. The restriction also
+applies to later `bind` updates to the parameter; an incompatible rebinding is invalid, while
+`replace-lane` preserves a declared wide width. Ordinary locals may still change kinds or widths.
+Method overloading is not part of this contract. Each function has one fixed return footprint of
+zero through four registers on every normally completing path; `void` uses zero, and differing counts
+are invalid. The body may establish the count when available, but a caller must know it before
+using the result. Returns use the fixed prefix of `g0`–`g3`: one register uses `g0`, two use
+`g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value.
+Caller-frame stack storage is not a substitute for this return transport. A value-returning function
+has one source result type compatible with all normally completing paths; a shared register count
+is not sufficient to justify different interpretations. Callers cannot implicitly reinterpret its
+bits. Result-type grammar and compatibility, register-layout choices, and how type and footprint
+are known when the body is unavailable remain open.
 
 A locally encodable function known at the call site may use i960 `call` with an IP-relative
 displacement. A named function outside the current translation unit instead uses `callx`, as does a

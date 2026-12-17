@@ -281,18 +281,21 @@ distinct Boolean type, not ordinary symbol values. `FALSE` is not a general fall
 routine results or `void` forms.
 
 **Direction established for function results:** A function has one fixed count of zero through four
-registers carrying its return value across all normally completing paths. A `void` result uses zero
-return registers; a value-producing path cannot alternate with a `void` path in the same function.
-When its body is available, the final results may establish the count, but differing counts on
-reachable normal completions are invalid. A value-returning function also has one source result
-type with which every normally completing path must be compatible. Equal register counts do not
-alone make differing source types compatible: a caller must consume the result according to the
-function's type, without an implicit bit reinterpretation. This requirement does not fix the type
+registers carrying its return value across all normally completing paths. It always uses the
+corresponding prefix of the i960 global registers: one result register is `g0`, two are `g0`–`g1`,
+three are `g0`–`g2`, and four are `g0`–`g3`. A `void` result defines no returned register value; a
+value-producing path cannot alternate with a `void` path in the same function. When its body is
+available, the final results may establish the count, but differing counts on reachable normal
+completions are invalid. A value-returning function also has one source result type with which
+every normally completing path must be compatible. Equal register counts alone do not make
+differing source types compatible: a caller must consume the result according to the function's
+type, without an implicit bit reinterpretation. This requirement does not fix the type
 vocabulary, compatibility rules, or whether the type is declared or inferred. The caller must know
 the register count before consuming the result; how the count and type are made available when the
 body is unavailable remains open. Saving data to the caller's stack frame is not a return-register
-alternative. Exact register placement, the final-form result rule, and the separate EFA/CCR return
-restrictions remain as before.
+alternative. The fixed placement applies to both direct and indirect calls; it does not settle
+argument placement or other register preservation, or alter the final-form result rule and the
+separate EFA/CCR return restrictions.
 
 **Direction established for layer-0 body completion:** An eager `progn` may contain zero forms,
 whether named or anonymous. Entering an empty `progn` performs no body-form effects and completes
@@ -469,6 +472,24 @@ Whether lang0 later provides an explicit expansion operation for multifields or 
 separate question. Variadic parameters, including a possible final multifield parameter and how it
 would receive excess arguments, are deferred without a source form or contract.
 
+**Direction established for argument transport:** Register allocation starts at `g0` and uses at
+most `g0`–`g11`, respecting i960 group alignment. Each argument needing one word or less occupies
+one register, including types smaller than a word: subword values are not packed together. A
+two-word value occupies adjacent registers with an even base (`g0`, `g2`, `g4`, `g6`, `g8`, or `g10`).
+Three- and four-word values occupy consecutive registers with a base divisible by four (`g0`,
+`g4`, or `g8`). A one-register argument may fill any otherwise unused alignment gap, including the
+fourth register in a triple's group; that register is not part of the triple's value. This may place
+a later source argument in an earlier register without changing left-to-right argument evaluation.
+A wide value still counts as one source argument, though it occupies multiple machine registers.
+
+If all argument values cannot be placed in `g0`–`g11` under these constraints, the caller instead
+puts **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does
+not mix a register-passed prefix with stack-passed remaining arguments. The cutoff is legal aligned
+register placement, not twelve source arguments or merely twelve value words without regard to
+alignment. When multiple legal register layouts exist, their selection and the stack-block layout
+remain open. `g0` carries the block pointer on entry to a stack-based call; its separate
+return-register role applies after the call returns.
+
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
 type of argument value it accepts; the compiler/interpreter does not infer the entire call contract
 solely from uses within the body or from call sites. If it accepts a fixed-width wide value, its
@@ -485,8 +506,9 @@ locals retain their ability to change kinds and widths, subject to use-site chec
 select compatible operations but does not waive operand-kind checks: a floating-point value cannot
 implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
 it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
-restriction grammar, indirect-call signature checks, machine argument placement, and the return
-mechanism beyond the fixed footprint and compatible source result type remain open.
+restriction grammar, indirect-call signature checks, register layout choices and stack-block
+layout, and the return mechanism beyond the fixed footprint and compatible source result type
+remain open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -506,13 +528,13 @@ relocations, range handling, nested-function lowering, address representation an
 connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, result-type
-declaration or inference and compatibility rules, exact return-register placement, how a caller
-learns the result type and footprint of a function whose body is unavailable, activation behavior,
-direct nested access to live parent locals, indirect-call signature checks and function-value
-lifetime, and the details of dynamically selecting a callable value. Method
-overloading, variadic parameters, explicit argument expansion, and bit reinterpretation are separate
-deferred designs. The target's source position alone does not force use of the machine `call` opcode
-or a pre-argument target snapshot.
+declaration or inference and compatibility rules, how a caller learns the result type and
+footprint of a function whose body is unavailable, activation behavior, register-layout choices
+and stack-block layout, other register preservation, direct nested access to live parent locals,
+indirect-call signature checks and function-value lifetime, and the details of dynamically
+selecting a callable value. Method overloading, variadic parameters, explicit argument expansion,
+and bit reinterpretation are separate deferred designs. The target's source position alone does
+not force use of the machine `call` opcode or a pre-argument target snapshot.
 
 ## 6. Assembly entry points
 **Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing

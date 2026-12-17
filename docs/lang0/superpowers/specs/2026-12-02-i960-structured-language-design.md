@@ -44,11 +44,13 @@ scheduling out of the source-level structural discussion for now.
   spelling of the routine-defining head is not yet fixed. Each function uses one fixed return
   footprint of zero through four registers across normally completing paths; `void` uses zero.
   Its body may establish that count when available, but paths with different counts are invalid.
-  A caller must know the count to consume the result; storing data in the caller's stack frame
-  is not an alternative return transport. A value-returning function also has one source result
-  type compatible with every normally completing path. Matching return counts alone do not allow
-  incompatible source types or implicit bit reinterpretation by callers. Type compatibility,
-  declaration versus inference, and register placement remain open.
+  Return values always occupy the prefix of `g0` through `g3`: one register uses `g0`, two use
+  `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register
+  value. A caller must know the count to consume the result; storing data in the caller's stack
+  frame is not an alternative return transport. A value-returning function also has one source
+  result type compatible with every normally completing path. Matching return counts alone do not
+  allow incompatible source types or implicit bit reinterpretation by callers. Type compatibility
+  and declaration versus inference remain open.
 - Lang0 exposes one `call` operation for named or variable-held callable function targets. Its
   arguments initialize fresh callee-local parameter bindings. Rebinding a parameter changes only
   that binding, not the caller's binding, as already specified for `replace-lane` on a wide-valued
@@ -56,14 +58,22 @@ scheduling out of the source-level structural discussion for now.
   affect shared state. The compiler/interpreter chooses i960 `call` or `callx` internally; call
   target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
   expression per declared parameter, with no implicit multifield or wide-value expansion.
-  Variadic parameters and explicit expansion require separate designs. Parameter-list grammar,
-  machine argument placement, return-register placement, and result-type grammar remain open. Each
-  parameter explicitly declares its accepted type; a fixed-width wide-value restriction includes
-  its width. The precise CLIPS-inspired restriction subform and type vocabulary are not specified;
-  method overloading is not introduced. The declaration stays invariant for the callee's parameter
-  binding: later `bind` updates must meet the same type and fixed width. Ordinary locals may still
-  change kinds or widths. A floating-point value is not implicitly interpreted as ordinal bits for
-  bit-oriented use; explicit reinterpretation needs its own contract.
+  Machine argument placement begins at `g0` and uses at most `g0`–`g11`. A one-word or smaller
+  value takes one register, without subword packing. Two-word values use adjacent registers with
+  even bases (`g0`, `g2`, `g4`, `g6`, `g8`, `g10`); three- and four-word values start at `g0`, `g4`,
+  or `g8`. Any alignment gap, including a triple's unused fourth slot, may hold a one-register
+  argument without changing left-to-right argument evaluation. When the arguments cannot all be
+  placed in those registers with the required alignment, the caller instead puts all of them in a
+  stack block and passes its pointer in `g0`, without a register-passed prefix.
+  A multiword value still counts as one source argument. Register-layout choices and stack-block
+  layout remain open. Variadic parameters and explicit expansion require separate designs.
+  Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
+  accepted type; a fixed-width wide-value restriction includes its width. The precise
+  CLIPS-inspired restriction subform and type vocabulary are not specified; method overloading is
+  not introduced. The declaration stays invariant for the callee's parameter binding: later `bind`
+  updates must meet the same type and fixed width. Ordinary locals may still change kinds or widths.
+  A floating-point value is not implicitly interpreted as ordinal bits for bit-oriented use;
+  explicit reinterpretation needs its own contract.
 - A head is the initial symbol in a form, not an optional body name following it. `progn` is the
   established layer-0 head for an eager ordered body, whether anonymous or named; its optional
   `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings

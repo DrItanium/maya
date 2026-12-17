@@ -115,25 +115,36 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    passed address. Ordinary calls require exactly one argument expression per declared parameter:
    `$?name` does not splice a multifield, and a wide value does not expand into word arguments.
    Variadic parameters, potentially represented by a trailing multifield variable, and any
-   explicit multifield or wide-value argument expansion need separate designs. Each parameter
-   explicitly declares its accepted type rather than deriving it only from uses or call sites;
-   a fixed-width wide-value restriction identifies the accepted width. CLIPS-style restriction
-   subexpressions motivate the direction, but exact grammar and the accepted type vocabulary remain
-   open. The declaration is an invariant of the callee-local parameter binding: each later `bind`
-   must satisfy its type and any fixed wide width, and `replace-lane` preserves that width.
-   Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
-   floating-point value is not implicitly treated as ordinal bits for bit-oriented use; any
-   explicit reinterpretation needs a separate contract. This does not introduce method
-   overloading. Each function has one fixed return footprint of zero through four registers on
-   every normally completing path; `void` has a zero-register footprint. Where the body is
-   available, its final results may establish that count, but differing counts across normal
-   paths are invalid. The caller must know the count before consuming the call result; saving
-   data in its own stack frame does not stand in for this register-return contract. A function
-   returning a value also has one source result type compatible with every normally completing
-   path; matching register counts alone do not make different source types compatible. Callers
-   must use the returned value according to that type, not implicitly reinterpret its bits.
-   How the count and type are exposed when the body is unavailable, whether the result type is
-   declared or inferred, compatibility rules, and register placement remain open. Specify
+   explicit multifield or wide-value argument expansion need separate designs. Machine arguments
+   use global registers starting at `g0` and extending at most through `g11`, subject to alignment.
+   A one-word or smaller argument takes one register; subword arguments are not packed together.
+   Two-word arguments use adjacent registers based at `g0`, `g2`, `g4`, `g6`, `g8`, or `g10`.
+   Three- and four-word arguments start at `g0`, `g4`, or `g8`. Any register left unused for group
+   alignment, including a triple's fourth slot, can hold a one-register argument. This does not
+   change left-to-right argument evaluation. A wide value still counts as one source argument. If
+   aligned placement of all arguments in `g0`–`g11` is impossible, the caller uses a stack block
+   for all of them and passes its pointer in `g0`, with no register-passed prefix. The choice is
+   based on aligned register demand, not the number of source arguments alone. Register layout
+   selection and stack-block layout remain open. Each parameter explicitly declares its accepted
+   type instead of deriving it only from uses or call sites; a fixed-width wide-value restriction
+   identifies the accepted width. CLIPS-style restriction subexpressions motivate the direction, but
+   exact grammar and the accepted type vocabulary remain open. The declaration is an invariant of the
+   callee-local parameter binding: each later `bind` must satisfy its type and any fixed wide width,
+   and `replace-lane` preserves that width. Ordinary unannotated locals retain their existing
+   width flexibility and use-site checks. A floating-point value is not implicitly treated as
+   ordinal bits for bit-oriented use; any explicit reinterpretation needs a separate contract.
+   This does not introduce method overloading. Each function has one fixed return footprint of
+   zero through four registers on every normally completing path; `void` has a zero-register
+   footprint. Where the body is available, its final results may establish that count, but
+   differing counts across normal paths are invalid. The return registers are always the prefix
+   starting at `g0`: one uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`;
+   `void` defines no returned register value. The caller must know the count before consuming the
+   call result; saving data in its own stack frame does not stand in for this register-return
+   contract. A value-returning function also has one source result type compatible with every
+   normally completing path; matching register counts alone do not make different source types
+   compatible. Callers must use the returned value according to that type, not implicitly
+   reinterpret its bits. How the count and type are exposed when the body is unavailable, whether
+   the result type is declared or inferred, and compatibility rules remain open. Specify
    activation and register-frame behavior, access to a live parent's locals from a directly
    called nested function, and the representation and lifetime of first-class function values.
    An otherwise resolvable call with known arguments needs no declaration to be evaluated at
