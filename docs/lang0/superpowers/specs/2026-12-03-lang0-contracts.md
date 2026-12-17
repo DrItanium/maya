@@ -497,11 +497,15 @@ introduced. Without such a declaration, sequential placement applies. Each one-r
 remains independent; wide arguments still occupy consecutive registers within `g0`–`g11`. If a
 register-passed call supplies a layout, it must match the callee's declared layout or sequential
 default; a mismatch is a source error at that call site, not an override.
+An explicit layout must place every parameter within `g0`–`g11`; if it cannot, the function
+declaration is a source error rather than a request for all-stack fallback. Intentional gaps do not
+extend the available register range.
 Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
 argument-expression code in written expression order, not register order. The declared layout does
 not change source argument order or evaluation order. Declaration and call-site syntax, handling of
 parameters without explicit positions, how unavailable-body and indirect callers learn or check the
-layout, conflicts and out-of-range choices, and interaction with all-stack fallback remain open.
+layout, conflicts between placements, and whether call-site annotations are permitted on all-stack
+calls remain open.
 
 Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not

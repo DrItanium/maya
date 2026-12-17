@@ -130,6 +130,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    cannot select a different layout or request an adapter. Functions without a declared layout
    retain sequential placement. If a call site supplies a layout for a register-passed call, it must
    match the callee's declared or default layout; a mismatch is a source error at that call site.
+   An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
+   otherwise the function declaration is a source error, not an all-stack fallback.
    Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
    argument-expression code in written expression order, not register order.
    This does not change left-to-right argument evaluation. A wide value still counts as one source
@@ -145,8 +147,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    even when they occupy the same 4-byte memory region; they are not packed into one register
    value. Padding contents are unspecified by default; callers need not initialize them, and
    parameter access uses only its own field. Layout declaration and call-site syntax, how callers
-   learn or check the layout when the body is unavailable or the call is indirect, and interaction
-   with stack fallback remain open.
+   learn or check the layout when the body is unavailable or the call is indirect, and whether
+   call-site layout annotations are permitted on all-stack calls remain open.
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
    restriction subexpressions motivate the direction, but exact grammar and the accepted type

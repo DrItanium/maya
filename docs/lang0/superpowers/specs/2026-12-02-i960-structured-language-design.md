@@ -73,6 +73,8 @@ scheduling out of the source-level structural discussion for now.
   select another layout or request an adapter. Functions without a declared layout retain
   sequential placement. If a call site supplies a layout for a register-passed call, it must match
   the callee's declared or default layout; a mismatch is a source error at that call site.
+  An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
+  otherwise the function declaration is a source error, not an all-stack fallback.
   Regardless of layout syntax, the compiler lays out remaining runtime argument-expression code in
   written expression order, not register order.
   Register location does not change left-to-right argument evaluation.
@@ -88,7 +90,7 @@ scheduling out of the source-level structural discussion for now.
   region; they are not packed into one register value. Padding contents are unspecified by default;
   callers need not initialize them, and parameter access uses only its own field. Layout declaration
   and call-site syntax, how unavailable-body and indirect callers learn or check the layout, and
-  interaction with stack fallback remain open.
+  whether call-site layout annotations are permitted on all-stack calls remain open.
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
   accepted type; a fixed-width wide-value restriction includes its width. The precise

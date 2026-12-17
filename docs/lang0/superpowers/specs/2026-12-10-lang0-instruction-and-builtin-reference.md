@@ -129,6 +129,8 @@ rather than inferred for the whole catalog.
   layout without a per-call choice or adapter; functions without one retain sequential placement.
   If a call site supplies a layout for a register-passed call, it must match the callee's declared
   or default layout; a mismatch is a source error at that call site, not an alternative layout.
+  An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
+  otherwise the function declaration is a source error, not an all-stack fallback.
   Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
   argument-expression code in written expression order, not register order. Register location does
   not change argument evaluation order. Without a declared layout, if the arguments do not fit in
@@ -143,7 +145,8 @@ rather than inferred for the whole catalog.
   separate arguments even within the same 4-byte memory region, not one packed register value.
   Padding contents are unspecified by default; callers need not initialize them, and parameter
   access uses only its own field. Layout declaration and call-site syntax, how unavailable-body and
-  indirect callers learn or check the layout, and interaction with stack fallback remain open.
+  indirect callers learn or check the layout, and whether call-site layout annotations are permitted
+  on all-stack calls remain open.
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.

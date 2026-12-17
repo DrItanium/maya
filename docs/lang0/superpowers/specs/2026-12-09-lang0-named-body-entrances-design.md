@@ -183,6 +183,8 @@ registers and may leave intentional gaps. Every register-passed call, direct or 
 same layout, not a per-call choice or adapter; functions without one retain sequential placement.
 If a call site supplies a layout for a register-passed call, it must match the callee's declared or
 default layout; a mismatch is a source error at that call site, not an alternative layout.
+An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
+otherwise the function declaration is a source error, not an all-stack fallback.
 Register placement does not change source evaluation order. Regardless of the eventual layout
 declaration syntax, the compiler lays out remaining runtime argument-expression code in written
 expression order, not register order. Without a declared layout, if the arguments do not fit in
@@ -198,11 +200,11 @@ crossings, without changing the register path. Adjacent narrow fields remain sep
 even within the same 4-byte memory region; they are not packed into one register value. Padding
 contents are unspecified by default; callers need not initialize them, and parameter access uses
 only its own field. Layout declaration and call-site syntax, how unavailable-body and indirect
-callers learn or check the layout, and interaction with stack fallback remain open. Each parameter
-explicitly restricts the type of argument it accepts, including the width of a fixed-width wide
-value. The exact CLIPS-inspired restriction subform remains open. Later `bind` updates to the
-parameter must meet the same restriction; incompatible rebinding is invalid, while `replace-lane`
-preserves a declared wide width.
+callers learn or check the layout, and whether call-site layout annotations are permitted on
+all-stack calls remain open. Each parameter explicitly restricts the type of argument it accepts,
+including the width of a fixed-width wide value. The exact CLIPS-inspired restriction subform
+remains open. Later `bind` updates to the parameter must meet that same restriction; incompatible
+rebinding is invalid, while `replace-lane` preserves a declared wide width.
 Ordinary locals may still change kinds or widths.
 Method overloading is not part of this contract. Each function has one fixed return footprint of
 zero through four registers on every normally completing path; `void` uses zero, and differing counts
