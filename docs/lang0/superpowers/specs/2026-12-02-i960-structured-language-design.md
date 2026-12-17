@@ -81,16 +81,17 @@ scheduling out of the source-level structural discussion for now.
   Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller instead puts all
   of them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A
   multiword value still counts as one source argument. A call-site diagnostic reports the all-stack
-  fallback; it is not an error. The block base passed in `g0` is 16-byte aligned. In parameter
-  order, the compiler pads as needed: each byte argument uses a 1-byte field; each short argument
-  uses a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
+  fallback; it is not an error. A register-layout annotation on this all-stack call is a source
+  error at the call site. The block base in `g0` is 16-byte aligned. In parameter order, the
+  compiler pads as needed: each byte argument uses a 1-byte field; each short argument uses a
+  2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
   two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
   Unlike register placement, the all-stack path inserts padding to avoid costly accesses across bus
   boundaries. Adjacent narrow fields remain separate arguments even within the same 4-byte memory
   region; they are not packed into one register value. Padding contents are unspecified by default;
   callers need not initialize them, and parameter access uses only its own field. Layout declaration
-  and call-site syntax, how unavailable-body and indirect callers learn or check the layout, and
-  whether call-site layout annotations are permitted on all-stack calls remain open.
+  and call-site syntax remain open, as do the means by which unavailable-body and indirect callers
+  learn or check the layout.
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
   accepted type; a fixed-width wide-value restriction includes its width. The precise

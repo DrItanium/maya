@@ -191,7 +191,8 @@ expression order, not register order. Without a declared layout, if the argument
 `g0`–`g11`, all go in a caller-managed stack block, with its pointer passed in `g0` and no
 register-passed prefix.
 A wide value remains one source argument despite its multiword transport. The call site reports
-that all arguments use memory; this diagnostic is not an error.
+that all arguments use memory; this diagnostic is not an error. A register-layout annotation on an
+all-stack call is a source error at that call site.
 The block base passed in `g0` is 16-byte aligned. In parameter order, each byte argument uses a
 1-byte field; each short argument uses a 2-byte field starting on a 2-byte boundary. One-word
 values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and four-word
@@ -199,12 +200,12 @@ values on 16-byte boundaries. The compiler inserts padding as needed to avoid co
 crossings, without changing the register path. Adjacent narrow fields remain separate arguments
 even within the same 4-byte memory region; they are not packed into one register value. Padding
 contents are unspecified by default; callers need not initialize them, and parameter access uses
-only its own field. Layout declaration and call-site syntax, how unavailable-body and indirect
-callers learn or check the layout, and whether call-site layout annotations are permitted on
-all-stack calls remain open. Each parameter explicitly restricts the type of argument it accepts,
-including the width of a fixed-width wide value. The exact CLIPS-inspired restriction subform
-remains open. Later `bind` updates to the parameter must meet that same restriction; incompatible
-rebinding is invalid, while `replace-lane` preserves a declared wide width.
+only its own field. Layout declaration and call-site syntax remain open, as do the means by which
+unavailable-body and indirect callers learn or check the layout. Each parameter explicitly
+restricts the type of argument it accepts, including the width of a fixed-width wide value. The
+exact CLIPS-inspired restriction subform remains open. Later `bind` updates must meet the same
+parameter restriction; incompatible rebinding is invalid, while `replace-lane` preserves a declared
+wide width.
 Ordinary locals may still change kinds or widths.
 Method overloading is not part of this contract. Each function has one fixed return footprint of
 zero through four registers on every normally completing path; `void` uses zero, and differing counts

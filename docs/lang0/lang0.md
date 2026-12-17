@@ -138,7 +138,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    argument. Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller uses a
    stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
    cutoff depends on register words, not the number of source arguments. Report the all-stack
-   fallback at the call site; it is not a source error. `g0` points to a 16-byte-aligned block.
+   fallback at the call site; it is not a source error. A register-layout annotation on this
+   all-stack call is instead a source error at the call site. `g0` points to a 16-byte-aligned block.
    Arguments stay in parameter order. A byte argument uses a 1-byte field; a short argument uses
    a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
    two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
@@ -146,9 +147,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    without silently padding the register path. Adjacent narrow fields remain separate arguments
    even when they occupy the same 4-byte memory region; they are not packed into one register
    value. Padding contents are unspecified by default; callers need not initialize them, and
-   parameter access uses only its own field. Layout declaration and call-site syntax, how callers
-   learn or check the layout when the body is unavailable or the call is indirect, and whether
-   call-site layout annotations are permitted on all-stack calls remain open.
+   parameter access uses only its own field. Layout declaration and call-site syntax remain open,
+   as do the means by which unavailable-body or indirect callers learn or check the layout.
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
    restriction subexpressions motivate the direction, but exact grammar and the accepted type

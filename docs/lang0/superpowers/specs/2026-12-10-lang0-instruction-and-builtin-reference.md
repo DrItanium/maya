@@ -137,16 +137,16 @@ rather than inferred for the whole catalog.
   `g0`–`g11`, the caller puts all arguments in a stack block and passes its pointer in `g0`; no
   register-passed argument prefix accompanies it. This concerns machine transport, not expansion
   of one wide value into multiple source arguments. The all-stack call gets a call-site diagnostic,
-  not an error. `g0` points to a 16-byte-aligned block. In parameter order, each byte argument uses
-  a 1-byte field, and each short argument uses a 2-byte field starting on a 2-byte boundary.
+  not an error. A register-layout annotation on such a call is a source error at that call site.
+  `g0` points to a 16-byte-aligned block. In parameter order, each byte argument uses a 1-byte
+  field, and each short argument uses a 2-byte field starting on a 2-byte boundary.
   One-word values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and
   four-word values on 16-byte boundaries. The compiler pads as needed to avoid costly boundary
   crossings; it does not apply that rule to register arguments. Adjacent narrow fields remain
   separate arguments even within the same 4-byte memory region, not one packed register value.
   Padding contents are unspecified by default; callers need not initialize them, and parameter
-  access uses only its own field. Layout declaration and call-site syntax, how unavailable-body and
-  indirect callers learn or check the layout, and whether call-site layout annotations are permitted
-  on all-stack calls remain open.
+  access uses only its own field. Layout declaration and call-site syntax remain open, as do the
+  means by which unavailable-body and indirect callers learn or check the layout.
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.

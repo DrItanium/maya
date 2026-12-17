@@ -504,8 +504,7 @@ Regardless of the eventual layout declaration syntax, the compiler lays out rema
 argument-expression code in written expression order, not register order. The declared layout does
 not change source argument order or evaluation order. Declaration and call-site syntax, handling of
 parameters without explicit positions, how unavailable-body and indirect callers learn or check the
-layout, conflicts between placements, and whether call-site annotations are permitted on all-stack
-calls remain open.
+layout, and conflicts between placements remain open.
 
 Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not
@@ -514,7 +513,9 @@ needed for argument values, not source arguments; misalignment alone does not fo
 fallback. `g0` carries the block pointer on entry to a stack-based call; its separate
 return-register role applies after the call returns. Emit a call-site diagnostic when this
 all-stack fallback is selected; it is not a source error, and the diagnostic must make clear that
-no arguments remain register-passed.
+no arguments remain register-passed. A register-layout annotation on an all-stack call is a source
+error at that call site, not a request to use the register path; without it, the fallback remains
+valid with its non-error diagnostic.
 
 **Working stack-block direction:** The caller builds the argument block in parameter order, and
 `g0` points to its 16-byte-aligned base. Each byte argument occupies a 1-byte field, aligned to a
