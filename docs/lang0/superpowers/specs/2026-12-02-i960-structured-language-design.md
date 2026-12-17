@@ -59,27 +59,29 @@ scheduling out of the source-level structural discussion for now.
   affect shared state. The compiler/interpreter chooses i960 `call` or `callx` internally; call
   target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
   expression per declared parameter, with no implicit multifield or wide-value expansion.
-  Machine argument placement begins at `g0` and uses at most `g0`–`g11` in source order, without
-  automatic alignment padding or reordering. A one-word or smaller value takes one register,
+  Machine argument placement uses at most `g0`–`g11`. By default it begins at `g0` in source order,
+  without automatic alignment padding or reordering. A one-word or smaller value takes one register,
   without subword packing; two-, three-, and four-word values take consecutive registers. Even
   bases for double words and four-register-aligned bases for triple and quad words are preferred
   for performance, not required for valid placement. An unaligned wide value produces a performance
   warning; after a one-word argument in `g0`, a triple may use `g1`–`g3` rather than silently moving
   to `g4`–`g6`. The fourth register in an aligned triple's group remains usable by a later
   one-register argument, as does any other otherwise unused alignment gap. An unused gap receives a
-  warning, not silent repacking or an error. Register location does not change left-to-right
-  argument evaluation. If the arguments do not fit in `g0`–`g11`, the caller instead puts all of
-  them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A multiword
-  value still counts as one source argument. A call-site diagnostic reports the all-stack fallback;
-  it is not an error. The block base passed in `g0` is 16-byte aligned. In parameter order, the
-  compiler pads as needed: each byte argument uses a 1-byte field; each short argument uses a
-  2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries, two-word
-  values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries. Unlike
-  register placement, the all-stack path inserts padding to avoid costly accesses across bus
+  warning, not silent repacking or an error. Optional source-visible register placement will let
+  the programmer choose argument starting registers and leave intentional gaps; unannotated calls
+  retain sequential placement. Register location does not change left-to-right argument evaluation.
+  Under the default layout, if the arguments do not fit in `g0`–`g11`, the caller instead puts all
+  of them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A
+  multiword value still counts as one source argument. A call-site diagnostic reports the all-stack
+  fallback; it is not an error. The block base passed in `g0` is 16-byte aligned. In parameter
+  order, the compiler pads as needed: each byte argument uses a 1-byte field; each short argument
+  uses a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
+  two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
+  Unlike register placement, the all-stack path inserts padding to avoid costly accesses across bus
   boundaries. Adjacent narrow fields remain separate arguments even within the same 4-byte memory
   region; they are not packed into one register value. Padding contents are unspecified by default;
-  callers need not initialize them, and parameter access uses only its own field. Explicit
-  noncontiguous register-layout choices remain open.
+  callers need not initialize them, and parameter access uses only its own field. The explicit
+  placement form, caller–callee layout agreement, and interaction with stack fallback remain open.
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
   accepted type; a fixed-width wide-value restriction includes its width. The precise

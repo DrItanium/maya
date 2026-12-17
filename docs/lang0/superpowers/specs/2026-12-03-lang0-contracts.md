@@ -472,8 +472,8 @@ Whether lang0 later provides an explicit expansion operation for multifields or 
 separate question. Variadic parameters, including a possible final multifield parameter and how it
 would receive excess arguments, are deferred without a source form or contract.
 
-**Direction established for argument transport:** Register placement begins at `g0` and uses at
-most `g0`–`g11` in source parameter order, without silently inserting alignment padding or
+**Direction established for argument transport:** By default, register placement begins at `g0` and
+uses at most `g0`–`g11` in source parameter order, without silently inserting alignment padding or
 reordering earlier arguments to align later ones. Each argument needing one word or less occupies
 one register, including types smaller than a word: subword values are not packed together.
 Two-word values occupy two consecutive registers; an even base (`g0`, `g2`, `g4`, `g6`, `g8`, or
@@ -486,15 +486,22 @@ occupies only three registers: a later one-register argument can use its group's
 when available, and the existing permission to use any otherwise unused alignment gap remains. Any
 unused gap produces a warning, not a source error or silent register reassignment. Physical register
 placement does not change left-to-right argument evaluation. A wide value still counts as one source
-argument, though it occupies multiple machine registers.
+argument, though it occupies multiple machine registers. An optional source-visible call feature
+will let the programmer choose an argument's starting register and intentionally leave gaps; without
+it, the existing sequential placement applies. Each one-register argument remains independent, and
+wide arguments still occupy consecutive registers within `g0`–`g11`. Explicit placement does not
+change source argument order or evaluation order. The source form, placement of unspecified
+arguments, caller–callee agreement on the layout (including indirect calls), conflicts and
+out-of-range choices, and interaction with all-stack fallback remain to be specified.
 
-If the arguments cannot all fit in `g0`–`g11`, the caller instead puts **all** arguments in a
-stack argument block and passes its pointer in `g0`. The fallback does not mix a register-passed
-prefix with stack-passed remaining arguments. The cutoff counts registers needed for argument
-values, not source arguments; misalignment alone does not force the stack fallback. `g0` carries the
-block pointer on entry to a stack-based call; its separate return-register role applies after the
-call returns. Emit a call-site diagnostic when this all-stack fallback is selected; it is not a
-source error, and the diagnostic must make clear that no arguments remain register-passed.
+Under the default layout, if the arguments cannot all fit in `g0`–`g11`, the caller instead puts
+**all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not
+mix a register-passed prefix with stack-passed remaining arguments. The cutoff counts registers
+needed for argument values, not source arguments; misalignment alone does not force the stack
+fallback. `g0` carries the block pointer on entry to a stack-based call; its separate
+return-register role applies after the call returns. Emit a call-site diagnostic when this
+all-stack fallback is selected; it is not a source error, and the diagnostic must make clear that
+no arguments remain register-passed.
 
 **Working stack-block direction:** The caller builds the argument block in parameter order, and
 `g0` points to its 16-byte-aligned base. Each byte argument occupies a 1-byte field, aligned to a
@@ -510,8 +517,7 @@ but crossing a 16-byte boundary can cost time. A misaligned 16-bit access can sp
 quantities on 16-bit-bus variants. The stack alignment rule avoids these costs; neither
 misalignment is a new source error. Padding contents are unspecified by default: the caller need
 not initialize padding, and callee parameter access reads only the corresponding argument field.
-This does not specify an optional padding-initialization mechanism. An explicit noncontiguous
-register-layout mechanism remains open.
+This does not specify an optional padding-initialization mechanism.
 
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
 type of argument value it accepts; the compiler/interpreter does not infer the entire call contract
@@ -529,8 +535,8 @@ locals retain their ability to change kinds and widths, subject to use-site chec
 select compatible operations but does not waive operand-kind checks: a floating-point value cannot
 implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
 it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
-restriction grammar, indirect-call signature checks, explicit register-layout choices, and return
-details beyond the fixed footprint and compatible source result type remain open.
+restriction grammar, indirect-call signature checks, explicit placement details, and return details
+beyond the fixed footprint and compatible source result type remain open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -551,8 +557,8 @@ connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, result-type
 declaration or inference and compatibility rules, how a caller learns the result type and
-footprint of a function whose body is unavailable, activation behavior, explicit register-layout
-choices and remaining stack-block details, other register preservation, direct nested access to live
+footprint of a function whose body is unavailable, activation behavior, explicit placement details
+and remaining stack-block details, other register preservation, direct nested access to live
 parent locals, indirect-call signature checks, function-value lifetime, and details of dynamically
 selecting a callable value. Method overloading, variadic parameters, explicit argument expansion,
 and bit reinterpretation are separate deferred designs. The target's source position alone does

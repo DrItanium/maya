@@ -169,30 +169,32 @@ callee's `bind` or `replace-lane` on that parameter does not update the caller's
 globals and explicit writes through passed addresses retain their separate effects. An ordinary
 call supplies one argument expression per declared parameter; `$?name` does not splice a multifield
 and a wide-value argument does not expand into word arguments. Variadic parameters and explicit
-argument expansion are separate deferred designs. Machine arguments start at `g0` and use at most
-`g0`–`g11` in source order without automatic padding or reordering. One-word and subword arguments
-each use one register, with no subword packing; wide arguments use consecutive registers. Even bases
-for double words and four-register-aligned bases for triple and quad words are preferred, not
-mandatory. An unaligned wide argument is valid but receives a performance warning: after a word in
-`g0`, a triple can use `g1`–`g3` rather than being silently moved to `g4`–`g6`. A later
+argument expansion are separate deferred designs. Machine arguments use at most `g0`–`g11` and by
+default start at `g0` in source order without automatic padding or reordering. One-word and subword
+arguments each use one register, with no subword packing; wide arguments use consecutive registers.
+Even bases for double words and four-register-aligned bases for triple and quad words are preferred,
+not mandatory. An unaligned wide argument is valid but receives a performance warning: after a word
+in `g0`, a triple can use `g1`–`g3` rather than being silently moved to `g4`–`g6`. A later
 one-register argument may still occupy an otherwise unused alignment gap, including an aligned
 triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
-Register placement does not change source evaluation order. If the arguments do not fit in
-`g0`–`g11`, all go in a caller-managed stack block, with its pointer passed in `g0` and no
-register-passed prefix. A wide value remains one source argument despite its multiword transport.
-The call site reports that all arguments use memory; this diagnostic is not an error. The block
-base passed in `g0` is 16-byte aligned. In parameter order, each byte argument uses a 1-byte field;
-each short argument uses a 2-byte field starting on a 2-byte boundary. One-word values start on
-4-byte boundaries, two-word values on 8-byte boundaries, and three- and four-word values on
-16-byte boundaries. The compiler inserts padding as needed to avoid costly boundary crossings,
-without changing the register path. Adjacent narrow fields remain separate arguments even within
-the same 4-byte memory region; they are not packed into one register value. Padding contents are
-unspecified by default; callers need not initialize them, and parameter access uses only its own
-field. Explicit noncontiguous register layouts remain open. Each parameter explicitly restricts
-the type of argument it accepts, including the width of a fixed-width wide value. The exact
-CLIPS-inspired restriction subform is open. The restriction also applies to later `bind` updates
-to the parameter; an incompatible rebinding is invalid, while `replace-lane` preserves a declared
-wide width.
+Optional source-visible register placement will let the programmer choose argument starting
+registers and leave intentional gaps; unannotated calls retain sequential placement. Register
+placement does not change source evaluation order. Under the default layout, if the arguments do
+not fit in `g0`–`g11`, all go in a caller-managed stack block, with its pointer passed in `g0`
+and no register-passed prefix. A wide value remains one source argument despite its multiword
+transport. The call site reports that all arguments use memory; this diagnostic is not an error.
+The block base passed in `g0` is 16-byte aligned. In parameter order, each byte argument uses a
+1-byte field; each short argument uses a 2-byte field starting on a 2-byte boundary. One-word
+values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and four-word
+values on 16-byte boundaries. The compiler inserts padding as needed to avoid costly boundary
+crossings, without changing the register path. Adjacent narrow fields remain separate arguments
+even within the same 4-byte memory region; they are not packed into one register value. Padding
+contents are unspecified by default; callers need not initialize them, and parameter access uses
+only its own field. The placement form, caller–callee layout agreement, and interaction with
+stack fallback remain open. Each parameter explicitly restricts the type of argument it accepts,
+including the width of a fixed-width wide value. The exact CLIPS-inspired restriction subform is
+open. The restriction also applies to later `bind` updates to the parameter; an incompatible
+rebinding is invalid, while `replace-lane` preserves a declared wide width.
 Ordinary locals may still change kinds or widths.
 Method overloading is not part of this contract. Each function has one fixed return footprint of
 zero through four registers on every normally completing path; `void` uses zero, and differing counts
@@ -202,7 +204,7 @@ using the result. Returns use the fixed prefix of `g0`–`g3`: one register uses
 Caller-frame stack storage is not a substitute for this return transport. A value-returning function
 has one source result type compatible with all normally completing paths; a shared register count
 is not sufficient to justify different interpretations. Callers cannot implicitly reinterpret its
-bits. Result-type grammar and compatibility, explicit register-layout choices, and how type and
+bits. Result-type grammar and compatibility, explicit placement details, and how type and
 footprint are known when the body is unavailable remain open.
 
 A locally encodable function known at the call site may use i960 `call` with an IP-relative

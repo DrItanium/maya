@@ -116,19 +116,22 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `$?name` does not splice a multifield, and a wide value does not expand into word arguments.
    Variadic parameters, potentially represented by a trailing multifield variable, and any
    explicit multifield or wide-value argument expansion need separate designs. Machine arguments
-   use global registers starting at `g0` and extending at most through `g11` in source order, without
-   automatic alignment padding or reordering. A one-word or smaller argument takes one register;
-   subword arguments are not packed together. Two-, three-, and four-word arguments take consecutive
+   use global registers `g0`–`g11`. By default they start at `g0` in source order, without automatic
+   alignment padding or reordering. A one-word or smaller argument takes one register; subword
+   arguments are not packed together. Two-, three-, and four-word arguments take consecutive
    registers. Even bases for doubles and four-register-aligned bases for triples and quads are
    preferred for performance, not required. An unaligned wide argument is valid but receives a
    performance warning: after a word in `g0`, a triple may use `g1`–`g3` rather than being silently
    moved to `g4`–`g6`. Any otherwise unused alignment gap, including an aligned triple's fourth
    slot, can still hold a later one-register argument. An unused gap receives a warning, not silent
-   repacking or a source error. This does not change left-to-right argument evaluation. A wide value
-   still counts as one source argument. If all arguments do not fit in `g0`–`g11`, the caller uses a
-   stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
-   cutoff depends on register words, not the number of source arguments. Report the all-stack
-   fallback at the call site; it is not a source error. `g0` points to a 16-byte-aligned block.
+   repacking or a source error. Optional source-visible register placement will let the programmer
+   choose argument starting registers and leave intentional gaps; unannotated calls retain the
+   default sequential placement. This does not change left-to-right argument evaluation. A wide
+   value still counts as one source argument. Under the default layout, if the arguments do not fit
+   in `g0`–`g11`, the caller uses a stack block for all of them and passes its pointer in `g0`,
+   with no register-passed prefix. The cutoff depends on register words, not the number of source
+   arguments. Report the all-stack fallback at the call site; it is not a source error. `g0` points
+   to a 16-byte-aligned block.
    Arguments stay in parameter order. A byte argument uses a 1-byte field; a short argument uses
    a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
    two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
@@ -136,8 +139,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    without silently padding the register path. Adjacent narrow fields remain separate arguments
    even when they occupy the same 4-byte memory region; they are not packed into one register
    value. Padding contents are unspecified by default; callers need not initialize them, and
-   parameter access uses only its own field. Explicit noncontiguous register-layout choices remain
-   open.
+   parameter access uses only its own field. The explicit placement form, caller–callee agreement
+   on the layout, and its interaction with stack fallback remain open.
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
    restriction subexpressions motivate the direction, but exact grammar and the accepted type
