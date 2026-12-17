@@ -115,23 +115,27 @@ rather than inferred for the whole catalog.
   an ordinary call supplies exactly one argument expression for each declared parameter. `$?name`
   does not expand a multifield into arguments, and a wide-value argument does not implicitly
   expand into words. Variadic parameters and explicit expansion of multifield or wide-value
-  arguments are deferred. Machine arguments start at `g0` and use at most `g0`–`g11`. One-word and
-  subword values each take one register; subword values are not packed. A two-word value takes
-  adjacent registers with an even base (`g0`, `g2`, `g4`, `g6`, `g8`, `g10`); a three- or four-word
-  value starts at `g0`, `g4`, or `g8`. A one-register argument may fill any unused alignment gap,
-  including a triple's fourth group slot; its register location does not change argument
-  evaluation order. If no aligned placement fits, the caller puts all arguments in a stack block
-  and passes its pointer in `g0`; no register-passed argument prefix accompanies it. This concerns
-  machine transport, not expansion of one wide value into multiple source arguments.
-  Register-layout choices and stack-block layout remain open.
+  arguments are deferred. Machine arguments start at `g0` and use at most `g0`–`g11` in source
+  order, without automatic alignment padding or reordering. One-word and subword values each take
+  one register without packing; wide values take consecutive registers. Even bases for two-word
+  values and four-register-aligned bases for three- and four-word values are preferred for
+  performance, not required. An unaligned wide value is valid but receives a performance warning:
+  after a word in `g0`, a triple may take `g1`–`g3`, rather than silently moving to `g4`–`g6`.
+  A one-register argument may still fill any otherwise unused alignment gap, including an aligned
+  triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error;
+  register location does not change argument evaluation order. If the arguments do not fit in
+  `g0`–`g11`, the caller puts all arguments in a stack block and passes its pointer in `g0`; no
+  register-passed argument prefix accompanies it. This concerns machine transport, not expansion of
+  one wide value into multiple source arguments. Explicit noncontiguous register layouts and
+  stack-block layout remain open.
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.
   Ordinary locals may still change kinds or widths under their use-site checks. A floating-point
   value is not implicitly viewed as ordinal bits for bit-oriented use; explicit reinterpretation
   remains a separate design. Exact CLIPS-inspired restriction grammar, accepted type vocabulary,
-  indirect-call signature checks, register-layout choices and result-type grammar remain open.
-  Method overloading is not established.
+  indirect-call signature checks, explicit register-layout choices and result-type grammar remain
+  open. Method overloading is not established.
 - **Returns:** Each function has one fixed register-return count between zero and four on every
   normally completing path. `void` has a zero-register footprint; a function cannot return
   different counts on different normal paths. Return values use a fixed prefix: `g0` for one
@@ -142,8 +146,8 @@ rather than inferred for the whole catalog.
   return-register alternative. A value-returning function also has one source result type
   compatible with every normally completing path. Matching register counts alone does not make
   source types compatible; callers cannot implicitly reinterpret returned bits.
-  Type declaration or inference, compatibility rules, register-layout choices, other register
-  preservation, and how an unavailable body exposes its result type remain open.
+  Type declaration or inference, compatibility rules, explicit register-layout choices, other
+  register preservation, and how an unavailable body exposes its result type remain open.
 - **Machine relationship:** i960 `call` encodes an IP-relative displacement and may be used for a
   known, locally encodable function. A static name outside the translation unit uses `callx`, as
   does a dynamic variable-held target. A variable-held function may use direct `call` only when its
@@ -151,8 +155,8 @@ rather than inferred for the whole catalog.
   function is locally encodable; the proof accounts for argument effects. `callx` may use a static
   MEM target or a target loaded into a register and used as `abase`. The compiler/interpreter
   calculates its effective address internally; source does not have to supply a MEM EFA item or a
-  raw machine address. Cross-unit connection, nested-function lowering, register-layout choices,
-  other register preservation, and exact representation remain open.
+  raw machine address. Cross-unit connection, nested-function lowering, explicit register-layout
+  choices, other register preservation, and exact representation remain open.
 
 ### `lda`, `bx`, `balx` — MEM catalog candidates
 - The i960 format notes list address-producing `lda` and extended branch instructions among MEM

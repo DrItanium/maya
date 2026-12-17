@@ -116,23 +116,27 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `$?name` does not splice a multifield, and a wide value does not expand into word arguments.
    Variadic parameters, potentially represented by a trailing multifield variable, and any
    explicit multifield or wide-value argument expansion need separate designs. Machine arguments
-   use global registers starting at `g0` and extending at most through `g11`, subject to alignment.
-   A one-word or smaller argument takes one register; subword arguments are not packed together.
-   Two-word arguments use adjacent registers based at `g0`, `g2`, `g4`, `g6`, `g8`, or `g10`.
-   Three- and four-word arguments start at `g0`, `g4`, or `g8`. Any register left unused for group
-   alignment, including a triple's fourth slot, can hold a one-register argument. This does not
-   change left-to-right argument evaluation. A wide value still counts as one source argument. If
-   aligned placement of all arguments in `g0`–`g11` is impossible, the caller uses a stack block
-   for all of them and passes its pointer in `g0`, with no register-passed prefix. The choice is
-   based on aligned register demand, not the number of source arguments alone. Register layout
-   selection and stack-block layout remain open. Each parameter explicitly declares its accepted
-   type instead of deriving it only from uses or call sites; a fixed-width wide-value restriction
-   identifies the accepted width. CLIPS-style restriction subexpressions motivate the direction, but
-   exact grammar and the accepted type vocabulary remain open. The declaration is an invariant of the
-   callee-local parameter binding: each later `bind` must satisfy its type and any fixed wide width,
-   and `replace-lane` preserves that width. Ordinary unannotated locals retain their existing
-   width flexibility and use-site checks. A floating-point value is not implicitly treated as
-   ordinal bits for bit-oriented use; any explicit reinterpretation needs a separate contract.
+   use global registers starting at `g0` and extending at most through `g11` in source order, without
+   automatic alignment padding or reordering. A one-word or smaller argument takes one register;
+   subword arguments are not packed together. Two-, three-, and four-word arguments take consecutive
+   registers. Even bases for doubles and four-register-aligned bases for triples and quads are
+   preferred for performance, not required. An unaligned wide argument is valid but receives a
+   performance warning: after a word in `g0`, a triple may use `g1`–`g3` rather than being silently
+   moved to `g4`–`g6`. Any otherwise unused alignment gap, including an aligned triple's fourth
+   slot, can still hold a later one-register argument. An unused gap receives a warning, not silent
+   repacking or a source error. This does not change left-to-right argument evaluation. A wide value
+   still counts as one source argument. If all arguments do not fit in `g0`–`g11`, the caller uses a
+   stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
+   cutoff depends on register words, not the number of source arguments.
+   Explicit noncontiguous layout choices and stack-block layout remain open. Each parameter
+   explicitly declares its accepted type instead of deriving it only from uses or call sites. A
+   fixed-width wide-value restriction identifies the accepted width. CLIPS-style restriction
+   subexpressions motivate the direction, but exact grammar and the accepted type vocabulary remain
+   open. The callee-local parameter binding retains the declaration as an invariant: each later
+   `bind` must satisfy its type and any fixed wide width, and `replace-lane` preserves that width.
+   Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
+   floating-point value is not implicitly treated as ordinal bits for bit-oriented use; any explicit
+   reinterpretation needs a separate contract.
    This does not introduce method overloading. Each function has one fixed return footprint of
    zero through four registers on every normally completing path; `void` has a zero-register
    footprint. Where the body is available, its final results may establish that count, but

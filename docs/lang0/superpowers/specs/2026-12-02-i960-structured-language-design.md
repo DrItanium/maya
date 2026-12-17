@@ -18,8 +18,9 @@ scheduling out of the source-level structural discussion for now.
   The connective constraints are currently unused by lang0. Form heads such as `load` are ordinary
   symbols, not new lexer tokens.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
-  produces four separately accessible words in a register group. The allocator must respect the
-  target's group-placement constraints; this draft does not prescribe an allocation algorithm.
+  produces four separately accessible words in a register group. Aligned wide-register bases are
+  preferred for performance; the call-argument policy below permits unaligned bases with a warning.
+  This draft does not prescribe a general register-allocation algorithm.
 - `cortex/ideas.l0` is an earlier exploratory sketch with some different variable conventions. In
   particular, its comments give `$?` and `$?*…*` other meanings. Its value-first store order agrees
   with the source order chosen here.
@@ -58,14 +59,18 @@ scheduling out of the source-level structural discussion for now.
   affect shared state. The compiler/interpreter chooses i960 `call` or `callx` internally; call
   target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
   expression per declared parameter, with no implicit multifield or wide-value expansion.
-  Machine argument placement begins at `g0` and uses at most `g0`–`g11`. A one-word or smaller
-  value takes one register, without subword packing. Two-word values use adjacent registers with
-  even bases (`g0`, `g2`, `g4`, `g6`, `g8`, `g10`); three- and four-word values start at `g0`, `g4`,
-  or `g8`. Any alignment gap, including a triple's unused fourth slot, may hold a one-register
-  argument without changing left-to-right argument evaluation. When the arguments cannot all be
-  placed in those registers with the required alignment, the caller instead puts all of them in a
-  stack block and passes its pointer in `g0`, without a register-passed prefix.
-  A multiword value still counts as one source argument. Register-layout choices and stack-block
+  Machine argument placement begins at `g0` and uses at most `g0`–`g11` in source order, without
+  automatic alignment padding or reordering. A one-word or smaller value takes one register,
+  without subword packing; two-, three-, and four-word values take consecutive registers. Even
+  bases for double words and four-register-aligned bases for triple and quad words are preferred
+  for performance, not required for valid placement. An unaligned wide value produces a performance
+  warning; after a one-word argument in `g0`, a triple may use `g1`–`g3` rather than silently moving
+  to `g4`–`g6`. The fourth register in an aligned triple's group remains usable by a later
+  one-register argument, as does any other otherwise unused alignment gap. An unused gap receives a
+  warning, not silent repacking or an error. Register location does not change left-to-right
+  argument evaluation. If the arguments do not fit in `g0`–`g11`, the caller instead puts all of
+  them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A multiword
+  value still counts as one source argument. Explicit noncontiguous layout choices and stack-block
   layout remain open. Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
   accepted type; a fixed-width wide-value restriction includes its width. The precise

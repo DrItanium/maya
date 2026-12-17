@@ -472,23 +472,29 @@ Whether lang0 later provides an explicit expansion operation for multifields or 
 separate question. Variadic parameters, including a possible final multifield parameter and how it
 would receive excess arguments, are deferred without a source form or contract.
 
-**Direction established for argument transport:** Register allocation starts at `g0` and uses at
-most `g0`–`g11`, respecting i960 group alignment. Each argument needing one word or less occupies
-one register, including types smaller than a word: subword values are not packed together. A
-two-word value occupies adjacent registers with an even base (`g0`, `g2`, `g4`, `g6`, `g8`, or `g10`).
-Three- and four-word values occupy consecutive registers with a base divisible by four (`g0`,
-`g4`, or `g8`). A one-register argument may fill any otherwise unused alignment gap, including the
-fourth register in a triple's group; that register is not part of the triple's value. This may place
-a later source argument in an earlier register without changing left-to-right argument evaluation.
-A wide value still counts as one source argument, though it occupies multiple machine registers.
+**Direction established for argument transport:** Register placement begins at `g0` and uses at
+most `g0`–`g11` in source parameter order, without silently inserting alignment padding or
+reordering earlier arguments to align later ones. Each argument needing one word or less occupies
+one register, including types smaller than a word: subword values are not packed together.
+Two-word values occupy two consecutive registers; an even base (`g0`, `g2`, `g4`, `g6`, `g8`, or
+`g10`) is preferred for performance but not required. Three- and four-word values occupy three
+or four consecutive registers; bases divisible by four (`g0`, `g4`, or `g8`) are preferred but
+not required. An unaligned wide argument is valid and receives a performance warning rather than
+being silently moved. For example, after a one-register argument in `g0`, a triple may occupy
+`g1`–`g3`, with a warning; the compiler does not move it to `g4`–`g6` and hide the gap. A triple
+occupies only three registers: a later one-register argument can use its group's fourth register
+when available, and the existing permission to use any otherwise unused alignment gap remains. Any
+unused gap produces a warning, not a source error or silent register reassignment. Physical register
+placement does not change left-to-right argument evaluation. A wide value still counts as one source
+argument, though it occupies multiple machine registers.
 
-If all argument values cannot be placed in `g0`–`g11` under these constraints, the caller instead
-puts **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does
-not mix a register-passed prefix with stack-passed remaining arguments. The cutoff is legal aligned
-register placement, not twelve source arguments or merely twelve value words without regard to
-alignment. When multiple legal register layouts exist, their selection and the stack-block layout
-remain open. `g0` carries the block pointer on entry to a stack-based call; its separate
-return-register role applies after the call returns.
+If the arguments cannot all fit in `g0`–`g11`, the caller instead puts **all** arguments in a
+stack argument block and passes its pointer in `g0`. The fallback does not mix a register-passed
+prefix with stack-passed remaining arguments. The cutoff counts registers needed for argument
+values, not source arguments; misalignment alone does not force the stack fallback. Any explicit
+noncontiguous register-layout mechanism and the stack-block layout remain open. `g0` carries the
+block pointer on entry to a stack-based call; its separate return-register role applies after the
+call returns.
 
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
 type of argument value it accepts; the compiler/interpreter does not infer the entire call contract
@@ -506,9 +512,9 @@ locals retain their ability to change kinds and widths, subject to use-site chec
 select compatible operations but does not waive operand-kind checks: a floating-point value cannot
 implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
 it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
-restriction grammar, indirect-call signature checks, register layout choices and stack-block
-layout, and the return mechanism beyond the fixed footprint and compatible source result type
-remain open.
+restriction grammar, indirect-call signature checks, explicit register-layout choices, stack-block
+layout, and return details beyond the fixed footprint and compatible source result type remain
+open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -529,9 +535,9 @@ connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, result-type
 declaration or inference and compatibility rules, how a caller learns the result type and
-footprint of a function whose body is unavailable, activation behavior, register-layout choices
-and stack-block layout, other register preservation, direct nested access to live parent locals,
-indirect-call signature checks and function-value lifetime, and the details of dynamically
+footprint of a function whose body is unavailable, activation behavior, explicit register-layout
+choices and stack-block layout, other register preservation, direct nested access to live parent
+locals, indirect-call signature checks and function-value lifetime, and the details of dynamically
 selecting a callable value. Method overloading, variadic parameters, explicit argument expansion,
 and bit reinterpretation are separate deferred designs. The target's source position alone does
 not force use of the machine `call` opcode or a pre-argument target snapshot.
