@@ -181,16 +181,17 @@ Register placement does not change source evaluation order. If the arguments do 
 `g0`–`g11`, all go in a caller-managed stack block, with its pointer passed in `g0` and no
 register-passed prefix. A wide value remains one source argument despite its multiword transport.
 The call site reports that all arguments use memory; this diagnostic is not an error. The block
-base passed in `g0` is 16-byte aligned. In parameter order, two-word values start on 8-byte
-boundaries and three- and four-word values on 16-byte boundaries. Subword values use their natural
-byte alignment, including 2-byte alignment for 16-bit values; one-word values use 4-byte alignment.
-The compiler inserts padding as needed to avoid costly boundary crossings, without changing the
-register path. Subword stack-slot size and padding contents remain open; this does not introduce
-packing of distinct subword arguments. Explicit noncontiguous register layouts remain open. Each
-parameter explicitly restricts the type of argument it accepts, including the width of a fixed-width
-wide value. The exact CLIPS-inspired restriction subform is open. The restriction also applies to
-later `bind` updates to the parameter; an incompatible rebinding is invalid, while
-`replace-lane` preserves a declared wide width. Ordinary locals may still change kinds or widths.
+base passed in `g0` is 16-byte aligned. In parameter order, each byte argument uses a 1-byte field;
+each short argument uses a 2-byte field starting on a 2-byte boundary. One-word values start on
+4-byte boundaries, two-word values on 8-byte boundaries, and three- and four-word values on
+16-byte boundaries. The compiler inserts padding as needed to avoid costly boundary crossings,
+without changing the register path. Adjacent narrow fields remain separate arguments even within
+the same 4-byte memory region; they are not packed into one register value. Padding contents and
+explicit noncontiguous register layouts remain open. Each parameter explicitly restricts the type
+of argument it accepts, including the width of a fixed-width wide value. The exact CLIPS-inspired
+restriction subform is open. The restriction also applies to later `bind` updates to the parameter;
+an incompatible rebinding is invalid, while `replace-lane` preserves a declared wide width.
+Ordinary locals may still change kinds or widths.
 Method overloading is not part of this contract. Each function has one fixed return footprint of
 zero through four registers on every normally completing path; `void` uses zero, and differing counts
 are invalid. The body may establish the count when available, but a caller must know it before

@@ -72,11 +72,12 @@ scheduling out of the source-level structural discussion for now.
   them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A multiword
   value still counts as one source argument. A call-site diagnostic reports the all-stack fallback;
   it is not an error. The block base passed in `g0` is 16-byte aligned. In parameter order, the
-  compiler pads as needed: subword values use natural byte alignment (2 bytes for a 16-bit value),
-  one-word values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and
-  four-word values on 16-byte boundaries. Unlike register placement, the all-stack path inserts
-  padding to avoid costly accesses across bus boundaries. Subword slot size and padding contents
-  remain open; no packing of distinct subword arguments is introduced. Explicit noncontiguous
+  compiler pads as needed: each byte argument uses a 1-byte field; each short argument uses a
+  2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries, two-word
+  values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries. Unlike
+  register placement, the all-stack path inserts padding to avoid costly accesses across bus
+  boundaries. Adjacent narrow fields remain separate arguments even within the same 4-byte memory
+  region; they are not packed into one register value. Padding contents and explicit noncontiguous
   register-layout choices remain open.
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its

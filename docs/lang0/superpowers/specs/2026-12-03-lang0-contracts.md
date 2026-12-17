@@ -497,16 +497,19 @@ call returns. Emit a call-site diagnostic when this all-stack fallback is select
 source error, and the diagnostic must make clear that no arguments remain register-passed.
 
 **Working stack-block direction:** The caller builds the argument block in parameter order, and
-`g0` points to its 16-byte-aligned base. Subword arguments use natural byte alignment: a 16-bit
-value starts on a 2-byte boundary. One-word values start on 4-byte boundaries, two-word values on
-8-byte boundaries, and three- or four-word values on 16-byte boundaries. The compiler inserts
-padding between values as needed while preserving parameter order. This differs from the register
-path, where it does not silently pad or rearrange arguments to obtain preferred alignment.
-Unaligned wide memory accesses are possible, but crossing a 16-byte boundary can cost time.
-A misaligned 16-bit access can span two 16-bit bus quantities on 16-bit-bus variants. The stack
-alignment rule avoids these costs; neither misalignment is a new source error. Subword stack-slot
-size and padding contents remain open; no packing of distinct subword arguments is introduced.
-An explicit noncontiguous register-layout mechanism is also open.
+`g0` points to its 16-byte-aligned base. Each byte argument occupies a 1-byte field, aligned to a
+byte; each short argument occupies a 2-byte field starting on a 2-byte boundary. One-word values
+start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- or four-word values
+on 16-byte boundaries. The compiler inserts padding between values as needed while preserving
+parameter order. This differs from the register path, where it does not silently pad or rearrange
+arguments to obtain preferred alignment. The i960 has separate byte and short memory accesses,
+including signed narrow loads; adjacent narrow fields are still independent arguments even when
+they occupy the same 4-byte memory region, not a single packed register value. This does not
+settle source signedness or type-restriction grammar. Unaligned wide memory accesses are possible,
+but crossing a 16-byte boundary can cost time. A misaligned 16-bit access can span two 16-bit bus
+quantities on 16-bit-bus variants. The stack alignment rule avoids these costs; neither
+misalignment is a new source error. Padding contents and an explicit noncontiguous register-layout
+mechanism remain open.
 
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
 type of argument value it accepts; the compiler/interpreter does not infer the entire call contract
@@ -525,8 +528,8 @@ select compatible operations but does not waive operand-kind checks: a floating-
 implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
 it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
 restriction grammar, indirect-call signature checks, explicit register-layout choices, stack-block
-subword slot size and padding contents, and return details beyond the fixed footprint and compatible
-source result type remain open.
+padding contents, and return details beyond the fixed footprint and compatible source result type
+remain open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A

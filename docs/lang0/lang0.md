@@ -129,17 +129,19 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
    cutoff depends on register words, not the number of source arguments. Report the all-stack
    fallback at the call site; it is not a source error. `g0` points to a 16-byte-aligned block.
-   Arguments stay in parameter order. Subword values use natural byte alignment (2 bytes for a
-   16-bit value); one-word values start on 4-byte boundaries, two-word values on 8-byte boundaries,
-   and three- and four-word values on 16-byte boundaries. The compiler inserts padding as needed
-   to avoid costly memory accesses across bus boundaries, without silently padding the register
-   path. Subword stack-slot size and padding contents remain open; no packing of distinct subword
-   arguments is introduced. Explicit noncontiguous register-layout choices remain open. Each
-   parameter explicitly declares its accepted type instead of deriving it only from uses or call
-   sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style restriction
-   subexpressions motivate the direction, but exact grammar and the accepted type vocabulary remain
-   open. The callee-local parameter binding retains the declaration as an invariant: each later
-   `bind` must satisfy its type and any fixed wide width, and `replace-lane` preserves that width.
+   Arguments stay in parameter order. A byte argument uses a 1-byte field; a short argument uses
+   a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
+   two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
+   The compiler inserts padding as needed to avoid costly memory accesses across bus boundaries,
+   without silently padding the register path. Adjacent narrow fields remain separate arguments
+   even when they occupy the same 4-byte memory region; they are not packed into one register
+   value. Padding contents remain open. Explicit noncontiguous register-layout choices remain open.
+   Each parameter explicitly declares its accepted type instead of deriving it only from uses or
+   call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
+   restriction subexpressions motivate the direction, but exact grammar and the accepted type
+   vocabulary remain open. The callee-local parameter binding retains the declaration as an
+   invariant: each later `bind` must satisfy its type and any fixed wide width, and `replace-lane`
+   preserves that width.
    Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
    floating-point value is not implicitly treated as ordinal bits for bit-oriented use; any explicit
    reinterpretation needs a separate contract.
