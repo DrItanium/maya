@@ -50,7 +50,13 @@ scheduling out of the source-level structural discussion for now.
   target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
   expression per declared parameter, with no implicit multifield or wide-value expansion.
   Variadic parameters and explicit expansion require separate designs. Parameter-list grammar,
-  argument-kind compatibility, machine argument placement, and return mechanics remain open.
+  machine argument placement, and return mechanics remain open. Each parameter explicitly declares
+  its accepted type; a fixed-width wide-value restriction includes its width. The precise
+  CLIPS-inspired restriction subform and type vocabulary are not specified, nor is method
+  overloading introduced. The declaration stays invariant for the callee's parameter binding:
+  later `bind` updates must meet the same type and fixed width. Ordinary locals may still change
+  kinds or widths. A floating-point value is not implicitly interpreted as ordinal bits for
+  bit-oriented use; explicit reinterpretation needs its own contract.
 - A head is the initial symbol in a form, not an optional body name following it. `progn` is the
   established layer-0 head for an eager ordered body, whether anonymous or named; its optional
   `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings
@@ -173,15 +179,16 @@ scheduling out of the source-level structural discussion for now.
   copy the corresponding physical register. Ordinary wide-group `lane` reads an evaluated wide
   expression, not necessarily a local binding. Each static read requires one provable supported
   width N for that operand's value on every reachable path, after its nested effects. Different
-  possible widths at the read are invalid even if the index fits each; the binding may change width
-  elsewhere. The index must be a provably compile-time-constant expression resolving to a
-  zero-based integer from 0 through N−1; runtime-dependent values are invalid. `addc`'s lane-0 and
-  lane-1 projections remain special source results, not an ordinary two-word group; lane 1 retains
-  its separate live-CCR requirement. A static `lane` site must prove one interpretation on every
-  reachable path: an ordinary wide-group word or an `addc` projection. Mixing them is invalid even
-  if both yield a word at the selected index. Different `addc` executions may reach a site; lane 1
-  still requires live CCR state on every relevant path. CLIPS's `nth$` is one-based and returns
-  `nil` for index zero; retaining that name with zero-based indexing would be misleading. Layer 0
+  possible widths at the read are invalid even if the index fits each; ordinary locals may change
+  width elsewhere, but a parameter's declared fixed wide width cannot. The index must be a
+  provably compile-time-constant expression resolving to a zero-based integer from 0 through N−1;
+  runtime-dependent values are invalid. `addc`'s lane-0 and lane-1 projections remain special
+  source results, not an ordinary two-word group; lane 1 retains its separate live-CCR requirement.
+  A static `lane` site must prove one interpretation on every reachable path: an ordinary wide-group
+  word or an `addc` projection. Mixing them is invalid even if both yield a word at the selected
+  index. Different `addc` executions may reach a site; lane 1 still requires live CCR state on every
+  relevant path. CLIPS's `nth$` is one-based and returns `nil` for index zero; retaining that name
+  with zero-based indexing would be misleading. Layer 0
   can construct a fixed-width wide value from individual words without first loading from memory.
   Its word-field count determines its width in words, not a separately chosen width. Currently
   only two, three, or four word fields are accepted for construction. Each word
@@ -210,14 +217,15 @@ scheduling out of the source-level structural discussion for now.
   not the caller's binding; the updated value may be returned and explicitly bound by the caller.
   Mutable globals are not targets until wide-global eligibility is settled. The operands are the
   binding target, lane index, then replacement word expression. The bound value may come from any
-  producer, including a load or construction. A binding may change width over time, but each static
-  `replace-lane` site requires one provable supported width for the binding's value after the word
-  expression and its nested effects finish, on every reachable path. Different possible widths at
-  that update make the site invalid even if the chosen lane exists in all of them; separate sites
-  with known widths remain valid. This does not require runtime width tracking or fix a binding's
-  width for its entire lifetime. For the site's proven width N, the index must be a zero-based
-  integer from 0 through N−1, supplied by any provably compile-time-constant expression;
-  runtime-dependent indices are invalid. The replacement word need not be constant. Evaluate it
+  producer, including a load or construction. An ordinary local may change width over time, but a
+  parameter's declared fixed wide width cannot. Each static `replace-lane` site requires one
+  provable supported width for the binding's value after the word expression and its nested effects
+  finish, on every reachable path. Different possible widths at that update make the site invalid
+  even if the chosen lane exists in all of them; separate sites with known widths remain valid.
+  This does not require runtime width tracking or fix an ordinary local's width for its entire
+  lifetime. For the site's proven width N, the index must be a zero-based integer from 0 through
+  N−1, supplied by any provably compile-time-constant expression; runtime-dependent indices are
+  invalid. The replacement word need not be constant. Evaluate it
   and its nested effects before updating the target binding. For example,
   `(replace-lane ?words 1 (lane 0 ?words))` reads lane 0 before lane 1 changes. Unlike construction,
   replacement selects only one lane. If the inner expression also updates the target binding, the
@@ -225,9 +233,10 @@ scheduling out of the source-level structural discussion for now.
   restoring an earlier snapshot. This leaves `lane` read-only and does not prescribe physical
   register allocation or lowering.
 
-Illustrative source, **not finalized grammar or selector names**. `address-value` below means “use
-the address held in this variable”; it is not a label-resolution form or the address of the
-variable's storage:
+Illustrative source, **not finalized grammar or selector names**. The parameter lists below omit
+the explicit type restrictions required by the current direction; they are not final source.
+`address-value` means “use the address held in this variable”; it is not a label-resolution form or
+the address of the variable's storage:
 
 ```lisp
 (routine first-two (?address)

@@ -169,7 +169,12 @@ callee's `bind` or `replace-lane` on that parameter does not update the caller's
 globals and explicit writes through passed addresses retain their separate effects. An ordinary
 call supplies one argument expression per declared parameter; `$?name` does not splice a multifield
 and a wide-value argument does not expand into word arguments. Variadic parameters and explicit
-argument expansion are separate deferred designs.
+argument expansion are separate deferred designs. Each parameter explicitly restricts the type of
+argument it accepts, including width when it accepts a fixed-width wide value. The exact
+CLIPS-inspired restriction subform is open. The restriction also applies to later `bind` updates
+to the parameter; an incompatible rebinding is invalid, while `replace-lane` preserves a declared
+wide width. Ordinary locals may still change kinds or widths. Method overloading is not part of
+this contract.
 
 A locally encodable function known at the call site may use i960 `call` with an IP-relative
 displacement. A named function outside the current translation unit instead uses `callx`, as does a

@@ -115,16 +115,24 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    passed address. Ordinary calls require exactly one argument expression per declared parameter:
    `$?name` does not splice a multifield, and a wide value does not expand into word arguments.
    Variadic parameters, potentially represented by a trailing multifield variable, and any
-   explicit multifield or wide-value argument expansion need separate designs. Specify parameter
-   grammar, argument-kind compatibility, returns, activation and register-frame behavior, access to
-   a live parent's locals from a directly called nested function, and the representation and
+   explicit multifield or wide-value argument expansion need separate designs. Each parameter
+   explicitly declares its accepted type rather than deriving it only from uses or call sites;
+   a fixed-width wide-value restriction identifies the accepted width. CLIPS-style restriction
+   subexpressions motivate the direction, but exact grammar and the accepted type vocabulary remain
+   open. The declaration is an invariant of the callee-local parameter binding: each later `bind`
+   must satisfy its type and any fixed wide width, and `replace-lane` preserves that width.
+   Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
+   floating-point value is not implicitly treated as ordinal bits for bit-oriented use; any
+   explicit reinterpretation needs a separate contract. This does not introduce method
+   overloading. Specify return contracts, activation and register-frame behavior, access to a
+   live parent's locals from a directly called nested function, and the representation and
    lifetime of first-class function values. An otherwise resolvable user-defined call with known
    arguments needs no declaration to be evaluated at compile time; its reached path must be fully
    evaluable without runtime-mandatory operations or observable runtime effects. An explicit
    declaration of intent and other features may be designed later, separately from this automatic
-   rule. Provisionally, a call with some known and some runtime-dependent arguments specializes its
-   eligible known work at the call site, leaving the rest for runtime. Revisit this direction after
-   the remaining call semantics are documented; it may change then.
+   rule. Provisionally, a call with some known and some runtime-dependent arguments specializes
+   its eligible known work at the call site, leaving the rest for runtime. Revisit this direction
+   after the remaining call semantics are documented; it may change then.
 7. **Names across scopes and units:** Duplicate body names within one immediate parent or along an
    enclosing lexical scope chain are rejected, including nested shadowing; the same body name may be
    reused in non-overlapping lexical scopes. Tagged body names resolve throughout their parent scope
@@ -167,8 +175,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     source form and lowering. Ordinary read-only `lane` accepts a wide-value expression, not just a
     binding. At each static read site, its evaluated operand must have one provable supported width
     N on every reachable path, after its nested effects. Multiple possible widths at that read are
-    invalid even if the index fits each; bindings may change widths elsewhere. Its index must be a
-    provably compile-time-constant expression resolving to an integer from 0 through N−1, not a
+    invalid even if the index fits each; ordinary locals may change widths elsewhere, but a
+    parameter declared with a fixed wide width cannot. Its index must be a provably
+    compile-time-constant expression resolving to an integer from 0 through N−1, not a
     runtime-dependent value. `addc`'s special lane-0 and lane-1 projections remain distinct from a
     two-word wide group. `addc` and `subc` lane 0 selects a destination word; lane 1 selects an
     unmaterialized CCR value, so `(cc (lane 1 ?step))` is valid while `(cc ?step)` is not. Each
@@ -179,16 +188,17 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     `(replace-lane ?target <lane-index> <word-expression>)`. It selects one lane of an existing
     two-, three-, or four-word wide value held in a binding. It updates that binding's current wide
     value, preserving its width and other lanes rather than producing a distinct wide value, and
-    yields the updated wide value. A binding's width may change over time, but each static
-    `replace-lane` site requires one provable supported width on every reachable path after the word
-    expression and its nested effects finish. Multiple possible widths at that update invalidate
-    the site even when its index fits all of them; separate sites with known widths remain valid.
-    This does not require runtime width tracking. For the proven width N, replacement selects one
-    zero-based lane from 0 through N−1 using a provably compile-time-constant expression, not a
-    runtime-dependent index; the replacement word need not be constant. Unlike construction,
-    replacement need not cover every lane. Its target directly names an existing wide-value
-    binding, not an arbitrary wide-value expression or a newly introduced binding. For now, only
-    body-local bindings are valid targets, including visible enclosing-body bindings and routine
+    yields the updated wide value. An ordinary local's width may change over time; a parameter's
+    declared fixed wide width cannot. Each static `replace-lane` site still requires one provable
+    supported width on every reachable path after the word expression and its nested effects finish.
+    Multiple possible widths at that update invalidate the site even when its index fits all of
+    them; separate sites with known widths remain valid. This does not require runtime width
+    tracking. For the proven width N, replacement selects one zero-based lane from 0 through N−1
+    using a provably compile-time-constant expression, not a runtime-dependent index; the
+    replacement word need not be constant. Unlike construction, replacement need not cover every
+    lane. Its target directly names an existing wide-value binding, not an arbitrary wide-value
+    expression or a newly introduced binding. For now, only body-local bindings are valid targets,
+    including visible enclosing-body bindings and routine
     parameters holding supported-width wide values; a mutable global is not a valid target. Routine
     parameters need not have been introduced by `bind`. Replacing a routine parameter's lane changes
     only the callee's binding; the caller may explicitly bind a returned updated value. The

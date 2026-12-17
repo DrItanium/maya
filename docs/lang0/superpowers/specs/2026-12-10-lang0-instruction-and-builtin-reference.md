@@ -115,8 +115,14 @@ rather than inferred for the whole catalog.
   an ordinary call supplies exactly one argument expression for each declared parameter. `$?name`
   does not expand a multifield into arguments, and a wide-value argument does not implicitly
   expand into words. Variadic parameters and explicit expansion of multifield or wide-value
-  arguments are deferred; parameter-list grammar, value-kind compatibility, machine placement and
-  returns remain open.
+  arguments are deferred. Each parameter explicitly restricts the type it accepts, including the
+  width of an accepted fixed-width wide value; call arguments and each later `bind` to the
+  parameter must meet the same restriction. `replace-lane` preserves a declared wide width;
+  incompatible rebinding is invalid. Ordinary locals may still change kinds or widths under
+  their use-site checks. A floating-point value is not implicitly viewed as ordinal bits for
+  bit-oriented use; explicit reinterpretation remains a separate design. Exact CLIPS-inspired
+  restriction grammar, accepted type vocabulary, indirect-call signature checks, machine
+  placement and returns remain open. Method overloading is not established.
 - **Machine relationship:** i960 `call` encodes an IP-relative displacement and may be used for a
   known, locally encodable function. A static name outside the translation unit uses `callx`, as
   does a dynamic variable-held target. A variable-held function may use direct `call` only when its
@@ -211,11 +217,12 @@ rather than inferred for the whole catalog.
   unchanged; the updated value may instead be returned and explicitly bound by the caller. The
   operand order is binding target, lane index, replacement word expression. The bound value may
   come from a load, construction, or another producer. Replacement is separate from ordinary `lane`
-  projection, which yields a word value rather than a writable alias. A binding may have different
-  widths at different points, but the value updated at each static `replace-lane` site must have
-  one provable supported width on every reachable path after the word expression's nested effects
-  finish. Multiple possible widths at that update are invalid even if the index fits all of them;
-  use separate sites with known widths instead. No runtime width tracking is implied. For its
+  projection, which yields a word value rather than a writable alias. An ordinary local may have
+  different widths at different points, but a parameter's declared fixed wide width cannot
+  change. The value updated at each static `replace-lane` site must still have one provable
+  supported width on every reachable path after the word expression's nested effects finish.
+  Multiple possible widths at that update are invalid even if the index fits all of them; use
+  separate sites with known widths instead. No runtime width tracking is implied. For its
   proven width N, the selected lane must be a zero-based integer from 0 through N−1, supplied by
   any provably compile-time-constant expression; runtime-dependent indices are invalid. The
   replacement word need not be constant. Its expression and nested effects complete before the
@@ -244,13 +251,15 @@ rather than inferred for the whole catalog.
 - **Effect and result:** Evaluate the expression, then update the nearest visible binding of
   `?name`, or introduce it in the nearest body-bearing scope. `bind` yields the assigned value, so
   it may be nested where that kind of value is allowed. A `void` expression cannot be the right-hand
-  side. Binding a CCR-only result carries its provenance for a later `(cc ...)` but not an ordinary
-  word; binding an EFA captures its register-field results once and retains the EFA item, not the
-  final numeric address. When the assigned expression is explicit register-only arithmetic, warn
-  if the assigned local value is never read before overwrite or scope exit on any reachable path,
-  whether or not `bind`'s yielded value is used elsewhere. A later read of a replacement value
-  does not use the earlier assignment. That warning does not remove the instruction, its operand
-  effects, or change CCR-only comparison errors.
+  side. Updating a typed parameter must satisfy its declared type and any fixed wide width, even
+  when `bind` is nested inside another expression. Ordinary unannotated locals retain their
+  site-checked flexibility. Binding a CCR-only result carries its provenance for a later `(cc ...)`
+  but not an ordinary word; binding an EFA captures its register-field results once and retains
+  the EFA item, not the final numeric address. When the assigned expression is explicit
+  register-only arithmetic, warn if the assigned local value is never read before overwrite or scope
+  exit on any reachable path, whether or not `bind`'s yielded value is used elsewhere. A later read
+  of a replacement value does not use the earlier assignment. That warning does not remove the
+  instruction, its operand effects, or change CCR-only comparison errors.
 - **Boundary:** A locally bound EFA may be reused as a MEM operand within its routine, but not
   passed as a function argument, returned, or stored in a nonlocal/global binding under the current
   EFA draft. A name's lexical scope is not a physical register allocation or a promise of
@@ -274,14 +283,15 @@ rather than inferred for the whole catalog.
   replaying its producer. The wide operand may be an expression, not only a body-local binding. At
   each static ordinary wide-group `lane` site, its evaluated operand must have one provable
   supported width N on every reachable path, after its nested effects. Multiple possible widths at
-  this read are invalid even if the index fits each; the binding may change width elsewhere.
-  The index must be a provably compile-time-constant expression resolving to an integer from 0
-  through N−1; runtime-dependent indices are invalid. The CCR-state design also gives `addc` and
-  `subc` special lane-0 and lane-1 projections, not ordinary two-word wide groups: lane 0 selects
-  a destination word and lane 1 selects an unmaterialized, live CCR value. `(cc (lane 1 ?step))`
-  uses it, while `(cc ?step)` is invalid. A separate explicit operation would materialize AC.cc
-  bits as an ordinary word; its spelling remains open. Each static `lane` site must prove one
-  interpretation on every reachable path. A mixture with ordinary wide-group selection is invalid
+  this read are invalid even if the index fits each; an ordinary local may change width elsewhere,
+  but a parameter's declared fixed wide width cannot. The index must be a provably
+  compile-time-constant expression resolving to an integer from 0 through N−1; runtime-dependent
+  indices are invalid. The CCR-state design also gives `addc` and `subc` special lane-0 and lane-1
+  projections, not ordinary two-word wide groups: lane 0 selects a destination word and lane 1
+  selects an unmaterialized, live CCR value. `(cc (lane 1 ?step))` uses it, while `(cc ?step)` is
+  invalid. A separate explicit operation would materialize AC.cc bits as an ordinary word; its
+  spelling remains open. Each static `lane` site must prove one interpretation on every reachable
+  path. A mixture with ordinary wide-group selection is invalid
   even if the chosen index exists in both: their lane-1 results have different kinds. Different
   `addc`/`subc` executions may still reach one site; lane 1 requires live CCR state on every
   relevant path. No general word lane becomes a writable alias.

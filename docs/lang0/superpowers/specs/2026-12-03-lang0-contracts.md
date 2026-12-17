@@ -19,10 +19,11 @@ ordinary infix operators. Recognition alone does not require current lang0 sourc
 target in `(bind ?x ...)` is a **binding** occurrence, which defines or updates `?x`; an occurrence
 of `?x` as an expression operand is a **use** of its current value. The token itself does not
 distinguish the two roles. `bind` changes the nearest visible variable's value, or introduces the
-name in the nearest body-bearing scope if it is not already visible. The compiler may describe that
-current value as data, an address, or a group of lanes while generating code; this description need
-not exist at runtime or remain the same after another `bind`. Low-level source explicitly selects
-the address, data, or lane it needs rather than relying on inference.
+name in the nearest body-bearing scope if it is not already visible. A typed routine parameter
+retains its declared restriction on every update. The compiler may describe a current value as
+data, an address, or a group of lanes while generating code; this description need not exist at
+runtime or remain the same after another `bind` to an ordinary local. Low-level source explicitly
+selects the address, data, or lane it needs rather than relying on inference.
 
 **Direction established:** Selecting a lane of a wide value yields that word's value, not an
 updatable view or an alias that can be written through. This does not require a physical register
@@ -51,15 +52,16 @@ spelling. Whether explicit conversions exist, and their source forms and contrac
 **Direction established for ordinary wide-group `lane`:** `(lane <lane-index> <wide-result>)` reads
 one word from its evaluated wide-value operand, which need not be a binding target. At each static
 `lane` site, that operand must have one provable supported width N on every reachable path when its
-value is produced, after its nested effects. A binding may hold other widths elsewhere, but
-multiple possible widths at this read are invalid even when the index fits each. The index must
-resolve to a zero-based integer from 0 through N−1 through a provably compile-time-constant
-expression; a runtime-dependent index is invalid. This does not impose `replace-lane`'s body-local
-target restriction on a read. `addc`/`subc` have separate source-level projections, not ordinary
-two-word groups: lane 0 is a word and lane 1 is an unmaterialized CCR value requiring live state.
-Each static `lane` site must have one provable interpretation on every reachable path: ordinary
-wide-group word selection or an `addc`/`subc` result projection. Mixing these at a site is invalid
-even when the index is legal for both: lane 1 of the latter yields a CCR value rather than a word.
+value is produced, after its nested effects. An ordinary local binding may hold other widths
+elsewhere, but a parameter's declared fixed wide width cannot change. Multiple possible widths at
+this read are invalid even when the index fits each. The index must resolve to a zero-based integer
+from 0 through N−1 through a provably compile-time-constant expression; a runtime-dependent index
+is invalid. This does not impose `replace-lane`'s body-local target restriction on a read.
+`addc`/`subc` have separate source-level projections, not ordinary two-word groups: lane 0 is a
+word and lane 1 is an unmaterialized CCR value requiring live state. Each static `lane` site must
+have one provable interpretation on every reachable path: ordinary wide-group word selection or an
+`addc`/`subc` result projection. Mixing these at a site is invalid even when the index is legal for
+both: lane 1 of the latter yields a CCR value rather than a word.
 Different `addc`/`subc` executions may reach one site if its special projection is valid on each
 path, including lane 1's CCR-liveness proof.
 
@@ -77,16 +79,17 @@ not the caller's binding. The updated value may be returned for the caller to bi
 binding cannot be a `replace-lane` target under the present contract. The target occurrence is a
 binding, not an expression-operand use. Operands occur in this order: binding target, lane index,
 replacement word expression. The bound value may come from any producer, including a load or
-construction. A binding may hold different widths at different points, but each static
-`replace-lane` site must have one provable supported width N for the value it updates on every
-reachable path. This proof concerns the binding after the word expression and its nested effects
-finish, not a snapshot from before them. A site with multiple possible widths is invalid even if
-the selected index fits every width; separate sites with known widths remain possible. No runtime
-width tracking is introduced by this rule. For the site's proven width N, the index must be a
-zero-based integer from 0 through N−1, supplied by any provably compile-time-constant expression.
-A runtime-dependent index is invalid. The replacement word need not be constant, as with
-construction. Its expression and nested effects finish before updating the target binding. A read
-of that binding within the expression precedes this `replace-lane` update. For example,
+construction. An ordinary local binding may hold different widths at different points; a
+parameter's declared fixed wide width is invariant. Each static `replace-lane` site must still
+have one provable supported width N for the value it updates on every reachable path. This proof
+concerns the binding after the word expression and its nested effects finish, not a snapshot from
+before them. A site with multiple possible widths is invalid even if the selected index fits every
+width; separate sites with known widths remain possible. No runtime width tracking is introduced
+by this rule. For the site's proven width N, the index must be a zero-based integer from 0 through
+N−1, supplied by any provably compile-time-constant expression. A runtime-dependent index is
+invalid. The replacement word need not be constant, as with construction. Its expression and
+nested effects finish before updating the target binding. A read of that binding within the
+expression precedes this `replace-lane` update. For example,
 `(replace-lane ?words 1 (lane 0 ?words))` reads lane 0 before lane 1 is replaced.
 Replacement selects one lane; construction instead supplies every lane. If a nested expression
 updates the same binding, the outer `replace-lane` uses its current value. It preserves nested
@@ -151,9 +154,9 @@ are known and others are runtime-dependent, specialize eligible known portions o
 work for that call site and leave unresolved work for runtime. This does not elide reached explicit
 Layer 0 instructions, EFA register-field computations, or observable effects, and does not make an
 unresolved result valid in a compile-time-only position. Beyond the shared explicit call shape
-below, parameter binding and lowering are not yet specified; revisit this direction after the
-remaining call contracts are documented. It may change in that design, rather than establishing a
-final specialization mechanism now.
+below, parameter binding and call-opcode selection are established, but specialization and detailed
+lowering are not; revisit this direction after the remaining call contracts are documented. It may
+change in that design, rather than establishing a final specialization mechanism now.
 
 **Direction established for EFA results:** `(effective-address ...)` produces a conceptual item
 describing the address calculation that an i960 MEM instruction performs when it executes, not an
@@ -450,8 +453,26 @@ argument does not expand its current multifield value into multiple arguments, n
 fixed-width wide value expand it into word arguments; neither spelling is an implicit conversion.
 Whether lang0 later provides an explicit expansion operation for multifields or wide values is a
 separate question. Variadic parameters, including a possible final multifield parameter and how it
-would receive excess arguments, are deferred without a source form or contract. The parameter-list
-grammar, argument-kind compatibility, machine argument placement, and return mechanism remain open.
+would receive excess arguments, are deferred without a source form or contract.
+
+**Direction established for parameter type restrictions:** Every parameter explicitly declares the
+type of argument value it accepts; the compiler/interpreter does not infer the entire call contract
+solely from uses within the body or from call sites. If it accepts a fixed-width wide value, its
+restriction identifies the accepted width; a wide value and a multifield are still different kinds
+regardless of `?name` or `$?name` spelling. Type-restriction subexpressions in CLIPS functions and
+methods motivate the source direction, but no particular restriction form or vocabulary is
+established here. At a call, each argument must meet its corresponding parameter's declared
+restriction; no implicit conversion or expansion follows from the variable token's spelling.
+The declaration remains an invariant of the fresh callee-local parameter binding: each later
+`bind` to the parameter must produce a value satisfying the same type and any fixed wide width.
+`replace-lane` preserves the declared width. An incompatible nested `bind` is invalid at that
+update even if an enclosing expression would later yield a compatible value. Ordinary unannotated
+locals retain their ability to change kinds and widths, subject to use-site checks. This helps
+select compatible operations but does not waive operand-kind checks: a floating-point value cannot
+implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
+it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
+restriction grammar, indirect-call signature checks, machine argument placement, and the return
+mechanism remain open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -470,11 +491,12 @@ required. A function reference is not automatically a raw source-level address. 
 relocations, range handling, nested-function lowering, address representation and cross-unit
 connection remain open.
 
-**Still to settle:** Specify parameter-list grammar, argument/result kind compatibility,
-activation and return behavior, direct nested access to live parent locals, indirect-call
-representation and lifetime, and the details of dynamically selecting a callable value. Variadic
-parameters and explicit argument expansion are separate deferred designs. The target's source
-position alone does not force use of the machine `call` opcode or a pre-argument target snapshot.
+**Still to settle:** Specify parameter-restriction syntax and accepted type kinds, return contracts,
+activation behavior, direct nested access to live parent locals, indirect-call signature checks and
+function-value lifetime, and the details of dynamically selecting a callable value. Method
+overloading, variadic parameters, explicit argument expansion, and bit reinterpretation are separate
+deferred designs. The target's source position alone does not force use of the machine `call` opcode
+or a pre-argument target snapshot.
 
 ## 6. Assembly entry points
 **Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing
