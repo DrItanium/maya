@@ -124,11 +124,21 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
    floating-point value is not implicitly treated as ordinal bits for bit-oriented use; any
    explicit reinterpretation needs a separate contract. This does not introduce method
-   overloading. Specify return contracts, activation and register-frame behavior, access to a
-   live parent's locals from a directly called nested function, and the representation and
-   lifetime of first-class function values. An otherwise resolvable user-defined call with known
-   arguments needs no declaration to be evaluated at compile time; its reached path must be fully
-   evaluable without runtime-mandatory operations or observable runtime effects. An explicit
+   overloading. Each function has one fixed return footprint of zero through four registers on
+   every normally completing path; `void` has a zero-register footprint. Where the body is
+   available, its final results may establish that count, but differing counts across normal
+   paths are invalid. The caller must know the count before consuming the call result; saving
+   data in its own stack frame does not stand in for this register-return contract. A function
+   returning a value also has one source result type compatible with every normally completing
+   path; matching register counts alone do not make different source types compatible. Callers
+   must use the returned value according to that type, not implicitly reinterpret its bits.
+   How the count and type are exposed when the body is unavailable, whether the result type is
+   declared or inferred, compatibility rules, and register placement remain open. Specify
+   activation and register-frame behavior, access to a live parent's locals from a directly
+   called nested function, and the representation and lifetime of first-class function values.
+   An otherwise resolvable call with known arguments needs no declaration to be evaluated at
+   compile time; its reached path must be fully evaluable without runtime-mandatory operations
+   or observable runtime effects. An explicit
    declaration of intent and other features may be designed later, separately from this automatic
    rule. Provisionally, a call with some known and some runtime-dependent arguments specializes
    its eligible known work at the call site, leaving the rest for runtime. Revisit this direction

@@ -41,7 +41,14 @@ scheduling out of the source-level structural discussion for now.
   when one exists. When its final form is `void` or the body is empty, the routine has no return
   value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
   symbols; `FALSE` is not a general fallback for missing routine results or `void` forms. The
-  spelling of the routine-defining head is not yet fixed.
+  spelling of the routine-defining head is not yet fixed. Each function uses one fixed return
+  footprint of zero through four registers across normally completing paths; `void` uses zero.
+  Its body may establish that count when available, but paths with different counts are invalid.
+  A caller must know the count to consume the result; storing data in the caller's stack frame
+  is not an alternative return transport. A value-returning function also has one source result
+  type compatible with every normally completing path. Matching return counts alone do not allow
+  incompatible source types or implicit bit reinterpretation by callers. Type compatibility,
+  declaration versus inference, and register placement remain open.
 - Lang0 exposes one `call` operation for named or variable-held callable function targets. Its
   arguments initialize fresh callee-local parameter bindings. Rebinding a parameter changes only
   that binding, not the caller's binding, as already specified for `replace-lane` on a wide-valued
@@ -50,12 +57,12 @@ scheduling out of the source-level structural discussion for now.
   target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
   expression per declared parameter, with no implicit multifield or wide-value expansion.
   Variadic parameters and explicit expansion require separate designs. Parameter-list grammar,
-  machine argument placement, and return mechanics remain open. Each parameter explicitly declares
-  its accepted type; a fixed-width wide-value restriction includes its width. The precise
-  CLIPS-inspired restriction subform and type vocabulary are not specified, nor is method
-  overloading introduced. The declaration stays invariant for the callee's parameter binding:
-  later `bind` updates must meet the same type and fixed width. Ordinary locals may still change
-  kinds or widths. A floating-point value is not implicitly interpreted as ordinal bits for
+  machine argument placement, return-register placement, and result-type grammar remain open. Each
+  parameter explicitly declares its accepted type; a fixed-width wide-value restriction includes
+  its width. The precise CLIPS-inspired restriction subform and type vocabulary are not specified;
+  method overloading is not introduced. The declaration stays invariant for the callee's parameter
+  binding: later `bind` updates must meet the same type and fixed width. Ordinary locals may still
+  change kinds or widths. A floating-point value is not implicitly interpreted as ordinal bits for
   bit-oriented use; explicit reinterpretation needs its own contract.
 - A head is the initial symbol in a form, not an optional body name following it. `progn` is the
   established layer-0 head for an eager ordered body, whether anonymous or named; its optional

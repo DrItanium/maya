@@ -280,6 +280,20 @@ item cannot return that item from the routine. `TRUE` and `FALSE` are reserved f
 distinct Boolean type, not ordinary symbol values. `FALSE` is not a general fallback for missing
 routine results or `void` forms.
 
+**Direction established for function results:** A function has one fixed count of zero through four
+registers carrying its return value across all normally completing paths. A `void` result uses zero
+return registers; a value-producing path cannot alternate with a `void` path in the same function.
+When its body is available, the final results may establish the count, but differing counts on
+reachable normal completions are invalid. A value-returning function also has one source result
+type with which every normally completing path must be compatible. Equal register counts do not
+alone make differing source types compatible: a caller must consume the result according to the
+function's type, without an implicit bit reinterpretation. This requirement does not fix the type
+vocabulary, compatibility rules, or whether the type is declared or inferred. The caller must know
+the register count before consuming the result; how the count and type are made available when the
+body is unavailable remains open. Saving data to the caller's stack frame is not a return-register
+alternative. Exact register placement, the final-form result rule, and the separate EFA/CCR return
+restrictions remain as before.
+
 **Direction established for layer-0 body completion:** An eager `progn` may contain zero forms,
 whether named or anonymous. Entering an empty `progn` performs no body-form effects and completes
 normally as `void`, supplying no ordinary value or implicit `FALSE`; it is invalid where an ordinary
@@ -472,7 +486,7 @@ select compatible operations but does not waive operand-kind checks: a floating-
 implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
 it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
 restriction grammar, indirect-call signature checks, machine argument placement, and the return
-mechanism remain open.
+mechanism beyond the fixed footprint and compatible source result type remain open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -491,9 +505,11 @@ required. A function reference is not automatically a raw source-level address. 
 relocations, range handling, nested-function lowering, address representation and cross-unit
 connection remain open.
 
-**Still to settle:** Specify parameter-restriction syntax and accepted type kinds, return contracts,
-activation behavior, direct nested access to live parent locals, indirect-call signature checks and
-function-value lifetime, and the details of dynamically selecting a callable value. Method
+**Still to settle:** Specify parameter-restriction syntax and accepted type kinds, result-type
+declaration or inference and compatibility rules, exact return-register placement, how a caller
+learns the result type and footprint of a function whose body is unavailable, activation behavior,
+direct nested access to live parent locals, indirect-call signature checks and function-value
+lifetime, and the details of dynamically selecting a callable value. Method
 overloading, variadic parameters, explicit argument expansion, and bit reinterpretation are separate
 deferred designs. The target's source position alone does not force use of the machine `call` opcode
 or a pre-argument target snapshot.

@@ -122,7 +122,17 @@ rather than inferred for the whole catalog.
   their use-site checks. A floating-point value is not implicitly viewed as ordinal bits for
   bit-oriented use; explicit reinterpretation remains a separate design. Exact CLIPS-inspired
   restriction grammar, accepted type vocabulary, indirect-call signature checks, machine
-  placement and returns remain open. Method overloading is not established.
+  argument placement and result-type grammar remain open. Method overloading is not established.
+- **Returns:** Each function has one fixed register-return count between zero and four on every
+  normally completing path. `void` has a zero-register footprint; a function cannot return
+  different counts on different normal paths. Where available, the body's final results may
+  establish the count. The caller must know it before consuming the result, even when the body
+  is unavailable; how that information is exposed is open. Saving data in the caller's stack
+  frame is not a return-register alternative. A value-returning function also has one source
+  result type compatible with every normally completing path. Matching register counts alone
+  does not make source types compatible; callers cannot implicitly reinterpret returned bits.
+  Type declaration or inference, compatibility rules, register placement, and how an unavailable
+  body exposes its result type remain open.
 - **Machine relationship:** i960 `call` encodes an IP-relative displacement and may be used for a
   known, locally encodable function. A static name outside the translation unit uses `callx`, as
   does a dynamic variable-held target. A variable-held function may use direct `call` only when its

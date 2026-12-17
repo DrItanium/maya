@@ -174,7 +174,14 @@ argument it accepts, including width when it accepts a fixed-width wide value. T
 CLIPS-inspired restriction subform is open. The restriction also applies to later `bind` updates
 to the parameter; an incompatible rebinding is invalid, while `replace-lane` preserves a declared
 wide width. Ordinary locals may still change kinds or widths. Method overloading is not part of
-this contract.
+this contract. Each function has one fixed return footprint of zero through four registers on
+every normally completing path; `void` uses zero, and differing counts are invalid. The body may
+establish the count when available, but a caller must know it before using the result. Caller-frame
+stack storage is not a substitute for this return transport. A value-returning function has one
+source result type compatible with all normally completing paths; a shared register count is not
+sufficient to justify different interpretations. Callers cannot implicitly reinterpret its bits.
+Result-type grammar and compatibility, register placement, and how type and footprint are known
+when the body is unavailable remain open.
 
 A locally encodable function known at the call site may use i960 `call` with an IP-relative
 displacement. A named function outside the current translation unit instead uses `callx`, as does a
