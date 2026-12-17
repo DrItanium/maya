@@ -94,7 +94,7 @@ local variable may hold a reference to a named body without changing the body's 
 The same `INSTANCE_NAME` convention is proposed for function names: a function can be understood as
 a named body with parameters and invocation/return behavior layered on top. This does not yet equate
 branching to a body's entrance with calling a function; a call may need its own activation and
-return path. The exact routine header and invocation syntax remain open.
+return path. The exact routine header and remaining invocation semantics remain open.
 
 `[check]` is not a symbol value, a `?check` binding, a CLIPS instance created at runtime, or
 necessarily a materialized address. The CLIPS scanner already emits an `INSTANCE_NAME` token
@@ -147,7 +147,7 @@ the name itself stays fixed even if a variable holding its reference is subseque
 Returning the value can carry a reference outside the name's lexical scope without making the name
 itself visible there. Invocation of a function value must still honor the function's parameters,
 call boundary, and return behavior, not behave like a raw `b` into its body. The representation of
-the value, indirect-call syntax, and code-residency requirements are not yet specified.
+the value and code-residency requirements are not yet specified.
 
 For this initial design, a returned or otherwise first-class nested function must not need
 parent-local variables or parameters captured from a particular invocation. A nested function with
@@ -159,6 +159,27 @@ restriction is about carrying captured *lexical activation* state in a value, no
 prohibition on separately defined nonlocal data whose access and lifetime are specified elsewhere.
 How a direct nested call accesses the live parent state during lowering still needs a contract; a
 direct call must not assume a captured environment object already exists.
+
+Lang0 exposes one `call` operation for named and variable-held function targets:
+`(call [function] <arguments>...)` and `(call ?function <arguments>...)`, respectively. The target
+precedes the arguments; source does not distinguish i960 `call` from `callx`. This shared shape does
+not turn a non-function body reference into a callable function value, or a `b` to a named body into
+a call. Each parameter is a fresh callee-local binding initialized from its argument value; a
+callee's `bind` or `replace-lane` on that parameter does not update the caller's binding. Shared
+globals and explicit writes through passed addresses retain their separate effects. An ordinary
+call supplies one argument expression per declared parameter; `$?name` does not splice a multifield
+and a wide-value argument does not expand into word arguments. Variadic parameters and explicit
+argument expansion are separate deferred designs.
+
+A locally encodable function known at the call site may use i960 `call` with an IP-relative
+displacement. A named function outside the current translation unit instead uses `callx`, as does a
+dynamic variable-held function target. A variable-held target may use direct `call` when one
+locally encodable function is provable on every path reaching the call point, including changes
+caused by argument effects; otherwise it uses `callx`. Effective-address calculation for `callx` is
+internal and may use a static target or a register holding a target such as `[new]`. This does not
+extend source-level MEM effective-address items to calls or make a function reference a raw
+source-level address. Cross-unit connection and nested-function lowering, including access to
+parent-local state, remain separate questions.
 
 Non-function body references may also be held in **local** variables: `(bind ?destination [check])`
 is permitted when `[check]` resolves to a visible body name. `?destination` and `$?destination`
@@ -531,10 +552,14 @@ them.
   scope there. Genuinely runtime-selected destinations and the required body-address and
   indirect-transfer contracts remain separate questions; neither branch instruction is dynamically
   re-encoded.
-- **Function-value details:** What is the syntax for indirect calls, and how are callable values
-  represented and kept valid? How does a directly called nested function access an active parent's
-  locals? First-class conversion of such a function is initially an error; closure/environment
-  support can later remove that restriction without changing the validity of its direct calls.
+- **Function-value details:** Lang0 exposes one target-first `call` operation; the machine opcode is
+  chosen internally. A locally encodable fixed function may use i960 `call`; a dynamic variable-held
+  target or a static out-of-unit name uses `callx`. A variable-held function can use direct `call`
+  only when its identity is provably fixed at the call point, accounting for argument effects, and
+  the function is locally encodable. How are callable values represented and kept valid? How does a
+  directly called nested function access an active parent's locals? First-class conversion of such
+  a function is initially an error; closure/environment support can later remove that restriction
+  without changing its direct calls.
 - **Effective-address integration:** If a control-transfer operation accepts a body reference
   through an effective-address form, which components and body kinds are legal, and how does this
   interact with the call boundary? No current MEM-format source form is extended by this draft.

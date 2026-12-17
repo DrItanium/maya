@@ -99,16 +99,32 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    before execution to name one fixed eligible active body on every reachable taken path, transfers
    to that entrance instead of selecting a deferred arm. A false test does not read a variable-held
    destination. Genuinely runtime-selected targets and their lower-layer representation remain open.
-6. **Functions and calls:** Specify direct and indirect call forms, parameters and returns,
-   activation and register-frame behavior, access to a live parent's locals from a directly called
-   nested function, and the representation and lifetime of first-class function values. An
-   otherwise resolvable user-defined call with known arguments needs no declaration to be evaluated
-   at compile time; its reached path must be fully evaluable without runtime-mandatory operations or
-   observable runtime effects. An explicit declaration of intent and other features may be designed
-   later, separately from this automatic rule. Provisionally, a call with some known and some
-   runtime-dependent arguments specializes its eligible known work at the call site, leaving the
-   rest for runtime. Revisit this direction after call forms and semantics are documented; it may
-   change then.
+6. **Functions and calls:** Lang0 exposes one `call` operation for named and variable-held function
+   targets: `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
+   precedes the arguments; callers do not choose between i960 `call` and `callx` in source. A call
+   is distinct from a `b` to a body entrance. i960 `call` encodes a displacement relative to the
+   current IP, so it is an option for a known function local to the translation unit when its target
+   can be encoded. A static function name outside the unit instead requires i960 `callx`; cross-unit
+   connection is deferred. A dynamic variable-held target uses `callx` with internally calculated
+   effective addressing. A variable target whose identity is provably the same on every path
+   reaching its call site, after accounting for effects that change it, may use direct `call` if
+   that function is locally encodable; otherwise it uses `callx`. This does not make a function
+   reference a raw source-level address or require a programmer-written EFA item. Each parameter
+   receives its argument value in a fresh callee-local binding; rebinding that parameter changes no
+   caller binding. This does not prevent explicit updates to shared globals or memory through a
+   passed address. Ordinary calls require exactly one argument expression per declared parameter:
+   `$?name` does not splice a multifield, and a wide value does not expand into word arguments.
+   Variadic parameters, potentially represented by a trailing multifield variable, and any
+   explicit multifield or wide-value argument expansion need separate designs. Specify parameter
+   grammar, argument-kind compatibility, returns, activation and register-frame behavior, access to
+   a live parent's locals from a directly called nested function, and the representation and
+   lifetime of first-class function values. An otherwise resolvable user-defined call with known
+   arguments needs no declaration to be evaluated at compile time; its reached path must be fully
+   evaluable without runtime-mandatory operations or observable runtime effects. An explicit
+   declaration of intent and other features may be designed later, separately from this automatic
+   rule. Provisionally, a call with some known and some runtime-dependent arguments specializes its
+   eligible known work at the call site, leaving the rest for runtime. Revisit this direction after
+   the remaining call semantics are documented; it may change then.
 7. **Names across scopes and units:** Duplicate body names within one immediate parent or along an
    enclosing lexical scope chain are rejected, including nested shadowing; the same body name may be
    reused in non-overlapping lexical scopes. Tagged body names resolve throughout their parent scope

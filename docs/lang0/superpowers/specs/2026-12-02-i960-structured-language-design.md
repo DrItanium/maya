@@ -42,6 +42,15 @@ scheduling out of the source-level structural discussion for now.
   value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
   symbols; `FALSE` is not a general fallback for missing routine results or `void` forms. The
   spelling of the routine-defining head is not yet fixed.
+- Lang0 exposes one `call` operation for named or variable-held callable function targets. Its
+  arguments initialize fresh callee-local parameter bindings. Rebinding a parameter changes only
+  that binding, not the caller's binding, as already specified for `replace-lane` on a wide-valued
+  parameter. An explicit store through a passed address or update to a mutable global can still
+  affect shared state. The compiler/interpreter chooses i960 `call` or `callx` internally; call
+  target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
+  expression per declared parameter, with no implicit multifield or wide-value expansion.
+  Variadic parameters and explicit expansion require separate designs. Parameter-list grammar,
+  argument-kind compatibility, machine argument placement, and return mechanics remain open.
 - A head is the initial symbol in a form, not an optional body name following it. `progn` is the
   established layer-0 head for an eager ordered body, whether anonymous or named; its optional
   `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings

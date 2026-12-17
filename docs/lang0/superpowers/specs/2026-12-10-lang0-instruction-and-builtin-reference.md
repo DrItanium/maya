@@ -103,15 +103,38 @@ rather than inferred for the whole catalog.
   width-specific constraints, and lowering details. Older `(address-value ...)` examples predate the
   EFA rule.
 
-### `lda`, `bx`, `balx`, `callx` — MEM catalog candidates
-- The i960 format notes list address-producing `lda` and extended control-transfer instructions
-  among MEM operations. They do **not** make their lang0 source forms, result behavior, or legal
-  control-flow targets settled here. In particular, a source-level named-body reference is not
-  automatically a machine address, and a higher-level branch that lowers to a MEM opcode is not
+### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
+- **Source:** `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
+  precedes the arguments. There is no separate lang0 `callx` operation or source-level selector
+  for which i960 call instruction to use. A named non-function body reference is not a callable
+  function value.
+- **Parameters:** Each parameter is a fresh callee-local binding initialized from its
+  corresponding evaluated argument. `bind` or `replace-lane` on that parameter does not update the
+  caller's binding. This does not prevent an explicit store through a passed address or an update
+  to a shared mutable global. Argument effects follow the established left-to-right source order;
+  an ordinary call supplies exactly one argument expression for each declared parameter. `$?name`
+  does not expand a multifield into arguments, and a wide-value argument does not implicitly
+  expand into words. Variadic parameters and explicit expansion of multifield or wide-value
+  arguments are deferred; parameter-list grammar, value-kind compatibility, machine placement and
+  returns remain open.
+- **Machine relationship:** i960 `call` encodes an IP-relative displacement and may be used for a
+  known, locally encodable function. A static name outside the translation unit uses `callx`, as
+  does a dynamic variable-held target. A variable-held function may use direct `call` only when its
+  identity at the call point is provably the same on every reachable invocation path and the
+  function is locally encodable; the proof accounts for argument effects. `callx` may use a static
+  MEM target or a target loaded into a register and used as `abase`. The compiler/interpreter
+  calculates its effective address internally; source does not have to supply a MEM EFA item or a
+  raw machine address. Cross-unit connection, nested-function lowering, argument/return behavior,
+  and exact representation remain open.
+
+### `lda`, `bx`, `balx` — MEM catalog candidates
+- The i960 format notes list address-producing `lda` and extended branch instructions among MEM
+  operations. They do **not** make direct MEM-instruction lang0 source forms, result behavior, or
+  legal control-flow targets settled here. A higher-level branch that lowers to a MEM opcode is not
   necessarily a direct MEM-format lang0 form.
 - If a direct MEM-format lang0 instruction form is later specified, its address operand follows the
-  EFA draft. Whether control-transfer forms accept an EFA at all, and any instruction-specific
-  restrictions, remain separate decisions.
+  EFA draft. Whether branch forms accept an EFA at all, and any instruction-specific restrictions,
+  remain separate decisions.
 
 ### Conditional branches and test-if instructions — CTRL / COBR catalog candidates
 - The i960 list includes `be`/`bg` and other conditional branches in CTRL format, and `teste` and

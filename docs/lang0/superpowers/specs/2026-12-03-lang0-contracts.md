@@ -150,9 +150,10 @@ operations are eligible, and the full effect and evaluation contract, remain to 
 are known and others are runtime-dependent, specialize eligible known portions of the callee's
 work for that call site and leave unresolved work for runtime. This does not elide reached explicit
 Layer 0 instructions, EFA register-field computations, or observable effects, and does not make an
-unresolved result valid in a compile-time-only position. Call forms, parameter binding, and
-lowering are not yet specified; revisit this direction after the call contracts are documented.
-It may change in that design, rather than establishing a final specialization mechanism now.
+unresolved result valid in a compile-time-only position. Beyond the shared explicit call shape
+below, parameter binding and lowering are not yet specified; revisit this direction after the
+remaining call contracts are documented. It may change in that design, rather than establishing a
+final specialization mechanism now.
 
 **Direction established for EFA results:** `(effective-address ...)` produces a conceptual item
 describing the address calculation that an i960 MEM instruction performs when it executes, not an
@@ -425,7 +426,57 @@ effects, then perform the store.
 sketch, which uses `$?` for macro expansion, `$?*…*` for direct register access, and `?*…*` for
 addresses.
 
-## 5. Assembly entry points
+## 5. Function-call source shape
+**Direction established:** Lang0 exposes one `call` operation for both a named function and a
+variable holding an eligible callable function value: `(call [function] <arguments>...)` or
+`(call ?function <arguments>...)`. The target precedes the arguments. The choice of i960 `call` or
+`callx` belongs to the compiler/interpreter, not to distinct source operations or an explicit
+source selector. A bare `[function]` in a value position remains a function reference, not an
+invocation; `(b [name])` transfers to a body entrance, not a call. A non-function body reference
+does not become callable merely by supplying it to `call`.
+
+**Direction established for parameters:** Each parameter receives the corresponding evaluated
+argument value in a fresh binding owned by the called function's activation. Rebinding a parameter
+with `bind` changes that callee-local binding, not the caller's binding that supplied the argument.
+The same rule applies to `replace-lane` on a wide-valued parameter: propagating the callee's updated
+value back requires the caller to explicitly bind a returned updated value. This describes binding
+identity, not a mandatory copy of underlying memory or a physical register allocation. If a
+parameter holds an address, an explicit store through it can change shared memory; an explicit
+update to a mutable global also remains visible to the caller. Call arguments' observable effects
+follow the existing left-to-right rule. An ordinary call supplies exactly one argument expression
+for each declared parameter; mismatched counts are invalid. An argument expression supplies one
+value, subject to the parameter's still-open value-kind compatibility rules. Using `$?name` as an
+argument does not expand its current multifield value into multiple arguments, nor does passing a
+fixed-width wide value expand it into word arguments; neither spelling is an implicit conversion.
+Whether lang0 later provides an explicit expansion operation for multifields or wide values is a
+separate question. Variadic parameters, including a possible final multifield parameter and how it
+would receive excess arguments, are deferred without a source form or contract. The parameter-list
+grammar, argument-kind compatibility, machine argument placement, and return mechanism remain open.
+
+**Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
+IP, so a known function local to the translation unit may use it when the target is encodable. A
+static function name outside the current translation unit instead uses i960 `callx`; the
+compiler/linker/interpreter is responsible for connecting units, with that mechanism deferred. A
+genuinely runtime-selected function target held in a variable uses `callx`, with effective
+addressing calculated internally. If that variable identifies the same function at the call point
+on every reachable invocation path, the compiler/interpreter may lower its source call to direct
+`call` when the function is locally encodable; otherwise it uses `callx`. The fixed-target proof
+must account for changes to the binding, including effects of argument evaluation, rather than
+assuming that an earlier value remains current. This does not impose the single-target requirement
+for branches to non-function bodies on runtime-selected function calls. A `callx` may also use a
+statically known target through its MEM addressing modes, or the compiler may materialize a target
+such as `[new]` in a register and use `callx` with an implicit `abase`; no source-level EFA item is
+required. A function reference is not automatically a raw source-level address. Precise
+relocations, range handling, nested-function lowering, address representation and cross-unit
+connection remain open.
+
+**Still to settle:** Specify parameter-list grammar, argument/result kind compatibility,
+activation and return behavior, direct nested access to live parent locals, indirect-call
+representation and lifetime, and the details of dynamically selecting a callable value. Variadic
+parameters and explicit argument expansion are separate deferred designs. The target's source
+position alone does not force use of the machine `call` opcode or a pre-argument target snapshot.
+
+## 6. Assembly entry points
 **Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing
 handwritten assembly to enter the assembler directly without being forced through the CLIPS reader.
 If inline raw assembly is later supported, specify its operand, side-effect, and register-clobber
