@@ -228,10 +228,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    data in the caller's stack frame does not replace this contract. Matching register counts
    alone do not make different source types compatible; callers cannot implicitly reinterpret
    returned bits. An indirect call with multiple possible callees requires the same declared
-   source result type (or all `void`) and footprint. A directly final bare integral literal can
-   take a compatible type and width from the result declaration if its value is representable:
-   nonnegative literals are ordinal and negative literals are integer. This does not convert an
-   already typed result or type a literal nested inside a final `bind` or store. The exact
+   source result type (or all `void`) and footprint. Ordinary bare integral literals default to
+   a 32-bit word type: nonnegative values are ordinal and negative values are integer. A bare
+   integral literal directly final in a function can instead take a compatible type and width
+   from its result declaration if its value is representable. This does not convert an already
+   typed result or type a literal nested inside a final `bind` or store. Floating-point literals
+   are separately recognizable, but their concrete type and width remain open. The exact
    declaration grammar, type vocabulary, individual type-to-footprint assignments, type-name
    identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)

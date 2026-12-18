@@ -254,9 +254,10 @@ completion must match the declared type and count rather than establish them by 
 Each value-producing normal completion must yield the declared source type itself; sharing a
 register count with a different type does not suffice. An explicit source view or conversion can
 instead yield the declared type. A mismatch is a source error in the function body even when
-no caller uses the result. A directly final bare integral literal may take a compatible concrete
-type and width from the result declaration if representable: nonnegative values are ordinal and
-negative values are integer. This does not type nested literals through a final `bind` or store.
+no caller uses the result. Ordinary bare integral literals default to a 32-bit word type:
+nonnegative values are ordinal and negative values are integer. A directly final literal may
+instead take a compatible type and width from the result declaration if representable. This
+does not type nested literals through a final `bind` or store.
 Each admissible source result type fixes exactly one return-register footprint; a different
 declared count is a source error at the function declaration, not an alternative representation.
 Returns use the fixed prefix of `g0`–`g3`: one register uses `g0`, two use `g0`–`g1`, three use

@@ -81,7 +81,8 @@ These field names and encoded ranges do not determine the source type of a bare 
 zero and positive literal values are ordinal, while negative literal values are integer. Thus a
 positive literal can still supply `displacement` when its resolved constant fits the signed field.
 The field-range checks apply to resolved constant values, including folded expressions and
-bindings, independently of the direct-final function-result typing rule. See the
+bindings, independently of the ordinary word-width literal default and the direct-final
+function-result typing rule. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
 `offset` and `displacement` may contain a numeric literal, a binding whose current value is known to

@@ -33,6 +33,6 @@ in width. Every reachable normal completion must yield its function's declared s
 type (or `void`) and footprint; see the
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md). A directly final
 bare integral literal may take a compatible concrete type and width from the result declaration
-within its sign-determined category; see the
+instead of its ordinary word-width default, within its sign-determined category; see the
 [integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 Type-name identity, other literal typing, and cross-unit declaration matching remain open.

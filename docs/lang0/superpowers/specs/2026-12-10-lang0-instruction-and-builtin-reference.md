@@ -205,9 +205,10 @@ rather than inferred for the whole catalog.
   completing path must match both declared properties; a value path yields the declared source
   type itself, not a different type with the same footprint. An explicit source view or conversion
   may yield the required type; otherwise a mismatched completion is a source error in the function
-  body even if callers ignore it. A bare integral literal directly final in a function can take
-  a compatible declared type and width if representable, with nonnegative values ordinal and
-  negative values integer; a final `bind` or store does not pass this context to its operand.
+  body even if callers ignore it. Ordinary bare integral literals default to a 32-bit word
+  type: nonnegative values are ordinal and negative values are integer. A bare integral literal
+  directly final in a function can instead take a compatible declared type and width if
+  representable; a final `bind` or store does not pass this context to its operand.
   Final results validate rather than infer the contract. Return values use a fixed prefix: `g0`
   for one register, `g0`–`g1` for two, `g0`–`g2` for three, and `g0`–`g3` for four; `void`
   defines none. Callers use the declaration even for forward, recursive, and external calls.

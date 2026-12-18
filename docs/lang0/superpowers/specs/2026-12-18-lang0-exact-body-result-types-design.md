@@ -29,8 +29,9 @@ or change the selected deferred body's explicit-exit requirement.
 Matching source type identity need not require identical spelling if later alias rules establish
 that two type names denote the same type; no such alias rules are fixed here. The accepted result
 types, their individual footprint assignments, and other literal typing remain open. A directly
-final bare integral literal may take a compatible type and width from the result declaration,
-without changing its sign-determined ordinal or integer category; see the
+final bare integral literal may take a compatible type and width from the result declaration
+instead of its ordinary word-width default, without changing its sign-determined ordinal or
+integer category. A final `bind` or store does not pass that context into its operand; see the
 [integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 This rule checks a function body's normal completions, not the separate proof that every
 possible callee of an indirect call declares the same result type and footprint, and not

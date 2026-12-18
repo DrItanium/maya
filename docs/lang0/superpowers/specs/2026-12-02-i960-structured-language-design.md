@@ -16,7 +16,8 @@ scheduling out of the source-level structural discussion for now.
 - The scanner distinguishes symbols, strings, integers, floats, instance names, local and global
   single-/multifield variables, bare wildcards, and the `~`, `&`, `|` connective-constraint tokens.
   The connective constraints are currently unused by lang0. Form heads such as `load` are ordinary
-  symbols, not new lexer tokens.
+  symbols, not new lexer tokens. A floating-point literal is recognizable as such, regardless of
+  its sign; its concrete source type and width remain open.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. Aligned wide-register bases are
   preferred for performance; the call-argument policy below permits unaligned bases with a warning.
@@ -57,9 +58,10 @@ scheduling out of the source-level structural discussion for now.
   cannot satisfy it without an explicit source view or conversion yielding the declared type.
   Matching return counts alone do not allow implicit bit reinterpretation by callers. Exact
   result declaration grammar, individual type-to-footprint assignments, type-name identity, and
-  other literal typing remain open. A directly final bare integral literal may take a compatible
-  concrete result type and width if representable, with nonnegative values ordinal and negative
-  values integer; this does not type nested literals through `bind` or a store. See the
+  other literal typing remain open. Ordinary bare integral literals default to a word-width
+  type: nonnegative values are 32-bit ordinal and negative values are 32-bit integer. A directly
+  final bare integral literal may instead take a compatible concrete result type and width if
+  representable; this does not type nested literals through `bind` or a store. See the
   [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
   [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the
   [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).

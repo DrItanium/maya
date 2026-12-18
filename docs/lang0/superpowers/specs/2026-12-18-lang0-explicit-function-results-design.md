@@ -26,7 +26,8 @@ type. An empty body or final `discard` completes as `void`; a final store return
 A mismatch is a source error before execution, even if a caller ignores the result. See the
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md).
 A directly final bare integral literal may take a compatible concrete type and width from this
-declaration while retaining its value-determined ordinal or integer category; see the
+declaration instead of its ordinary word-width default while retaining its value-determined
+ordinal or integer category; see the
 [integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 Paths that explicitly transfer and do not normally complete do not supply a result on that edge.
 This does not add an early-return or breakout operation or change a selected deferred body's

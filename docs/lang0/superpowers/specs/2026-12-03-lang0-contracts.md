@@ -286,6 +286,15 @@ item cannot return that item from the routine. `TRUE` and `FALSE` are reserved f
 distinct Boolean type, not ordinary symbol values. `FALSE` is not a general fallback for missing
 routine results or `void` forms.
 
+**Direction established for bare numeric literals:** An ordinary bare integral literal defaults
+to a word-width type: values of zero or greater are 32-bit ordinal, and negative values are
+32-bit integer. A different type or width must be explicit where supported; an ordinary
+consumer does not silently widen an unrepresentable literal. The scanner distinguishes
+floating-point literals from integral literals, regardless of sign; their concrete type,
+width, and result-typing rules remain open. Encoded EFA fields still check resolved constants
+against their own numeric ranges rather than requiring a typed word-width operand. See the
+[integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
+
 **Direction established for function results:** Every function explicitly declares a source
 result type (or `void`) and one fixed return footprint of zero through four registers, whether
 its body is available or only an external declaration is available. An omitted result declaration
@@ -296,20 +305,20 @@ value-producing path must yield the declared source type itself, not a different
 its footprint. A mismatched completion is a source error in the function body even if the result
 is unused; an explicit view or conversion in the source may yield the declared type. A bare
 integral literal used directly as the final form may instead take a compatible concrete type and
-width from that declaration, provided its value is representable: zero and positive values are
-ordinal, while negative values are integer. This does not implicitly convert an already typed
-result or propagate the result type into a literal nested in a final `bind` or store. The body
-validates the contract rather than establishing it by inference. A value-producing path cannot
-alternate with a `void` path in the same function. The fixed return registers are the
-corresponding prefix of the i960 globals: one uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`,
-and four use `g0`–`g3`; `void` defines none. Equal register counts alone do not make differing
-source types compatible: a caller consumes the declared type without implicit bit
-reinterpretation. The caller uses the declaration even for forward and recursive calls and when
-the body is unavailable; saving data to the caller's stack frame is not a return-register
-alternative. Exact declaration syntax, type vocabulary, individual type-to-footprint assignments,
-type-name identity, other literal typing, and cross-unit matching remain open. The fixed placement
-applies to direct and indirect calls; it does not settle argument placement or other register
-preservation, or alter final-form results and the separate EFA/CCR return restrictions. See the
+width from that declaration rather than its ordinary word-width default, provided its value is
+representable. This does not implicitly convert an already typed result or propagate the result
+type into a literal nested in a final `bind` or store. The body validates the contract rather
+than establishing it by inference. A value-producing path cannot alternate with a `void` path in
+the same function. The fixed return registers are the corresponding prefix of the i960 globals:
+one uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines none.
+Equal register counts alone do not make differing source types compatible: a caller consumes the
+declared type without implicit bit reinterpretation. The caller uses the declaration even for
+forward and recursive calls and when the body is unavailable; saving data to the caller's stack
+frame is not a return-register alternative. Exact declaration syntax, type vocabulary, individual
+type-to-footprint assignments, type-name identity, other literal typing, and cross-unit matching
+remain open. The fixed placement applies to direct and indirect calls; it does not settle argument
+placement or other register preservation, or alter final-form results and the separate EFA/CCR
+return restrictions. See the
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
