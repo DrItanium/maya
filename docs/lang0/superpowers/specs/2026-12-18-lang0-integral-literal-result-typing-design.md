@@ -65,8 +65,18 @@ Which symbols are chosen and how their format is selected remain open; how the s
 of infinity is expressed also remains open. A finite decimal literal that overflows its
 selected format remains a source error; it cannot produce infinity instead. The
 designated NaN symbols produce quiet NaNs only in all three formats; they do not
-directly construct signaling NaNs. Their payloads and sign bits, and the behavior of
-other operations that produce infinity or NaN at runtime remain open.
+directly construct signaling NaNs. Each source NaN uses the i960 standard quiet-NaN
+significand `1.1000...00`: the quiet fraction bit is one and every lower fraction bit
+is zero. With the sign bit set aside, the exact fields are:
+
+- Binary32: exponent `0xff`; 23-bit fraction `0x400000`.
+- Binary64: exponent `0x7ff`; 52-bit fraction `0x8000000000000`.
+- Intel 80-bit extended real: exponent `0x7fff`; 64-bit significand
+  `0xc000000000000000`, including its explicit integer bit and quiet fraction bit.
+
+The sign bit of a source NaN remains open. These symbols assign no other quiet-NaN
+payloads; future uses of other payloads remain open, as does the behavior of other
+operations that produce infinity or NaN at runtime.
 
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
@@ -118,7 +128,8 @@ be encountered at runtime.
 
 Other invalid-operation causes, operation-specific floating-point results and faults,
 and runtime overflow and underflow behavior remain to be specified. This mask rule
-does not select NaN payloads or sign bits or define a source spelling for signaling NaNs.
+does not require runtime NaN results to use the source symbols' payload, select NaN
+sign bits, or define a source spelling for signaling NaNs.
 
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit

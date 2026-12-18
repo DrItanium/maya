@@ -36,9 +36,13 @@ scheduling out of the source-level structural discussion for now.
   Future designated source symbols provide explicit positive and negative infinity
   and quiet NaN values in binary32, binary64, and Intel 80-bit extended real. They are not
   finite decimal literals or ordinary symbol values; their spellings and format
-  selection remain open, as do NaN payloads and sign bits. They do not directly
-  construct signaling NaNs. An overflowing finite decimal cannot produce an infinity
-  value.
+  selection remain open. They do not directly construct signaling NaNs. Source NaNs
+  use the i960 standard quiet-NaN significand `1.1000...00`: binary32 fraction
+  `0x400000`, binary64 fraction `0x8000000000000`, and Intel 80-bit extended real
+  significand `0xc000000000000000` with its explicit integer bit. Exponents are
+  all ones, and all fraction bits below the quiet bit are zero. Their sign bits
+  remain open, and these symbols do not assign any other quiet-NaN payloads.
+  An overflowing finite decimal cannot produce an infinity value.
   The parsing passes need enough decimal-source information even if a scanner token's
   value is already rounded to binary64. This does not specify a change to `next-token`
   or the tokenizer.
