@@ -380,19 +380,22 @@ transfer that escapes a value-used body remains invalid. Reaching the `progn`'s 
 re-entry completes it normally under its final form's existing result contract; an early
 result-bearing completion needs the separate breakout mechanism described above.
 
-**Direction established for a selected body's forward exit:** From inside an already selected
-branch-if `(body ...)`, the working `(b [after])` form may explicitly leave for a visible, lexically
-later eager named `progn` in the same activation whose result is **unused**. The target is entered
-for its effects, even if operations inside it yield values; it cannot supply an enclosing
-expression's result, including a routine's return value. The branch may skip intervening effectful
-forms, which run only on paths that reach them, provided required bindings, CCR liveness, and
-value-used-body restrictions hold on every reaching path. The branch-if's false continuation remains
-independent: it may reach the target sequentially or transfer elsewhere, without changing its
-established CCR behavior. This narrow exception to the active-target rule is not permission for
-other branch sites to enter an inactive body or an unselected deferred arm; a name's visibility
-alone is insufficient. A selected body may also use otherwise eligible explicit transfers to its
-current or an active enclosing body. Its required exit is not an implicit `b`, an ordinary value
-result, or a generic machine-address transfer.
+**Direction established for direct forward entry:** From inside an already selected branch-if
+`(body ...)`, the working `(b [after])` form may explicitly leave for a visible, lexically later
+eager named `progn` in the same activation whose result is **unused**. A directly named `b` from
+an ordinary eager `progn` used only for effects may also enter a later eager named sibling `progn`
+in their same immediate parent, likewise used only for effects. Each target is entered for its
+effects even if operations within it yield values; its result cannot feed an enclosing expression
+or routine return. Either branch may skip intervening effectful forms, which run on paths that
+reach them. Required bindings, CCR liveness, and value-used-body restrictions hold on every
+reaching path; the new case cannot escape a value-used body, including one used as a `discard`
+operand. The branch-if's false continuation remains independent: it may reach its target
+sequentially or transfer elsewhere, without changing its established CCR behavior. These bounded
+exceptions to active-target entry do not extend to variable-held `b`, branch-if's directly named
+or variable-held taken destination, other inactive bodies, or unselected deferred arms. A name's
+visibility alone is insufficient. A selected body may also use otherwise eligible transfers to
+its current or an active enclosing body. Its required exit is not an implicit `b`, an ordinary
+value result, or a generic machine-address transfer.
 
 **Current unreachable-form diagnostic:** A source form proven unreachable on **every valid
 control-flow path** receives a warning, not an error solely for being unreachable. Skipping a form

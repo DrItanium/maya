@@ -238,12 +238,14 @@ rather than inferred for the whole catalog.
   No branch-if yields a CCR or ordinary value, so `(cc (be ...))` and other expression-operand
   nesting of a branch-if are invalid. A selected inline arm can explicitly branch forward to a
   valid later eager named `progn` used only for effects through directly named `b`; the target's
-  result must not feed an enclosing expression or routine return. Intervening effects may be
-  skipped, and the false path may transfer elsewhere without reaching that target. This is not an
-  automatic taken-arm join or a permission for the branch-if itself to take a forward named
-  destination. Exact conditional-branch heads and genuinely runtime-selected branch targets remain
-  open; the CCR-before-target order is established. A local reference does not re-encode a branch
-  or automatically become a MEM EFA operand.
+  result must not feed an enclosing expression or routine return. A directly named `b` from an
+  ordinary effect-only eager `progn` can likewise enter a later eager sibling used only for effects
+  under the separate rule above. Intervening effects may be skipped, and the branch-if's false path
+  may transfer elsewhere without reaching the selected arm's target. Neither case creates an
+  automatic join or permits the branch-if itself to take a forward named destination.
+  Exact conditional-branch heads and genuinely runtime-selected branch targets remain open; the
+  CCR-before-target order is established. A local reference does not re-encode a branch or
+  automatically become a MEM EFA operand.
 - **Test-if result direction:** A test-if consumes an explicit live CCR reference and materializes
   its particular condition as an ordinary register-valued word, **1** when met and **0** otherwise.
   It does not extract AC.cc bits or change AC.cc. Its result is an ordinary word, not a CCR value:
@@ -417,17 +419,18 @@ rather than inferred for the whole catalog.
   source location; it produces neither an ordinary value nor a normally completing `void` result, so
   later forms are not reached on that transfer path even if another path can reach them. A form
   proven unreachable on every valid path currently warns rather than failing solely for deadness;
-  being skipped on only one path does not suffice. A directly named `b` within an already selected
-  arm alone may exit forward to a visible lexically later eager named `progn` used only for effects
-  when skipped required bindings, CCR liveness, and value-used-body restrictions allow it. Otherwise
-  branches are limited to the current active or an active enclosing body: this includes
-  `(b ?destination)` and a branch-if's directly named or proven variable-held taken destination. A
-  local variable must satisfy the pre-execution single-target proof; a branch-if's taken edge to
-  such a destination terminates that path as `b` does, while its false edge continues. These are not
-  automatically identical to i960 instruction operands or raw machine addresses, and the exception
-  adds no `bx` source form or MEM EFA control-transfer operand. Runtime-selected target
-  representation, other entry validity, invocation, and final instruction lowering remain in that
-  draft.
+  being skipped on only one path does not suffice. A directly named `b` in an already selected arm
+  may exit forward to a visible lexically later eager named `progn` used only for effects. A directly
+  named `b` in an ordinary effect-only eager `progn` may also enter a later eager sibling in the same
+  immediate parent, used only for effects. Both cases require valid bindings on every reaching path,
+  live explicit CCR references, and no escape from a value-used body. Otherwise branches are limited
+  to the current active or an active enclosing body: this includes `(b ?destination)` and a
+  branch-if's directly named or proven variable-held taken destination. A local variable must
+  satisfy the pre-execution single-target proof; a branch-if's taken edge to such a destination
+  terminates that path as `b` does, while its false edge continues. These are not automatically
+  identical to i960 instruction operands or raw machine addresses, and neither forward case adds a
+  `bx` source form or MEM EFA control-transfer operand. Runtime-selected target representation,
+  other entry validity, invocation, and final instruction lowering remain in that draft.
 - **Body-name uniqueness and resolution:** Two distinct bodies bearing the same name in one
   immediate parent, or a body reusing a name declared in an enclosing lexical scope, are a source
   error before execution, even if they are mutually exclusive or unreachable. Nested shadowing is

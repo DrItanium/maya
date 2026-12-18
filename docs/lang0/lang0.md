@@ -81,17 +81,17 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    form it requests no routine return value, not an early return. Direct intentional discard
    suppresses that operand's unused-result warning but not independent never-read-binding warnings.
 4. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active
-   body or an active enclosing body; a directly named `b` inside an already selected branch-if body
-   may exit to a visible, lexically later eager named `progn` outside that arm **used only for
-   effects**, subject to required-binding, CCR, and value-used-body checks. Its result cannot feed
-   an enclosing expression or routine return; intervening effects may be skipped on the transfer
-   path. This exception does not grant variable-held forward exits, direct branch-if forward
-   destinations, or entry to an unselected deferred body. Re-entry starts target-body bindings fresh
-   while enclosing bindings retain their values. Non-function body references cannot escape the
-   scope owning the target name: an assignment or return that would carry one outside that scope is
-   invalid even if no branch uses it. Decide whether future transfers to other sibling or inactive
-   bodies can preserve the established path-sensitive requirements. Lexical visibility alone does
-   not establish entry validity.
+   body or an active enclosing body. A directly named `b` may enter a visible, lexically later eager
+   named `progn` **used only for effects** from an already selected branch-if body or from an
+   ordinary effect-only eager sibling in the same parent. Its result cannot feed an enclosing
+   expression or routine return. Intervening effects may be skipped on the transfer path; required
+   bindings, CCR liveness, and value-used-body checks still apply. This does not grant variable-held
+   forward exits, direct branch-if forward destinations, other inactive-body entries, or entry to
+   an unselected deferred body. Re-entry starts target-body bindings fresh while enclosing bindings
+   retain their values. Non-function body references cannot escape the scope owning the target name:
+   an assignment or return that would carry one outside that scope is invalid even if no branch
+   uses it. Other forward-entry shapes remain open; lexical visibility alone does not establish
+   entry validity.
 5. **Conditional branch fallthrough:** A branch-if's CCR operand precedes its one taken destination.
    On a false test it skips that destination and reaches the next sibling form in the ordered body.
    Successive branch-ifs therefore appear in execution order and must each identify a live CCR
@@ -383,9 +383,11 @@ body on every reachable transfer path. A branch-if does not read its destination
 it skips that target and continues to the next sibling form, without producing a CCR result
 ([branch-if fallthrough](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#branch-if-fallthrough-sequences));
 a true edge to a named or variable-held destination transfers as `b` would. A selected inline
-`(body ...)` instead requires an explicit exit; only a directly named `b` within that arm has the
-narrow validated forward-target exception. This does not require dynamic re-encoding of an i960
-branch or settle body-address representation for genuinely runtime-selected targets.
+`(body ...)` instead requires an explicit exit. A directly named `b` from such an arm or from an
+ordinary effect-only eager sibling has the bounded forward-entry permission to a later eager
+named `progn` used only for effects; branch-if and variable-held branches do not. This does not
+require dynamic re-encoding of an i960 branch or settle body-address representation for genuinely
+runtime-selected targets.
 [Each re-entry starts fresh for target-body bindings](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md#fresh-body-local-bindings-on-entry),
 while enclosing bindings keep their current values and
 [CCR references remain path-sensitive](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#ccr-references-at-named-body-entrances).

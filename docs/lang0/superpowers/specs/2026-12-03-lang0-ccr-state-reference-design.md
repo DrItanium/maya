@@ -200,10 +200,11 @@ a self-back-edge within the same value-used eager `progn` is permitted when its 
 path-sensitive CCR uses are valid. That edge produces no value. If execution later reaches the eager
 `progn`'s bottom, it completes normally under its final form's existing result contract; an early
 completion with a result would need a separate breakout mechanism, not the branch-if. The
-narrow forward `b [after]` exit applies inside an already selected inline arm, not to a branch-if's
-directly named or variable-held taken destination. Referring to a target neither implicitly repeats
-an earlier comparison nor creates a function call. A runtime-selected branch destination would
-require a separate lower-layer contract.
+direct-name forward `b [after]` permissions apply inside an already selected inline arm or from
+an effect-only eager body to its later eager sibling in the same immediate parent, not to a
+branch-if's directly named or variable-held taken destination. Referring to a target neither
+implicitly repeats an earlier comparison nor creates a function call. A runtime-selected branch
+destination would require a separate lower-layer contract.
 
 The not-taken continuation is **not a value merge**. An operation inside a selected body may produce
 a value under that operation's own contract, but the selected path must explicitly transfer before
@@ -244,15 +245,15 @@ results outside branch-if sequences and any unmatched-body spelling are separate
   taken-versus-fallthrough paths.
 
 ### CCR references at named-body entrances
-For a body reached by normal entry or a permitted explicit back-edge, a consumer of `(cc ?state)`
-selects the **current result of that binding on each path reaching the consumer**. Different
-incoming paths, including different passes through the body, may have different CCR-producing
-executions bound to `?state`. This is valid only when, on **every** such path, the binding exists,
-its current result has explicit CCR provenance, and that producer's AC.cc version is still live at
-the consumer. A missing producer, or a clobber or call after the referenced producer without a newer
-live producer bound to `?state`, makes the use invalid on that path; a live producer on another path
-does not repair it. The proof is path-sensitive, not a requirement that all paths share one producer
-or a request to merge or materialize AC.cc.
+For a body reached by normal entry, a permitted explicit back-edge, or either direct forward entry,
+a consumer of `(cc ?state)` selects the **current result of that binding on each path reaching the
+consumer**. Different incoming paths, including different passes through the body, may have
+different CCR-producing executions bound to `?state`. This is valid only when, on **every** such
+path, the binding exists, its current result has explicit CCR provenance, and that producer's AC.cc
+version is still live at the consumer. A missing producer, or a clobber or call after the referenced
+producer without a newer live producer bound to `?state`, makes the use invalid on that path; a live
+producer on another path does not repair it. The proof is path-sensitive, not a requirement that all
+paths share one producer or a request to merge or materialize AC.cc.
 
 Each entry starts fresh for bindings owned by the entered body, so a body-local `?state` from an
 earlier pass cannot justify a read before rebinding on the new entry. An enclosing `?state` retains
@@ -275,9 +276,9 @@ reference, assuming the intervening branch operations preserve AC.cc:
 On normal entry, `be` consumes the `cmpi` result. On the back-edge, the update to the enclosing
 `?state` makes it refer to the `cmpo` result instead; `be` may consume that result if it is still
 live. If an intervening operation clobbered AC.cc without updating `?state`, the back-edge path
-would make the `be` use invalid. This rule does not admit general sibling or inactive-body targets
-beyond the selected-arm forward-exit exception, or change the separate restrictions on branching
-from a value-used body.
+would make the `be` use invalid. This rule also applies to a direct `b` from an effect-only eager
+body to its later eager sibling; it does not admit other sibling or inactive-body targets or
+change the separate restrictions on branching from a value-used body.
 
 Using a stale reference is an **error**. In this illustrative sequence, the first result still
 exists as a binding, but the second compare replaces its physical AC.cc state:
@@ -409,11 +410,13 @@ materialization operation. Exact carry initialization sequences remain open.
 - An inline `(body ...)` executes only on its branch's taken path and must explicitly exit on every
   reachable path; an empty arm or reachable fall-off is invalid. A directly named `b` from a
   selected arm may reach a visible later eager named `progn` used only for effects when its entry is
-  valid; the target's result cannot feed an enclosing value computation. The not-taken path may
-  reach that body sequentially, execute other effects, or transfer elsewhere; none of these creates
-  an automatic taken-arm join. A directly named or proven single-target variable-held taken
-  destination instead transfers to an eligible active body entrance. A branch-if produces neither
-  an ordinary nor a CCR value on either path and cannot be nested as an expression operand.
+  valid; a directly named `b` from an effect-only eager `progn` may likewise enter a later eager
+  sibling used only for effects. Neither target's result may feed an enclosing value computation.
+  The branch-if's not-taken path may reach its target sequentially, execute other effects, or
+  transfer elsewhere; none of these creates an automatic taken-arm join. A directly named or
+  proven single-target variable-held taken destination instead transfers to an eligible active
+  body entrance. A branch-if produces neither an ordinary nor a CCR value on either path and
+  cannot be nested as an expression operand.
 - A fault-if inside a selected body does not itself provide the body's exit, regardless of
   assumptions about whether a handler returns. The continuing path requires an explicit transfer;
   intentionally non-resuming source flow needs a separate explicit contract, not an inferred

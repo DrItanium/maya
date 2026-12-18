@@ -110,8 +110,8 @@ result. Naming a body does not change whether that body's containing form evalua
 eagerly or defers it until a branch is taken.
 
 The working direct-branch spelling is `(b [check])`: `b` transfers control to the entrance of the
-body named `[check]`, subject to the initial target restriction and the narrow selected-arm
-forward-exit exception below. This is a branch to a source region, not a request to evaluate
+body named `[check]`, subject to the active-target restriction and the bounded direct-name forward
+cases below. This is a branch to a source region, not a request to evaluate
 `[check]` as an ordinary value. `(b ?destination)` is also a source-level branch when that local
 variable's current value refers to a named body; it transfers to the referenced body's entrance
 without changing the variable or the name and is subject to the active-target restriction. A
@@ -307,8 +307,8 @@ An unconditional `b` always uses its destination when reached.
 must prove that on every reachable path that transfers at a given variable-held branch site, the
 variable exists and its current value identifies the **same one** named body. That body must be the
 current active body or an active enclosing body in the same activation on each such path, and the
-transfer must satisfy the existing value-used-body restrictions. The selected-arm forward exception
-below is for directly named `b` sites only, not variable-held targets. For a branch-if, this proof
+transfer must satisfy the existing value-used-body restrictions. Both forward-entry cases below
+are for directly named `b` sites only, not variable-held targets. For a branch-if, this proof
 concerns its reachable **taken** paths; a false path does not use or validate the destination's
 current value. Changes to the variable during earlier operand evaluation, including the
 CCR-producing expression, must be accounted for. If the proof cannot establish one eligible body for
@@ -404,10 +404,10 @@ test it is not entered, and sequencing reaches `[after]` directly. `[after]` bel
 enclosing scope and is an eager `progn` whose store's value is discarded; the final empty `progn`
 makes the enclosing example complete as `void`. The two paths must each satisfy the target's
 required bindings and any explicit `(cc ...)` use there; neither the body boundary nor the branch
-automatically forwards live CCR provenance. A `b` to `[after]` outside an already selected branch-if
-body, or a branch-if taking `[after]` directly as its destination, does **not** gain this forward
-permission. This draft grants the exception to a directly named `b`, not to variable-held forward
-targets.
+automatically forwards live CCR provenance. A directly named `b` from an earlier effect-only eager
+sibling body may also enter `[after]` under the separate rule below; a branch-if taking `[after]`
+directly as its destination does **not** gain forward permission. Neither does a variable-held
+branch.
 
 The false path need not reach the forward target. Here it performs an effect and branches back to an
 active body, while only the selected arm branches forward:
@@ -431,6 +431,27 @@ between the branch-if and target is not itself a reason to forbid the forward ex
 on paths that actually execute that form. These branch paths do not implicitly join or forward
 ambient CCR provenance into `[after]`.
 
+An ordinary effect-only eager body may also branch directly to a later eager sibling whose result
+is unused, without first entering a selected branch-if arm:
+
+```lisp
+(progn
+  (bind ?x 42)
+  (progn [first]
+    (b [after]))
+  (store ?x (address-value ?out))
+  (progn [after]
+    (store ?x (address-value ?trace)))
+  (progn))
+```
+
+Assuming the address operands are available, `[first]` transfers directly to `[after]`, skipping
+the middle store on that path. `[after]` reads the already established enclosing `?x` and executes
+for effects; the final empty `progn` makes the enclosing result `void`. The branch does not
+complete `[first]` normally or turn `[after]` into a call. The store skipped on every valid path
+here receives the existing unreachable-form warning; an alternate valid route could make it
+reachable. The `store` and `address-value` spellings are illustrative.
+
 ## Entry past a required binding
 A body name being visible does not make every path to its entrance valid. In the following
 illustrative sibling-body case, the branch skips the only `bind` that would supply `?x` before
@@ -442,15 +463,15 @@ illustrative sibling-body case, the branch skips the only `bind` that would supp
     (b [second]))
   (bind ?x 42)
   (progn [second]
-    ?x))
+    ?x)
+  (progn))
 ```
 
 **This transfer is invalid.** The compiler/interpreter must not invent a value for `?x` or proceed
 as though the skipped binding executed. A path that reaches a use requiring a binding must actually
 establish that binding before the use; a source-visible name or destination is not proof that its
-required work occurred. The initial explicit-branch restriction below excludes this `b` from an
-eager sibling `progn` altogether; the shown path remains invalid independently because it lacks a
-required binding.
+required work occurred. This direct `b` has the newly eligible forward sibling shape, and `[second]`
+is used only for effects, but the missing binding still invalidates the transfer.
 
 The selected-arm forward exception does not bypass this independent requirement either:
 
@@ -473,36 +494,42 @@ synthesize one.
 In the initial layer-0 design, an explicit branch to a named body entrance ordinarily targets only
 the **currently executing body** or an **active enclosing body** in the same control-flow
 activation. Such a branch is an explicit back-edge to an entrance, not an invocation of the body or
-an automatic jump performed by its normal completion. The only forward exception in this draft is a
-directly named `b` written within an already selected branch-if `(body ...)` and leaving it for a
-visible, lexically later eager named `progn` outside that arm in the same activation, **used only
-for its effects**. A value produced by the target's forms may be discarded, but the target `progn`'s
-result must not feed an enclosing expression or routine return; being named does not make a
-value-used body a valid forward target. This exit must not enter an unselected deferred body or an
-otherwise unavailable region. Intervening observable effects may be skipped on the transferring path
-without being suppressed on paths that execute them. Required bindings must be established on every
-path that reads them, explicit CCR consumers at and after the entrance require a current live
-producer on every reaching path, and the transfer cannot escape a value-used body. The branch-if's
-false continuation may reach the target sequentially or transfer elsewhere; it need not reach the
-target at all. A name's visibility alone is insufficient; these checks apply before execution. This
-does not settle variable-held forward targets, forward `b` from other sites, or a general lazy-body
-form.
+an automatic jump performed by its normal completion. Two bounded forward-entry cases permit a
+**directly named `b`** to enter a visible, lexically later eager named `progn` in the same
+activation, **used only for its effects**:
+
+- A `b` inside an already selected branch-if `(body ...)` may leave that arm for the later eager
+  body outside it. The arm's explicit-exit requirement remains in force on every reachable path.
+- A `b` inside an ordinary eager `progn` used only for effects may leave it for a later sibling
+  eager named `progn` in the same immediate parent. The target's result must also be unused.
+
+The target's forms may produce values, but the target `progn`'s result must not feed an enclosing
+expression or routine return. Intervening observable effects are skipped only on transferring
+paths, not on paths that execute them. Required bindings must exist before each use on every
+reaching path, and explicit CCR consumers at or after the entrance need a current live producer
+on every reaching path. The transfer cannot escape any value-used body, including one evaluated
+as the operand of `discard`: discarding its eventual value does not remove that operand's need
+to produce a value. The target starts its own body-local bindings fresh, while enclosing bindings
+keep their current values. Neither case permits entering an unselected deferred body or an
+otherwise unavailable region. The branch-if's false continuation may reach a forward target
+sequentially or transfer elsewhere; no such route is required. A name's visibility alone is
+insufficient; these checks apply before execution. Forward `b` from other sites, variable-held
+forward targets, and a general lazy-body form remain open.
 
 The ordinary active-target restriction applies to a branch-if's **directly named or proven
-variable-held** taken destination, without the selected-arm forward exception. A true test transfers
+variable-held** taken destination, without either forward-entry case. A true test transfers
 as an explicit `b` to that active entrance; it does not select an inline deferred body. A false
 test does not read a variable-held destination or enter the target: it reaches the next sibling
 form without producing a CCR value. A later branch-if may explicitly use the same bound CCR value
 if it remains live. A body reference does not replay a comparison outside its body, create a
 function activation, or grant entry to a visible but inactive body.
 
-Except for that directly named exit from a selected arm to a later eager `progn`, an explicit `b` to
-a sibling body, a body that is not active on this path, or a deferred taken body that was not
-selected is **outside the initial design**. This is a deliberate source-level restriction for
-legible execution flow, not a claim that every sibling branch would lack a value; other sibling
-transfers may be reconsidered after their entry contract is specified. The active-target restriction
-still applies to `(b ?destination)` and the taken destination of a branch-if. A variable-held site
-must pass the pre-execution single-target proof above; lexical visibility alone is not sufficient.
+Except for those two directly named forward cases, an explicit `b` to a sibling body, a body not
+active on this path, or a deferred taken body that was not selected is **outside the initial
+design**. This is a deliberate source-level restriction for legible execution flow, not a claim
+that every other sibling branch would lack a value. The active-target restriction still applies
+to `(b ?destination)` and the taken destination of a branch-if. A variable-held site must pass
+the pre-execution single-target proof above; lexical visibility alone is not sufficient.
 
 Normal sequential execution of sibling eager bodies and a branch-if's selection of its inline
 deferred `(body ...)` are not explicit `b` transfers to a named entrance and are unaffected.
@@ -514,10 +541,10 @@ function call or establish a new function activation.
 
 ## Fresh body-local bindings on entry
 Every entry to a body, including a permitted branch back to its own or an active enclosing body's
-entrance, starts **fresh for bindings owned by that body**. A value held by one of its local
-bindings on a previous pass cannot be read on the new pass until that binding is established again.
-No old value or fabricated default fills the gap. The same rule applies to nested bodies when they
-are entered again.
+entrance or either eligible direct forward entry, starts **fresh for bindings owned by that body**.
+A value held by one of its local bindings on a previous pass cannot be read on the new pass until
+that binding is established again. No old value or fabricated default fills the gap. The same rule
+applies to nested bodies when they are entered again.
 
 Bindings owned by a body *outside* the re-entered body keep their current values. In particular, a
 `bind` inside the re-entered body that updates a visible enclosing binding remains an update to that
@@ -535,7 +562,7 @@ permitted transfers follow the path-sensitive rule below.
 
 ## CCR references on re-entry
 A CCR consumer in a named body may use an explicit `(cc ?state)` from an enclosing binding after
-normal entry, a permitted back-edge, or an eligible selected-arm forward exit. On **every** path
+normal entry, a permitted back-edge, or either eligible direct forward entry. On **every** path
 reaching that consumer, `?state`'s current result must have CCR provenance from a producer whose
 AC.cc version is still live. Different paths or passes may supply different producer executions; the
 body need not perform a fresh comparison merely because it was re-entered. A body-local `?state`
@@ -568,7 +595,7 @@ completed `bind`:
 The inner `progn` is used as the value for `bind`, so its branch to `[again]` escapes the value-used
 body and is invalid. A branch-if with a directly named or proven variable-held taken destination has
 the same restriction on an escaping taken edge; making the transfer conditional does not provide the
-abandoned value. A selected-arm forward `b` has an additional restriction: its target `progn` must
+abandoned value. Either direct forward `b` case has an additional restriction: its target `progn` must
 be used only for effects, not supply a value to a `bind`, another enclosing expression, or a
 routine's final return. This is about use of the target's result, not whether its internal
 operations may produce values. A **self-back-edge** to the entrance of the same value-used eager
@@ -611,7 +638,9 @@ them.
   skipping intervening effects on that path. An unmatched outermost branch-if can reach the target
   sequentially, but may instead take a different path; no false-path route to that target is
   required. Neither path supplies an ordinary or CCR value from the branch-if. A directly named
-  or proven variable-held taken destination instead transfers to an active entrance.
+  or proven variable-held taken destination instead transfers to an active entrance. A directly
+  named `b` from an effect-only eager `progn` may also enter a later eager sibling used only for
+  effects, subject to the same binding, CCR, and value-used-body checks.
 - Named entrances follow the existing lexical scope boundaries for visibility and lifetime without
   automatically changing `bind`: `bind` updates an existing visible variable or creates one in the
   nearest body-bearing scope. Body names remain fixed; closed function references can be variable
@@ -646,15 +675,15 @@ them.
   through an effective-address form, which components and body kinds are legal, and how does this
   interact with the call boundary? No current MEM-format source form is extended by this draft.
 - **Entry validity:** Explicit branches ordinarily target the current active body or an active
-  enclosing body, whether named directly or held in a local variable. Only a directly named `b` from
-  inside an already selected branch-if body may exit to a visible, lexically later eager named
-  `progn` outside that arm, used only for effects, when required bindings, CCR liveness, and
-  value-used-body constraints are satisfied. Skipping intervening effects is permitted; the false
-  path may transfer elsewhere and need not reach the target. A branch-if may use a directly named or
-  proven single-target variable-held active-body reference in place of its inline deferred body, but
-  not the forward exception. Other sibling and inactive-body targets remain outside the design; the
-  skipped-required-binding case is independently invalid. A CCR reference still requires its own
-  proven live producer on the path that uses it.
+  enclosing body, whether named directly or held in a local variable. A directly named `b` may
+  enter a visible later eager named `progn` used only for effects either from an already selected
+  branch-if body or from an ordinary effect-only eager sibling body in the same parent. Both
+  require valid bindings, live explicit CCR references, and no escape from a value-used body;
+  skipping intervening effects is permitted. The selected arm still needs an explicit exit, and
+  its false path need not reach the target. A branch-if may use a directly named or proven
+  single-target variable-held active-body reference in place of its inline deferred body, but
+  neither forward case. Other sibling and inactive-body targets remain outside the design; the
+  skipped-required-binding case is independently invalid.
 - **Re-entry and results:** Body-local binding values start fresh at each entry; enclosing bindings
   retain their current values. An explicit `(cc ?state)` may name different producers on different
   incoming paths only when the current result is live at its consumer on every path. An explicit

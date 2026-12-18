@@ -155,8 +155,12 @@ scheduling out of the source-level structural discussion for now.
   effects when entry is valid; the target's result cannot supply an enclosing value or routine
   return. Intervening effects may be skipped on the transferring path, while the branch-if's
   not-taken path continues in sequence and may transfer elsewhere without reaching that target. This
-  does not specify a general lazy-body form, an implicit taken-arm join, or a new machine-address
-  branch operand.
+  direct-name permission also applies to a `b` from an ordinary effect-only eager `progn` into a
+  later eager sibling with the same immediate parent, when the sibling is used only for effects.
+  Both cases require valid bindings and live explicit CCR uses on each path, and neither allows
+  escape from a value-used body. Variable-held `b` targets and branch-if taken destinations remain
+  limited to active bodies. This does not specify a general lazy-body form, an implicit taken-arm
+  join, or a new machine-address branch operand.
 - Bare symbols other than reserved `TRUE` and `FALSE` are values distinct from strings: `ready` and
   `"ready"` have different lexical kinds. A symbol in the head position names an operation; an
   ordinary symbol in an operand position is a symbol value, not an implicit label reference.
