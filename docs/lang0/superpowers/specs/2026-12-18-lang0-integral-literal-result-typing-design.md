@@ -57,14 +57,15 @@ value zero. This does not change the integral-literal rule: `-0`, if accepted as
 integral literal, remains an ordinal. Nor does it permit a nonzero decimal literal
 to round to a signed zero instead of producing the underflow source error above.
 
-Positive and negative infinity are available as explicit floating-point source values
-in binary32, binary64, and Intel 80-bit extended real. Their source spellings will be
-symbols chosen later, not finite decimal literal text or quoted strings. The designated
-symbols denote floating-point infinity values rather than ordinary symbol data. Which
-symbols are chosen and how their sign and format are expressed remain open. A finite
-decimal literal that overflows its selected format remains a source error; it cannot
-produce one of these infinity values. This does not decide NaN source values or the
-behavior of operations that produce an infinity at runtime.
+Positive and negative infinity and NaN are available as explicit floating-point source
+values in binary32, binary64, and Intel 80-bit extended real. Their source spellings
+will be symbols chosen later, not finite decimal literal text or quoted strings. The
+designated symbols denote floating-point values rather than ordinary symbol data.
+Which symbols are chosen and how their format is selected remain open; how the sign
+of infinity is expressed also remains open. A finite decimal literal that overflows its
+selected format remains a source error; it cannot produce infinity instead. Whether
+source NaNs are quiet or signaling, their payloads and sign bits, and the behavior of
+operations that produce infinity or NaN at runtime remain open.
 
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
@@ -107,12 +108,12 @@ and conversions remain available where their own rules permit them.
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
-literals, other diagnostics, the infinity symbols and other special-value spellings,
-exceptional operation behavior, other widths, and explicit precision-change rules
-remain open. The binary32, binary64, and Intel 80-bit extended formats themselves
-are fixed; this does not settle all operations on their values, any runtime overflow
-or underflow rule, or the representation and footprint of extended-real results at
-function boundaries. Encoded EFA fields still use their own numeric range and constant
-rules; their names `offset` and `displacement` do not retag the literal, and an i960
+literals, other diagnostics, the infinity and NaN symbols and other special-value
+spellings, exceptional operation behavior, other widths, and explicit precision-change
+rules remain open. The binary32, binary64, and Intel 80-bit extended formats themselves
+are fixed; this does not settle all operations on their values, any runtime overflow or
+underflow rule, or the representation and footprint of extended-real results at function
+boundaries. Encoded EFA fields still use their own numeric range and constant rules;
+their names `offset` and `displacement` do not retag the literal, and an i960
 instruction's immediate range does not limit all lang0 ordinal literals. No
 routine-header grammar or new literal suffix is established here.
