@@ -251,15 +251,18 @@ type (or `void`) and a fixed return footprint of zero through four registers, in
 an available body or only an external declaration. Omitting the declaration is invalid. `void`
 requires zero registers and a value result requires one through four; each reachable normal
 completion must match the declared type and count rather than establish them by inference.
+Each admissible source result type fixes exactly one return-register footprint; a different
+declared count is a source error at the function declaration, not an alternative representation.
 Returns use the fixed prefix of `g0`–`g3`: one register uses `g0`, two use `g0`–`g1`, three use
 `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value.
 Caller-frame stack storage is not a substitute for this return transport. A shared register count
 is not sufficient to justify different source-type interpretations. Callers use the declared type
 and footprint, without implicit bit reinterpretation, even for forward, recursive, or external
-calls. Result-declaration grammar, type-to-footprint and compatibility rules, and cross-unit
-matching remain open. The
+calls. Result-declaration grammar, individual type-to-footprint assignments, other compatibility
+rules, and cross-unit matching remain open. The
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) gives
-the focused boundary.
+the focused boundary; see also the
+[fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
 
 A locally encodable function known at the call site may use i960 `call` with an IP-relative
 displacement. A named function outside the current translation unit instead uses `callx`, as does a

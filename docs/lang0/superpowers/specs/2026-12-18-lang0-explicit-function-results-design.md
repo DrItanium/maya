@@ -9,10 +9,12 @@ Every function explicitly declares one source result type or `void` and a fixed 
 footprint. The declaration is required even when the function's body is available, and it is part
 of the contract exposed for a function whose body is unavailable. A missing result declaration is
 a source error, not a request to infer the programmer's intent from final forms or call sites.
-The exact header and external-declaration syntax, type vocabulary, and type-to-footprint rules
-remain open. A declaration of `void` requires zero return registers; a value-returning declaration
-requires one through four. The declared type and footprint must be consistent under the eventual
-value-representation rules; neither can contradict the other.
+The exact header and external-declaration syntax, type vocabulary, and individual type-to-footprint
+assignments remain open. A declaration of `void` requires zero return registers. Each admissible
+source result type determines exactly one footprint of one through four registers, and the
+separately explicit count must match it; a mismatch is a source error at the function declaration.
+This fixed-mapping rule is described in the
+[fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
 
 The existing final-form rule determines what each reachable normally completing path actually
 produces. Validate that result against **both** parts of the function's declaration: each `void`

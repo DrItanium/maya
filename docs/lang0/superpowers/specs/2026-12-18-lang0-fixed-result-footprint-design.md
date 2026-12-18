@@ -1,0 +1,33 @@
+# Lang0 fixed result footprints — working design
+Status: Agreed source-level direction for discussion, not a mapping table or declaration grammar.
+This design extends the
+[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) and
+[lang0 contracts](2026-12-03-lang0-contracts.md).
+
+## Type determines return-register count
+Every source type admitted as a function result determines exactly one return-register footprint
+in the range of one through four registers. `void` uses zero. All functions declaring the same
+source result type have the same required return-register count; they cannot select different
+counts as alternative representations of that type. Distinct source types may still have the
+same count without becoming interchangeable.
+
+Every function must still explicitly declare both its source result type (or `void`) and its
+fixed return-register footprint. The count is checked against the type's fixed mapping, not
+inferred from the function body and not freely chosen by the function. A mismatch is a source
+error at the function declaration, including an external declaration, even if no caller uses
+the result. Every reachable normal completion still has to match both declared properties;
+neither a compatible register count nor an ignored result excuses a type mismatch.
+
+The existing `g0`–`g3` prefix rule governs each footprint. This decision does not introduce a
+second return layout for a type or implicit conversion between types. At an indirect call, the
+separate rule requiring the same source result type and footprint across possible retained
+callees remains in force; it does not infer a common type from equal counts.
+
+## Boundaries
+The accepted source result types, their individual type-to-footprint assignments, how type names
+establish identity, and the spelling of the explicit declaration remain open. A result type
+without a single defined footprint cannot be admitted to this return contract until its
+representation is specified. Ordinary unannotated locals may still hold values of different
+kinds or widths at different points; this does not make a function's declared result variable
+in width. The body-result compatibility rules and cross-unit declaration matching are separate
+open questions.

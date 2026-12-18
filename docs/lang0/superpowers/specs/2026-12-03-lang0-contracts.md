@@ -612,7 +612,11 @@ implicitly be inspected as ordinal bits. The
 sketches explicit same-width viewing; its source form and supported type kinds remain open. This
 does not add CLIPS-style method overloading. Accepted type vocabulary, restriction grammar,
 remaining proof criteria for indirect calls, layout syntax and checking details, and return details
-beyond the fixed footprint and compatible source result type remain open.
+beyond the fixed footprint and compatible source result type remain open. Each admissible source
+result type has exactly one return-register footprint; a declared count inconsistent with that
+type is a source error at the function declaration, not a call-site choice. `void` uses zero
+registers, and a value result uses one through four. The exact mapping for each type remains open;
+see the [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -632,12 +636,13 @@ address. Precise relocations, range handling, nested-function lowering, address 
 cross-unit connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, the explicit
-result-declaration grammar, type-to-footprint and type-compatibility rules, cross-unit matching,
-activation behavior, layout declaration details and remaining stack-block details, other register
-preservation, direct nested access to live parent locals, remaining proof criteria for indirect
-calls, function-value lifetime, and details of dynamically selecting a callable value. Method
-overloading, variadic parameters, and explicit argument expansion remain separate deferred designs;
-the typed-value draft sketches viewing and conversion without settling their source forms.
+result-declaration grammar, individual type-to-footprint assignments and type-compatibility rules,
+cross-unit matching, activation behavior, layout declaration details and remaining stack-block
+details, other register preservation, direct nested access to live parent locals, remaining
+proof criteria for indirect calls, function-value lifetime, and details of dynamically selecting
+a callable value. Method overloading, variadic parameters, and explicit argument expansion remain
+separate deferred designs; the typed-value draft sketches viewing and conversion without settling
+their source forms.
 Target-first source evaluation does not force use of the machine `call` opcode or place the machine
 call before argument computations.
 

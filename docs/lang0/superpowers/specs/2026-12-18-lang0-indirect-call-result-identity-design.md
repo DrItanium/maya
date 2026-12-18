@@ -11,6 +11,11 @@ same fixed return-register footprint. A value result occupies the same prefix of
 every possible callee; `void` requires zero return registers. The caller uses that one declared
 source type (or `void`) and footprint without a runtime choice of result interpretation.
 
+The footprint of an admissible source result type is fixed, not independently chosen by each
+function; see the
+[fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md). The explicit
+footprint still forms part of every function's checked declaration and the call-site contract.
+
 Different declared result types do not form a usable call-site result contract merely because
 their register counts or bit widths match. The call does not infer a common supertype, reinterpret
 bits, convert a result, or install a callee-specific adapter. Ignoring the call's value does not

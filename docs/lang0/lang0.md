@@ -214,18 +214,22 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    result type (or `void`) and fixed zero-to-four-register return footprint, including functions
    with available bodies and functions exposed only by external declarations. An omitted result
    declaration is a source error; final forms validate the declaration rather than infer it.
-   `void` declares zero registers, while a value result declares one through four. Every reachable
-   normally completing path must match both the declared source type and footprint; a value path
-   cannot alternate with `void`. Return registers always use the prefix starting at `g0`: one
-   uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no
-   returned register value. Saving data in the caller's stack frame does not replace this
-   contract. Matching register counts alone do not make different source types compatible;
-   callers cannot implicitly reinterpret returned bits. An indirect call with multiple possible
-   callees requires the same declared source result type (or all `void`) and footprint. The exact
-   declaration grammar, type vocabulary, type-to-footprint rules, and other compatibility rules
-   remain open. Specify activation and register-frame behavior, access to a live parent's locals
-   from a directly called nested function, and the representation and lifetime of first-class
-   function values.
+   `void` declares zero registers. Each admissible source result type determines exactly one
+   return-register footprint of one through four; the separately explicit count must match that
+   type's fixed mapping, not select a different representation for it. A mismatch is a source
+   error at the function declaration. Every reachable normally completing path must match both
+   the declared source type and footprint; a value path cannot alternate with `void`. Return
+   registers always use the prefix starting at `g0`: one uses `g0`, two use `g0`–`g1`, three use
+   `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value. Saving data in the
+   caller's stack frame does not replace this contract. Matching register counts alone do not make
+   different source types compatible; callers cannot implicitly reinterpret returned bits. An
+   indirect call with multiple possible callees requires the same declared source result type
+   (or all `void`) and footprint. The exact declaration grammar, type vocabulary, individual
+   type-to-footprint assignments, and other compatibility rules remain open. The
+   [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
+   details this mapping rule. Specify activation and register-frame behavior, access to a live
+   parent's locals from a directly called nested function, and the representation and lifetime of
+   first-class function values.
    An otherwise resolvable call with known arguments needs no separate evaluation-intent
    annotation to be evaluated at compile time; the function's result declaration remains
    mandatory. Its reached path must be fully evaluable without runtime-mandatory operations or
