@@ -126,9 +126,11 @@ rather than inferred for the whole catalog.
   triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
   An optional explicit layout in the function's call contract chooses parameter starting registers
   and may leave intentional gaps. It must specify a starting register for every parameter; omitting
-  one is a source error at the function declaration, not an implicit placement. Every register-passed
-  call, direct or indirect, follows that layout without a per-call choice or adapter; functions
-  without one retain sequential placement.
+  one is a source error at the function declaration, not an implicit placement. Distinct parameters
+  must have disjoint register groups, including all consecutive registers occupied by a wide value.
+  An overlap is a source error at the function declaration; the compiler does not repack or shift
+  either parameter. All direct and indirect register-passed calls follow that layout without a
+  per-call choice or adapter; functions without one retain sequential placement.
   If a call site supplies a layout for a register-passed call, it must match the callee's declared
   or default layout; a mismatch is a source error at that call site, not an alternative layout.
   An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;

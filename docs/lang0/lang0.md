@@ -127,11 +127,13 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    gap receives a warning, not silent repacking or a source error. A function may instead declare
    one explicit register layout choosing parameter starting registers and intentional gaps. Every
    parameter must have a starting register in that layout; an omission is a source error at the
-   function declaration, not an implicit placement. Every register-passed call to that function,
-   direct or indirect, uses its declared layout; call sites cannot select a different layout or
-   request an adapter. Functions without a declared layout retain sequential placement. If a call
-   site supplies a layout for a register-passed call, it must match the callee's declared or default
-   layout; a mismatch is a source error at that call site.
+   function declaration, not an implicit placement. Two parameter register groups may not overlap,
+   including any consecutive registers occupied by a wide value. An overlap is a source error at
+   the function declaration; the compiler does not repack or shift either parameter. All direct
+   and indirect register-passed calls use that function's layout; call sites cannot select another
+   layout or request an adapter. Functions without a declared layout retain sequential placement.
+   A call-site layout for a register-passed call must match the callee's declared or default layout;
+   a mismatch is a source error at that call site.
    An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
    otherwise the function declaration is a source error, not an all-stack fallback.
    Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
