@@ -15,10 +15,9 @@ category, regardless of its sign, not an ordinal or integer category inferred fr
 
 An ordinary bare floating-point literal defaults to a 64-bit floating-point source value.
 This is a source type and width rule, not a claim that its spelling is an i960 floating-point
-instruction immediate or an ordinal with the same bits. In ordinary non-final contexts, a
-different floating-point width requires an explicit source choice where supported. Neither
-a consuming operation nor a function boundary implicitly reinterprets an already typed value;
-whether a direct-final float literal may instead be typed from the result declaration is open.
+instruction immediate or an ordinal with the same bits. A different floating-point width
+requires an explicit source choice where supported. Neither a consuming operation nor a
+function boundary implicitly reinterprets or changes the width of an already typed value.
 
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
@@ -39,21 +38,28 @@ The declaration cannot turn `7` into an integer or `-7` into an ordinal, and can
 out-of-range literal valid. A category or range mismatch is a source error in the function body,
 not a request to change the declared result contract.
 
-The contextual type is assigned to that literal at its source position; this is not an implicit
-conversion of an already typed result at the function boundary. The result declaration does not
-reach through `bind`, a store, or another value-producing form to type a nested literal. A final
-`(bind ?x 7)` therefore yields the ordinary word-width ordinal, not a wider or narrower type
-chosen by the function declaration. A final `bind` or store retains its existing result contract,
-and the value it yields must independently have the function's declared source result type and
-fixed footprint. Explicit source views and conversions remain available where their own rules
-permit them.
+A directly final bare floating-point literal instead keeps its 64-bit floating-point source
+type. A function result declaration does not change its width, even if the numeric value
+could also be represented at the declared precision. For example, a final `1.5` does not
+satisfy a declared 32-bit floating-point result merely because `1.5` is representable there.
+The source must explicitly produce the declared type, subject to the still-open rules for
+explicit literal typing or precision conversion. A 64-bit float result declaration may
+match the literal's default type under the normal exact-result rule.
+
+For a directly final integral literal, the contextual type is assigned at its source position;
+this is not an implicit conversion of an already typed result at the function boundary. The
+result declaration does not reach through `bind`, a store, or another value-producing form to
+type a nested literal. A final `(bind ?x 7)` yields the ordinary word-width ordinal; its
+containing function's result declaration cannot choose a narrower or wider type. A final
+`bind` or store retains its existing result contract, and the value it yields must independently
+have the function's declared source result type and fixed footprint. Explicit source views
+and conversions remain available where their own rules permit them.
 
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
 literals, the precise representation, rounding, exceptional values, alternate widths, and
-whether a compatible direct-final function result declaration can supply a width instead of
-the 64-bit default remain open. Encoded EFA fields still use their own numeric range and
-constant rules; their names `offset` and `displacement` do not retag the literal, and an i960
-instruction's immediate range does not limit all lang0 ordinal literals. No routine-header
-grammar or new literal suffix is established here.
+explicit precision-change rules remain open. Encoded EFA fields still use their own numeric
+range and constant rules; their names `offset` and `displacement` do not retag the literal,
+and an i960 instruction's immediate range does not limit all lang0 ordinal literals. No
+routine-header grammar or new literal suffix is established here.

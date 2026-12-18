@@ -33,6 +33,9 @@ final bare integral literal may take a compatible type and width from the result
 instead of its ordinary word-width default, without changing its sign-determined ordinal or
 integer category. A final `bind` or store does not pass that context into its operand; see the
 [integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
+A directly final floating-point literal keeps its ordinary 64-bit type instead of taking a
+different width from the result declaration. Exact type matching still applies; an explicitly
+typed or converted source expression may yield another declared type where supported.
 This rule checks a function body's normal completions, not the separate proof that every
 possible callee of an indirect call declares the same result type and footprint, and not
 parameter restriction compatibility.

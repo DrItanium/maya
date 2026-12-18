@@ -29,6 +29,9 @@ A directly final bare integral literal may take a compatible concrete type and w
 declaration instead of its ordinary word-width default while retaining its value-determined
 ordinal or integer category; see the
 [integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
+A directly final floating-point literal instead keeps its ordinary 64-bit type. The result
+declaration cannot narrow it implicitly; a different declared type needs an explicit source
+choice yielding that type, subject to the separate precision and conversion rules.
 Paths that explicitly transfer and do not normally complete do not supply a result on that edge.
 This does not add an early-return or breakout operation or change a selected deferred body's
 explicit-exit requirement.
