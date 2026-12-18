@@ -233,9 +233,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    integral literal directly final in a function can instead take a compatible type and width
    from its result declaration if its value is representable. This does not convert an already
    typed result or type a literal nested inside a final `bind` or store. Floating-point literals
-   are separately recognizable, but their concrete type and width remain open. The exact
-   declaration grammar, type vocabulary, individual type-to-footprint assignments, type-name
-   identity, and other literal typing remain open. The
+   are separately recognizable and ordinarily default to a 64-bit floating-point source value;
+   whether a compatible direct-final result declaration can override that default remains open.
+   The exact declaration grammar, type vocabulary, individual type-to-footprint assignments,
+   type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
    details this mapping rule; the
    [exact body-result design](superpowers/specs/2026-12-18-lang0-exact-body-result-types-design.md)

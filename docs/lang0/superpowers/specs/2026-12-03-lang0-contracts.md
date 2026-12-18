@@ -290,9 +290,11 @@ routine results or `void` forms.
 to a word-width type: values of zero or greater are 32-bit ordinal, and negative values are
 32-bit integer. A different type or width must be explicit where supported; an ordinary
 consumer does not silently widen an unrepresentable literal. The scanner distinguishes
-floating-point literals from integral literals, regardless of sign; their concrete type,
-width, and result-typing rules remain open. Encoded EFA fields still check resolved constants
-against their own numeric ranges rather than requiring a typed word-width operand. See the
+floating-point literals from integral literals, regardless of sign. An ordinary bare
+floating-point literal defaults to a 64-bit floating-point source value, not an ordinal or
+integer; its representation and any direct-final contextual typing remain open. Encoded EFA
+fields still check resolved constants against their own numeric ranges rather than requiring
+a typed word-width operand. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
 **Direction established for function results:** Every function explicitly declares a source

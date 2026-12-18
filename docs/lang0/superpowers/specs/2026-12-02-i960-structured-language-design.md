@@ -17,7 +17,7 @@ scheduling out of the source-level structural discussion for now.
   single-/multifield variables, bare wildcards, and the `~`, `&`, `|` connective-constraint tokens.
   The connective constraints are currently unused by lang0. Form heads such as `load` are ordinary
   symbols, not new lexer tokens. A floating-point literal is recognizable as such, regardless of
-  its sign; its concrete source type and width remain open.
+  its sign; its ordinary source default is 64-bit floating point, not an ordinal or integer.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. Aligned wide-register bases are
   preferred for performance; the call-argument policy below permits unaligned bases with a warning.
@@ -61,7 +61,8 @@ scheduling out of the source-level structural discussion for now.
   other literal typing remain open. Ordinary bare integral literals default to a word-width
   type: nonnegative values are 32-bit ordinal and negative values are 32-bit integer. A directly
   final bare integral literal may instead take a compatible concrete result type and width if
-  representable; this does not type nested literals through `bind` or a store. See the
+  representable; this does not type nested literals through `bind` or a store. Whether the same
+  direct-final exception applies to a floating-point literal remains open. See the
   [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
   [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the
   [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).

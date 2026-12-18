@@ -4,7 +4,7 @@ This design extends the
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md) and
 [lang0 contracts](2026-12-03-lang0-contracts.md).
 
-## Bare integral literal categories
+## Numeric literal categories and ordinary defaults
 A bare integral literal with a value of zero or greater has the ordinal category; one with a
 negative value has the integer category. Classification depends on the literal's numeric value,
 not on whether a minus sign appears in its spelling: if accepted as an integral literal, `-0`
@@ -12,6 +12,13 @@ has the value zero and is ordinal. This does not classify floating-point literal
 of an arithmetic expression by the sign of its computed value. The scanner distinguishes
 floating-point literals from integral literals: a floating-point token has the floating-point
 category, regardless of its sign, not an ordinal or integer category inferred from its value.
+
+An ordinary bare floating-point literal defaults to a 64-bit floating-point source value.
+This is a source type and width rule, not a claim that its spelling is an i960 floating-point
+instruction immediate or an ordinal with the same bits. In ordinary non-final contexts, a
+different floating-point width requires an explicit source choice where supported. Neither
+a consuming operation nor a function boundary implicitly reinterprets an already typed value;
+whether a direct-final float literal may instead be typed from the result declaration is open.
 
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
@@ -43,9 +50,10 @@ permit them.
 
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
-literal typing, and the treatment of unsupported wider values remain open. Floating-point
-literals are recognized separately, but their concrete type, width, representability rules,
-and possible direct-final contextual typing remain open. Encoded EFA fields still use their
-own numeric range and constant rules; their names `offset` and `displacement` do not retag the
-literal, and an i960 instruction's immediate range does not limit all lang0 ordinal literals.
-No routine-header grammar or new literal suffix is established here.
+literal typing, and the treatment of unsupported wider values remain open. For floating-point
+literals, the precise representation, rounding, exceptional values, alternate widths, and
+whether a compatible direct-final function result declaration can supply a width instead of
+the 64-bit default remain open. Encoded EFA fields still use their own numeric range and
+constant rules; their names `offset` and `displacement` do not retag the literal, and an i960
+instruction's immediate range does not limit all lang0 ordinal literals. No routine-header
+grammar or new literal suffix is established here.
