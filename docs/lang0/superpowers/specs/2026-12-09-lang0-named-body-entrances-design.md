@@ -220,6 +220,14 @@ callees before lowering: parameter count and restrictions, argument transport, s
 indirect call is a source error at its call site, not a runtime signature choice or an adapter
 request. Exact signature compatibility and checking rules remain open.
 
+An unannotated local may be rebound to callable functions with incompatible signatures; their
+difference alone is not an error at either binding, even if the local is never called. Each
+indirect call site checks the possible current callable values separately, accounting for
+reachable paths and argument effects. Different sites may establish different signatures for
+the same local. If one compatible signature cannot be established at a site, that call is the
+source error, not the earlier rebinding. Declared parameter restrictions still apply to their
+bindings; this rule does not excuse independently invalid assignments.
+
 Each parameter explicitly restricts the type of argument it accepts, including the width of a
 fixed-width wide value. The exact CLIPS-inspired restriction subform remains open. Later `bind`
 updates must meet the same parameter restriction; incompatible rebinding is invalid, while

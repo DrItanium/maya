@@ -526,6 +526,16 @@ call site, not a runtime choice among signatures or a request for an adapter. A 
 value preserves this signature without requiring a particular runtime representation. Exact
 signature compatibility and checking rules remain open.
 
+An ordinary unannotated local may be rebound on different paths to callable functions with
+incompatible signatures. Their difference alone is not a source error at any `bind`, including if
+no indirect call ever uses the resulting value. Each indirect call site separately checks the
+local's possible current callable values, accounting for reaching paths and argument effects.
+Distinct callees are permitted if one compatible full signature can be established for that site;
+if not, the source error is at that call site, not at the earlier bindings. The same local may be
+called at separate sites with different individually established signatures. This does not waive
+declared parameter restrictions or other independent assignment errors, and it prescribes no
+particular proof algorithm.
+
 Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not
 mix a register-passed prefix with stack-passed remaining arguments. The cutoff counts registers

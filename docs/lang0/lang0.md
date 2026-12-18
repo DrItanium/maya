@@ -168,6 +168,14 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    A callable function value preserves this signature without requiring a particular runtime
    representation. Exact signature compatibility and checking rules remain open.
 
+   An unannotated local may be rebound to callable functions with incompatible signatures; their
+   difference alone is not an error at either binding, even if the local is never called. Each
+   indirect call site checks the possible current callable values separately, accounting for
+   reachable paths and argument effects. Different sites may establish different signatures for
+   the same local. If one compatible signature cannot be established at a site, that call is the
+   source error, not the earlier rebinding. Declared parameter restrictions still apply to their
+   bindings; this rule does not excuse independently invalid assignments.
+
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
    restriction subexpressions motivate the direction, but exact grammar and the accepted type
