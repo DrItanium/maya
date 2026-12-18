@@ -26,8 +26,9 @@ scheduling out of the source-level structural discussion for now.
   A finite decimal literal whose selected-format rounding would overflow to infinity
   is a source error, not an infinity or a reason to widen automatically; selecting
   extended real must precede rounding. A nonzero decimal that rounds to a nonzero
-  subnormal is valid, but one that rounds to zero in its selected format is a source
-  error, including under the binary64 default. Exact-zero decimal text remains valid.
+  subnormal is valid without warning, even when rounding is inexact; one that rounds
+  to zero in its selected format is a source error, including under the binary64
+  default. Exact-zero decimal text remains valid.
   Decimal floating-point `0.0` yields positive zero and `-0.0` yields negative zero in
   the selected format; parsing must retain the sign of exact-zero source text rather
   than erase it because its mathematical value is zero. Integral `-0`, if accepted,
