@@ -19,11 +19,15 @@ scheduling out of the source-level structural discussion for now.
   symbols, not new lexer tokens. A floating-point literal is recognizable as such, regardless of
   its sign; its ordinary source default is IEEE 754 binary64, not an ordinal or integer.
   A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly selected.
+  Explicitly selected `extended real` uses the Intel 80-bit extended floating-point format.
   Decimal literal text rounds directly to the nearest value in that selected format,
   breaking exact ties toward an even significand, regardless of the runtime rounding mode.
-  A binary32 literal must not be double-rounded through binary64; the parsing passes need
-  access to enough decimal-source information even if a scanner token's value is already
-  rounded to binary64. This does not specify a change to `next-token` or the tokenizer.
+  Binary32 and extended-real literals must not be double-rounded through binary64.
+  A finite decimal literal whose selected-format rounding would overflow to infinity
+  is a source error, not an infinity or a reason to widen automatically; selecting
+  extended real must precede rounding. The parsing passes need enough decimal-source
+  information even if a scanner token's value is already rounded to binary64. This
+  does not specify a change to `next-token` or the tokenizer.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. Aligned wide-register bases are
   preferred for performance; the call-argument policy below permits unaligned bases with a warning.

@@ -234,12 +234,17 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    from its result declaration if its value is representable. This does not convert an already
    typed result or type a literal nested inside a final `bind` or store. Floating-point literals
    are separately recognizable and ordinarily default to IEEE 754 binary64; an explicitly
-   selected 32-bit floating-point value uses IEEE 754 binary32. Even a directly final
-   floating-point literal keeps its binary64 default rather than adopting its function's
-   declared result width. A different width needs an explicit source choice. Decimal
-   floating-point literal text rounds directly to the nearest value in its selected
-   binary64 or binary32 format, breaking exact ties toward an even significand, independent
-   of the runtime rounding mode; binary32 must not be double-rounded through binary64.
+   selected 32-bit floating-point value uses IEEE 754 binary32, and explicitly selected
+   `extended real` uses the Intel 80-bit extended floating-point format. Even a directly
+   final bare floating-point literal keeps its binary64 default rather than adopting its
+   function's declared result width. A different width needs an explicit source choice.
+   Decimal floating-point literal text rounds directly to the nearest value in its selected
+   format, breaking exact ties toward an even significand, independent of the runtime
+   rounding mode; another format must not be double-rounded through binary64. A finite
+   decimal literal whose selected-format rounding would overflow to infinity is a source
+   error, not an infinity or an implicitly widened value. An extended-real literal must
+   be selected as such before rounding; a conversion cannot rescue an overflowing bare
+   binary64 literal. Source syntax, runtime overflow, and precision conversions remain open.
    The exact declaration grammar, type vocabulary, individual type-to-footprint assignments,
    type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)

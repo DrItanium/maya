@@ -15,21 +15,29 @@ category, regardless of its sign, not an ordinal or integer category inferred fr
 
 An ordinary bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source value.
 A 32-bit floating-point value uses the IEEE 754 binary32 format when explicitly selected.
-These formats fix the representation of typed 32- and 64-bit floating-point values, not a
-claim that every literal can be encoded as an i960 floating-point instruction immediate or
-is an ordinal with the same bits. A different floating-point width requires an explicit
+An explicitly selected `extended real` value uses the Intel 80-bit extended floating-point
+format. These formats fix the representation of typed floating-point values, not a claim
+that every literal can be encoded as an i960 floating-point instruction immediate or is
+an ordinal with the same bits. A different floating-point width requires an explicit
 source choice where supported. Neither a consuming operation nor a function boundary
 implicitly reinterprets or changes the width of an already typed value.
 
 The mathematical value denoted by decimal floating-point literal text is rounded directly
-to the nearest representable value in its selected IEEE 754 format: binary64 by default,
-or binary32 when explicitly selected. If it lies exactly halfway between two representable
-values, choose the one with an even significand (round-to-nearest, ties-to-even). This
-source-level literal rule does not depend on the runtime floating-point rounding mode.
-In particular, a binary32 literal must not first be rounded to binary64 and then to
-binary32 if that would change the result. Parsing must retain enough information from the
-decimal source to apply this rule in the selected format; an already-rounded binary64
-token value alone is not necessarily sufficient for binary32.
+to the nearest representable value in its selected format: binary64 by default, or
+binary32 or Intel 80-bit extended real when explicitly selected. If it lies exactly
+halfway between two representable values, choose the one with an even significand
+(round-to-nearest, ties-to-even). This source-level literal rule does not depend on the
+runtime floating-point rounding mode. A literal must not first be rounded to binary64
+and then to its explicitly selected format if that would change the result. Parsing
+must retain enough information from the decimal source to apply the rule in the selected
+format; an already-rounded binary64 token value alone is not necessarily sufficient.
+
+If rounding a finite decimal literal directly to its selected format would overflow to
+infinity, the literal is a source error. It is not silently widened, nor accepted as an
+infinity. Thus a bare literal that overflows binary64 does not become `extended real`;
+the source must select the 80-bit format for that literal before decimal conversion.
+An explicitly selected 80-bit literal that overflows its own format is also an error.
+Converting an already invalid binary64 literal afterward cannot make it valid.
 
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
@@ -54,9 +62,11 @@ A directly final bare floating-point literal instead keeps its 64-bit binary64 s
 A function result declaration does not change its width, even if the numeric value
 could also be represented at the declared precision. For example, a final `1.5` does not
 satisfy a declared 32-bit floating-point result merely because `1.5` is representable there.
-The source must explicitly produce the declared type, subject to the still-open rules for
-explicit literal typing or precision conversion. A 64-bit float result declaration may
-match the literal's default type under the normal exact-result rule.
+The source must explicitly produce the declared type, including by explicitly selecting
+the 80-bit format for an eligible literal when that is the desired type. The source syntax
+for that selection and rules for precision conversion remain open. A 64-bit float result
+declaration may match the bare literal's default type under the normal exact-result rule;
+the result declaration never silently selects extended real.
 
 For a directly final integral literal, the contextual type is assigned at its source position;
 this is not an implicit conversion of an already typed result at the function boundary. The
@@ -70,11 +80,12 @@ and conversions remain available where their own rules permit them.
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
-literals, overflow behavior and diagnostics, underflow diagnostics and handling beyond
-the correctly rounded literal result, special-value spellings, exceptional operation
-behavior, other widths, and explicit precision-change rules remain open. The binary32
-and binary64 formats themselves are fixed; this does not settle all operations on their
-values. Encoded EFA fields still use their own numeric range and constant rules; their
-names `offset` and `displacement` do not retag the literal, and an i960 instruction's
-immediate range does not limit all lang0 ordinal literals. No routine-header grammar or
-new literal suffix is established here.
+literals, underflow diagnostics and handling beyond the correctly rounded literal
+result, special-value spellings, exceptional operation behavior, other widths, and
+explicit precision-change rules remain open. The binary32, binary64, and Intel 80-bit
+extended formats themselves are fixed; this does not settle all operations on their
+values, any runtime overflow rule, or the representation and footprint of extended-real
+results at function boundaries. Encoded EFA fields still use their own numeric range
+and constant rules; their names `offset` and `displacement` do not retag the literal,
+and an i960 instruction's immediate range does not limit all lang0 ordinal literals.
+No routine-header grammar or new literal suffix is established here.
