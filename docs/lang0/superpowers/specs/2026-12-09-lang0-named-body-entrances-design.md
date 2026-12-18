@@ -215,20 +215,27 @@ across its possible callees before lowering; it does not choose a layout or inst
 runtime. Layout declaration and call-site syntax and how compatibility is established and checked
 remain open.
 
-An indirect call also requires one known compatible full call signature across its possible
-callees before lowering: parameter count and restrictions, argument transport, source result type
-(or `void`), and fixed return-register footprint. If that signature cannot be established, the
-indirect call is a source error at its call site, not a runtime signature choice or an adapter
-request. Exact signature compatibility and checking rules remain open.
+An indirect call also requires one statically usable invocation contract across its possible
+retained callees before lowering: parameter count and restrictions, argument transport, source
+result type (or `void`), and fixed return-register footprint. Parameter restrictions may differ
+if every possible value of each argument on every reachable invocation path is provably accepted
+by every possible retained callee's corresponding restriction; overlap alone is insufficient.
+Each argument needs one representation accepted by all callees; one transport contract, including
+layout or stack-block fields, and one usable result contract must work without callee-specific
+conversion, adapter, layout, or result interpretation. If the common contract cannot be established,
+the indirect call is a source error at its call site. Each callable value preserves its declared
+signature; the common contract belongs to the site. Exact restriction syntax, result-type
+compatibility, and proof rules remain open.
 
 An unannotated local may be rebound to callable functions with incompatible signatures; their
 difference alone is not an error at either binding, even if the local is never called. Each
 indirect call site checks the possible callable values retained when its target is evaluated,
-across paths reaching that point. Later argument effects cannot change this call's target or
-signature. Different sites may establish different signatures for the same local. If one
-compatible signature cannot be established at a site, that call is the source error, not the
-earlier rebinding. Declared parameter restrictions still apply to their bindings; this rule does
-not excuse independently invalid assignments.
+across paths reaching that point. Later argument effects cannot change the retained target's
+declared signature, but must be accounted for when proving argument acceptance. Different sites
+may establish different common invocation contracts for the same local. If one such contract
+cannot be established at a site, that call is the source error, not the earlier rebinding.
+Declared parameter restrictions still apply to their bindings; this rule does not excuse
+independently invalid assignments.
 
 Each parameter explicitly restricts the type of argument it accepts, including the width of a
 fixed-width wide value. The exact CLIPS-inspired restriction subform remains open. Later `bind`

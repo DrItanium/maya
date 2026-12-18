@@ -520,24 +520,31 @@ possible callees before lowering; it does not select a layout or install an adap
 Declaration and call-site syntax and how transport compatibility is established and checked remain
 open.
 
-**Direction established for indirect-call signatures:** An indirect call requires one known
-compatible full call signature across its possible callees before lowering: parameter count and
-restrictions, argument transport, source result type (or `void`), and fixed return-register
-footprint. If that signature cannot be established, the indirect call is a source error at its
-call site, not a runtime choice among signatures or a request for an adapter. A callable function
-value preserves this signature without requiring a particular runtime representation. Exact
-signature compatibility and checking rules remain open.
+**Direction established for indirect-call signatures:** An indirect call requires one statically
+usable invocation contract across its possible retained callees before lowering: parameter count
+and restrictions, argument transport, source result type (or `void`), and fixed return-register
+footprint. The callees need not declare identical parameter restrictions if every possible value
+of each argument on every reachable invocation path can be proven to satisfy every possible
+retained callee's corresponding restriction. A nonempty intersection of restrictions alone does
+not prove the call safe. All possible callees must accept the same representation for each argument
+and the same transport, including register layout or stack-block field placement, and one statically
+usable source result type (or `void`) and return-register footprint. No callee-specific conversion,
+adapter, layout, or result interpretation is selected at runtime. Failure to establish the common
+contract before lowering is a source error at the call site, not a runtime choice among signatures.
+Each callable function value still preserves its own declared signature; the common invocation
+contract belongs to this call site, not to the function value's declaration. Exact restriction
+syntax and type kinds, result-type compatibility, and proof mechanisms remain open.
 
 An ordinary unannotated local may be rebound on different paths to callable functions with
 incompatible signatures. Their difference alone is not a source error at any `bind`, including if
 no indirect call ever uses the resulting value. Each indirect call site separately checks the
 possible callable values retained when its target is evaluated, across paths reaching that point.
-Later argument effects cannot change this call's target or signature. Distinct callees are
-permitted if one compatible full signature can be established for that site; if not, the source
-error is at that call site, not at the earlier bindings. The same local may be called at separate
-sites with different individually established signatures. This does not waive declared parameter
-restrictions or other independent assignment errors, and it prescribes no particular proof
-algorithm.
+Later argument effects cannot change the retained target's declared signature, but must be
+accounted for when proving argument acceptance. Distinct callees are permitted if one common
+invocation contract can be established for that site; if not, the source error is at that call
+site, not at the earlier bindings. The same local may be called at separate sites with different
+individually established common contracts. This does not waive declared parameter restrictions or
+other independent assignment errors, and it prescribes no particular proof algorithm.
 
 Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not

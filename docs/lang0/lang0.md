@@ -164,21 +164,29 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    call-site syntax, how compatibility is established and checked, and the representation of
    callable values remain open.
 
-   More generally, an indirect call requires one known compatible full call signature across its
-   possible callees: parameter count and restrictions, argument transport, source result type (or
-   `void`), and fixed return-register footprint. If that signature cannot be established before
-   lowering, the indirect call is a source error at its call site, not a runtime signature choice.
-   A callable function value preserves this signature without requiring a particular runtime
-   representation. Exact signature compatibility and checking rules remain open.
+   More generally, an indirect call requires one statically usable invocation contract across its
+   possible retained callees: parameter count and restrictions, argument transport, source result
+   type (or `void`), and fixed return-register footprint. Their declared parameter restrictions
+   need not be identical if every possible value of each argument on every reachable invocation
+   path is provably accepted by every possible retained callee's corresponding restriction. A
+   nonempty overlap of restrictions alone is insufficient. Each argument needs one representation
+   accepted by all callees; the call uses one transport contract, including register layout or
+   stack-block fields, and one usable result contract. It cannot select a callee-specific
+   conversion, adapter, layout, or result interpretation at runtime. Failure to establish this
+   common contract before lowering is a source error at the call site, not a runtime signature
+   choice. Each callable value preserves its own declared signature; the common invocation contract
+   is site-specific. Exact restriction syntax, accepted type kinds, result-type compatibility, and
+   proof mechanisms remain open.
 
    An unannotated local may be rebound to callable functions with incompatible signatures; their
    difference alone is not an error at either binding, even if the local is never called. Each
    indirect call site checks the possible callable values retained when its target is evaluated,
-   across paths reaching that point. Later argument effects cannot change this call's target or
-   signature. Different sites may establish different signatures for the same local. If one
-   compatible signature cannot be established at a site, that call is the source error, not the
-   earlier rebinding. Declared parameter restrictions still apply to their bindings; this rule
-   does not excuse independently invalid assignments.
+   across paths reaching that point. Later argument effects cannot change the retained target's
+   declared signature, but must be accounted for when proving argument acceptance. Different sites
+   may establish different common invocation contracts for the same local. If one such contract
+   cannot be established at a site, that call is the source error, not the earlier rebinding.
+   Declared parameter restrictions still apply to their bindings; this rule does not excuse
+   independently invalid assignments.
 
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
