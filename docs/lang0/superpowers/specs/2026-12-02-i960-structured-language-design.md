@@ -28,6 +28,10 @@ scheduling out of the source-level structural discussion for now.
   extended real must precede rounding. A nonzero decimal that rounds to a nonzero
   subnormal is valid, but one that rounds to zero in its selected format is a source
   error, including under the binary64 default. Exact-zero decimal text remains valid.
+  Decimal floating-point `0.0` yields positive zero and `-0.0` yields negative zero in
+  the selected format; parsing must retain the sign of exact-zero source text rather
+  than erase it because its mathematical value is zero. Integral `-0`, if accepted,
+  remains ordinal, and a nonzero decimal rounding to zero is still a source error.
   The parsing passes need enough decimal-source information even if a scanner token's
   value is already rounded to binary64. This does not specify a change to `next-token`
   or the tokenizer.

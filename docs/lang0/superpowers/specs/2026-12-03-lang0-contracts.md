@@ -307,7 +307,10 @@ explicitly select the extended format for that literal. A nonzero decimal litera
 rounding to a nonzero subnormal is valid; one whose nonzero mathematical value would
 round to zero in its selected format is a source error, for default binary64 as well
 as explicitly selected formats. Exact-zero decimal text is not rejected by that rule.
-Other underflow diagnostics, signed-zero spelling, special-value syntax, runtime
+For decimal floating-point literals, `0.0` gives positive zero and `-0.0` gives
+negative zero in the selected format; the sign of exact-zero text must be preserved.
+Integral `-0`, if accepted, remains ordinal, and a nonzero decimal rounding to zero
+remains an error. Other underflow diagnostics, other special-value syntax, runtime
 overflow and underflow behavior, and explicit precision-change rules remain open.
 Encoded EFA fields still check resolved constants against their own numeric ranges
 rather than requiring a typed word-width operand. See the
