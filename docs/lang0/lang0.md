@@ -29,6 +29,7 @@ already established in the drafts. The
 [typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md),
 [explicit result-discard design](superpowers/specs/2026-12-18-lang0-explicit-result-discard-design.md),
 [explicit function result design](superpowers/specs/2026-12-18-lang0-explicit-function-results-design.md),
+[integral literal result design](superpowers/specs/2026-12-18-lang0-integral-literal-result-typing-design.md),
 [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md), and
 [instruction and builtin reference](superpowers/specs/2026-12-10-lang0-instruction-and-builtin-reference.md)
 record the current direction and its boundaries.
@@ -227,15 +228,20 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    data in the caller's stack frame does not replace this contract. Matching register counts
    alone do not make different source types compatible; callers cannot implicitly reinterpret
    returned bits. An indirect call with multiple possible callees requires the same declared
-   source result type (or all `void`) and footprint. The exact declaration grammar, type
-   vocabulary, individual type-to-footprint assignments, type-name identity, and literal typing
-   remain open. The
+   source result type (or all `void`) and footprint. A directly final bare integral literal can
+   take a compatible type and width from the result declaration if its value is representable:
+   nonnegative literals are ordinal and negative literals are integer. This does not convert an
+   already typed result or type a literal nested inside a final `bind` or store. The exact
+   declaration grammar, type vocabulary, individual type-to-footprint assignments, type-name
+   identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
    details this mapping rule; the
    [exact body-result design](superpowers/specs/2026-12-18-lang0-exact-body-result-types-design.md)
-   details normal completion. Specify activation and register-frame behavior, access to a live
-   parent's locals from a directly called nested function, and the representation and lifetime of
-   first-class function values.
+   details normal completion. The
+   [integral literal result design](superpowers/specs/2026-12-18-lang0-integral-literal-result-typing-design.md)
+   details the direct-final exception. Specify activation and register-frame behavior, access to
+   a live parent's locals from a directly called nested function, and the representation and
+   lifetime of first-class function values.
    An otherwise resolvable call with known arguments needs no separate evaluation-intent
    annotation to be evaluated at compile time; the function's result declaration remains
    mandatory. Its reached path must be fully evaluable without runtime-mandatory operations or

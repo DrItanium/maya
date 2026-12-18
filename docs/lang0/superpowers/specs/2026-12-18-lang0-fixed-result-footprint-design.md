@@ -31,5 +31,8 @@ representation is specified. Ordinary unannotated locals may still hold values o
 kinds or widths at different points; this does not make a function's declared result variable
 in width. Every reachable normal completion must yield its function's declared source result
 type (or `void`) and footprint; see the
-[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md). Type-name identity,
-literal typing, and cross-unit declaration matching remain open.
+[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md). A directly final
+bare integral literal may take a compatible concrete type and width from the result declaration
+within its sign-determined category; see the
+[integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
+Type-name identity, other literal typing, and cross-unit declaration matching remain open.

@@ -294,7 +294,11 @@ one fixed footprint of one through four, which its declaration must match. Each 
 normally completing path's final result must match both the declared type and register count: a
 value-producing path must yield the declared source type itself, not a different type that shares
 its footprint. A mismatched completion is a source error in the function body even if the result
-is unused; an explicit view or conversion in the source may yield the declared type. The body
+is unused; an explicit view or conversion in the source may yield the declared type. A bare
+integral literal used directly as the final form may instead take a compatible concrete type and
+width from that declaration, provided its value is representable: zero and positive values are
+ordinal, while negative values are integer. This does not implicitly convert an already typed
+result or propagate the result type into a literal nested in a final `bind` or store. The body
 validates the contract rather than establishing it by inference. A value-producing path cannot
 alternate with a `void` path in the same function. The fixed return registers are the
 corresponding prefix of the i960 globals: one uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`,
@@ -303,11 +307,12 @@ source types compatible: a caller consumes the declared type without implicit bi
 reinterpretation. The caller uses the declaration even for forward and recursive calls and when
 the body is unavailable; saving data to the caller's stack frame is not a return-register
 alternative. Exact declaration syntax, type vocabulary, individual type-to-footprint assignments,
-type-name identity, literal typing, and cross-unit matching remain open. The fixed placement
+type-name identity, other literal typing, and cross-unit matching remain open. The fixed placement
 applies to direct and indirect calls; it does not settle argument placement or other register
 preservation, or alter final-form results and the separate EFA/CCR return restrictions. See the
-[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) and
-[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md).
+[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
+[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and
+[integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
 **Direction established for layer-0 body completion:** An eager `progn` may contain zero forms,
 whether named or anonymous. Entering an empty `progn` performs no body-form effects and completes

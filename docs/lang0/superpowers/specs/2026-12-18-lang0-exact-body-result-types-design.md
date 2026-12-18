@@ -1,5 +1,6 @@
 # Lang0 exact body result types — working design
-Status: Agreed source-level direction for discussion, not a type vocabulary or literal-typing rule.
+Status: Agreed source-level direction for discussion, not a type vocabulary or full literal-typing
+rule.
 This design extends the
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) and
 [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
@@ -27,7 +28,10 @@ or change the selected deferred body's explicit-exit requirement.
 ## Boundaries
 Matching source type identity need not require identical spelling if later alias rules establish
 that two type names denote the same type; no such alias rules are fixed here. The accepted result
-types, their individual footprint assignments, and literal typing—including whether context can
-give a literal its type—remain open. This rule checks a function body's normal completions, not
-the separate proof that every possible callee of an indirect call declares the same result type
-and footprint, and not parameter restriction compatibility.
+types, their individual footprint assignments, and other literal typing remain open. A directly
+final bare integral literal may take a compatible type and width from the result declaration,
+without changing its sign-determined ordinal or integer category; see the
+[integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
+This rule checks a function body's normal completions, not the separate proof that every
+possible callee of an indirect call declares the same result type and footprint, and not
+parameter restriction compatibility.

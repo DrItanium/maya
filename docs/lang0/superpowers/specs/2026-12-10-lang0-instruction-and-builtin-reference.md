@@ -205,17 +205,21 @@ rather than inferred for the whole catalog.
   completing path must match both declared properties; a value path yields the declared source
   type itself, not a different type with the same footprint. An explicit source view or conversion
   may yield the required type; otherwise a mismatched completion is a source error in the function
-  body even if callers ignore it. Final results validate rather than infer the contract. Return
-  values use a fixed prefix: `g0` for one register, `g0`–`g1` for two,
-  `g0`–`g2` for three, and `g0`–`g3` for four; `void` defines none. Callers use the declaration
-  even for forward, recursive, and external calls. Saving data in the caller's stack frame is
-  not a return-register alternative. Equal register counts alone do not make source types
-  compatible; callers cannot implicitly reinterpret returned bits. Exact declaration grammar,
-  individual type-to-footprint assignments, type-name identity, literal typing, cross-unit matching,
-  layout declaration details, and other register preservation remain open. See the
+  body even if callers ignore it. A bare integral literal directly final in a function can take
+  a compatible declared type and width if representable, with nonnegative values ordinal and
+  negative values integer; a final `bind` or store does not pass this context to its operand.
+  Final results validate rather than infer the contract. Return values use a fixed prefix: `g0`
+  for one register, `g0`–`g1` for two, `g0`–`g2` for three, and `g0`–`g3` for four; `void`
+  defines none. Callers use the declaration even for forward, recursive, and external calls.
+  Saving data in the caller's stack frame is not a return-register alternative. Equal register
+  counts alone do not make source types compatible; callers cannot implicitly reinterpret
+  returned bits. Exact declaration grammar, individual type-to-footprint assignments, type-name
+  identity, other literal typing, cross-unit matching, layout declaration details, and other
+  register preservation remain open. See the
   [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
-  [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md), and
-  [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md).
+  [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
+  [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the
+  [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 - **Machine relationship:** i960 `call` encodes an IP-relative displacement and may be used for a
   known, locally encodable function. A static name outside the translation unit uses `callx`, as
   does a dynamic variable-held target. A variable-held function may use direct `call` only when its
