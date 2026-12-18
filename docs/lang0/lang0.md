@@ -233,9 +233,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    integral literal directly final in a function can instead take a compatible type and width
    from its result declaration if its value is representable. This does not convert an already
    typed result or type a literal nested inside a final `bind` or store. Floating-point literals
-   are separately recognizable and ordinarily default to a 64-bit floating-point source value;
-   even a directly final floating-point literal keeps that default rather than adopting its
-   function's declared result width. A different width needs an explicit source choice.
+   are separately recognizable and ordinarily default to IEEE 754 binary64; an explicitly
+   selected 32-bit floating-point value uses IEEE 754 binary32. Even a directly final
+   floating-point literal keeps its binary64 default rather than adopting its function's
+   declared result width. A different width needs an explicit source choice.
    The exact declaration grammar, type vocabulary, individual type-to-footprint assignments,
    type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)

@@ -291,10 +291,11 @@ to a word-width type: values of zero or greater are 32-bit ordinal, and negative
 32-bit integer. A different type or width must be explicit where supported; an ordinary
 consumer does not silently widen an unrepresentable literal. The scanner distinguishes
 floating-point literals from integral literals, regardless of sign. An ordinary bare
-floating-point literal defaults to a 64-bit floating-point source value, not an ordinal or
-integer. A directly final floating-point literal retains that 64-bit type; its function's
-result declaration does not choose another width, even when the value would fit. Its precise
-representation and explicit precision-change rules remain open. Encoded EFA fields still
+floating-point literal defaults to a 64-bit IEEE 754 binary64 source value, not an ordinal
+or integer. A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly
+selected. A directly final floating-point literal retains its binary64 type; its function's
+result declaration does not choose another width, even when the value would fit. Rounding,
+special-value syntax, and explicit precision-change rules remain open. Encoded EFA fields still
 check resolved constants against their own numeric ranges rather than requiring a typed
 word-width operand. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).

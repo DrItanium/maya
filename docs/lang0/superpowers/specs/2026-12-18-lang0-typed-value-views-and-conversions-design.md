@@ -27,9 +27,12 @@ A **view** evaluates its operand once and presents its existing bits as an expre
 target type. The source and target types must have the **same bit width**. Viewing neither changes
 nor numerically converts the bits, and creating the view does not change the type of the original
 value or binding. Reading a view yields a result interpreted under its target type; reading the
-original later still uses its original type. A view of a 32-bit floating-point value as a 32-bit
-ordinal thus reads the original 32 bits as an ordinal, not the ordinal obtained by numerically
-converting the floating-point number.
+original later still uses its original type. A 32-bit floating-point value uses IEEE 754
+binary32, and a 64-bit floating-point value uses IEEE 754 binary64; a bare floating-point
+literal defaults to binary64. A view of a binary32 value as a 32-bit ordinal thus reads the
+original 32 bits as an ordinal, not the ordinal obtained by numerically converting the
+floating-point number. This fixes the source floating-point bit formats, not the separate
+rules for exceptional values or precision-changing conversions.
 
 This rule concerns fixed-width machine values with a defined bit representation. It does not
 establish that a CCR dependency, an effective-address item, a body or function reference, a

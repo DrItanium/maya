@@ -17,7 +17,8 @@ scheduling out of the source-level structural discussion for now.
   single-/multifield variables, bare wildcards, and the `~`, `&`, `|` connective-constraint tokens.
   The connective constraints are currently unused by lang0. Form heads such as `load` are ordinary
   symbols, not new lexer tokens. A floating-point literal is recognizable as such, regardless of
-  its sign; its ordinary source default is 64-bit floating point, not an ordinal or integer.
+  its sign; its ordinary source default is IEEE 754 binary64, not an ordinal or integer.
+  A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly selected.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. Aligned wide-register bases are
   preferred for performance; the call-argument policy below permits unaligned bases with a warning.

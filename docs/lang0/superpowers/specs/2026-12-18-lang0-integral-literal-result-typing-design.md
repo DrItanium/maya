@@ -13,11 +13,13 @@ of an arithmetic expression by the sign of its computed value. The scanner disti
 floating-point literals from integral literals: a floating-point token has the floating-point
 category, regardless of its sign, not an ordinal or integer category inferred from its value.
 
-An ordinary bare floating-point literal defaults to a 64-bit floating-point source value.
-This is a source type and width rule, not a claim that its spelling is an i960 floating-point
-instruction immediate or an ordinal with the same bits. A different floating-point width
-requires an explicit source choice where supported. Neither a consuming operation nor a
-function boundary implicitly reinterprets or changes the width of an already typed value.
+An ordinary bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source value.
+A 32-bit floating-point value uses the IEEE 754 binary32 format when explicitly selected.
+These formats fix the representation of typed 32- and 64-bit floating-point values, not a
+claim that every literal can be encoded as an i960 floating-point instruction immediate or
+is an ordinal with the same bits. A different floating-point width requires an explicit
+source choice where supported. Neither a consuming operation nor a function boundary
+implicitly reinterprets or changes the width of an already typed value.
 
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
@@ -38,8 +40,8 @@ The declaration cannot turn `7` into an integer or `-7` into an ordinal, and can
 out-of-range literal valid. A category or range mismatch is a source error in the function body,
 not a request to change the declared result contract.
 
-A directly final bare floating-point literal instead keeps its 64-bit floating-point source
-type. A function result declaration does not change its width, even if the numeric value
+A directly final bare floating-point literal instead keeps its 64-bit binary64 source type.
+A function result declaration does not change its width, even if the numeric value
 could also be represented at the declared precision. For example, a final `1.5` does not
 satisfy a declared 32-bit floating-point result merely because `1.5` is representable there.
 The source must explicitly produce the declared type, subject to the still-open rules for
@@ -58,8 +60,10 @@ and conversions remain available where their own rules permit them.
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
-literals, the precise representation, rounding, exceptional values, alternate widths, and
-explicit precision-change rules remain open. Encoded EFA fields still use their own numeric
-range and constant rules; their names `offset` and `displacement` do not retag the literal,
-and an i960 instruction's immediate range does not limit all lang0 ordinal literals. No
-routine-header grammar or new literal suffix is established here.
+literals, decimal-text rounding into binary32 or binary64, special-value spellings, exceptional
+operation behavior, other widths, and explicit precision-change rules remain open. The
+binary32 and binary64 formats themselves are fixed; this does not settle all operations on
+their values. Encoded EFA fields still use their own numeric range and constant rules; their
+names `offset` and `displacement` do not retag the literal, and an i960 instruction's
+immediate range does not limit all lang0 ordinal literals. No routine-header grammar or
+new literal suffix is established here.
