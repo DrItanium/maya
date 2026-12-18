@@ -40,8 +40,8 @@ scheduling out of the source-level structural discussion for now.
   use the i960 standard quiet-NaN significand `1.1000...00`: binary32 fraction
   `0x400000`, binary64 fraction `0x8000000000000`, and Intel 80-bit extended real
   significand `0xc000000000000000` with its explicit integer bit. Exponents are
-  all ones, and all fraction bits below the quiet bit are zero. Their sign bits
-  remain open, and these symbols do not assign any other quiet-NaN payloads.
+  all ones, all fraction bits below the quiet bit are zero, and each source NaN's
+  sign bit is zero. These symbols do not assign other quiet-NaN bit patterns.
   An overflowing finite decimal cannot produce an infinity value.
   The parsing passes need enough decimal-source information even if a scanner token's
   value is already rounded to binary64. This does not specify a change to `next-token`

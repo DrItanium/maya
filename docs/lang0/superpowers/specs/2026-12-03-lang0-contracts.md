@@ -322,9 +322,10 @@ significand `1.1000...00`: binary32 has exponent `0xff` and fraction `0x400000`,
 binary64 has exponent `0x7ff` and fraction `0x8000000000000`, and Intel 80-bit
 extended real has exponent `0x7fff` and significand `0xc000000000000000` (including
 its explicit integer bit). The quiet bit is set and all lower fraction bits are zero.
-Their sign bits, other literal diagnostics, runtime overflow and underflow behavior,
-and explicit precision-change rules remain open. These source symbols assign no
-other quiet-NaN payload; other payloads remain available for future uses.
+Each source NaN has sign bit zero. Other literal diagnostics, runtime overflow and
+underflow behavior, and explicit precision-change rules remain open. These source
+symbols assign no other quiet-NaN bit patterns; other sign and payload combinations
+remain available for future uses.
 
 **Direction established for signaling NaNs in execution:** Lang0 enables the i960
 floating invalid-operation mask (AC bit 26) for floating-point arithmetic. When an
