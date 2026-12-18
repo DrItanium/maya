@@ -28,6 +28,7 @@ already established in the drafts. The
 [named-body draft](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md),
 [typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md),
 [explicit result-discard design](superpowers/specs/2026-12-18-lang0-explicit-result-discard-design.md),
+[explicit function result design](superpowers/specs/2026-12-18-lang0-explicit-function-results-design.md),
 [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md), and
 [instruction and builtin reference](superpowers/specs/2026-12-10-lang0-instruction-and-builtin-reference.md)
 record the current direction and its boundaries.
@@ -204,27 +205,28 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    floating-point value is not implicitly treated as ordinal bits for bit-oriented use. The
    [typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md)
    sketches explicit same-width viewing; its source form and supported type kinds remain open.
-   This does not introduce method overloading. Each function has one fixed return footprint of
-   zero through four registers on every normally completing path; `void` has a zero-register
-   footprint. Where the body is available, its final results may establish that count, but
-   differing counts across normal paths are invalid. The return registers are always the prefix
-   starting at `g0`: one uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`;
-   `void` defines no returned register value. The caller must know the count before consuming the
-   call result; saving data in its own stack frame does not stand in for this register-return
-   contract. A value-returning function also has one source result type compatible with every
-   normally completing path; matching register counts alone do not make different source types
-   compatible. Callers must use the returned value according to that type, not implicitly
-   reinterpret its bits. How the count and type are exposed when the body is unavailable, whether
-   the result type is declared or inferred, and compatibility rules remain open. Specify
+   This does not introduce method overloading. Every function explicitly declares its source
+   result type (or `void`) and fixed zero-to-four-register return footprint, including functions
+   with available bodies and functions exposed only by external declarations. An omitted result
+   declaration is a source error; final forms validate the declaration rather than infer it.
+   `void` declares zero registers, while a value result declares one through four. Every reachable
+   normally completing path must match both the declared source type and footprint; a value path
+   cannot alternate with `void`. Return registers always use the prefix starting at `g0`: one
+   uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no
+   returned register value. Saving data in the caller's stack frame does not replace this
+   contract. Matching register counts alone do not make different source types compatible;
+   callers cannot implicitly reinterpret returned bits. The exact declaration grammar, type
+   vocabulary, type-to-footprint rules, and compatibility rules remain open. Specify
    activation and register-frame behavior, access to a live parent's locals from a directly
    called nested function, and the representation and lifetime of first-class function values.
-   An otherwise resolvable call with known arguments needs no declaration to be evaluated at
-   compile time; its reached path must be fully evaluable without runtime-mandatory operations
-   or observable runtime effects. An explicit
-   declaration of intent and other features may be designed later, separately from this automatic
-   rule. Provisionally, a call with some known and some runtime-dependent arguments specializes
-   its eligible known work at the call site, leaving the rest for runtime. Revisit this direction
-   after the remaining call semantics are documented; it may change then.
+   An otherwise resolvable call with known arguments needs no separate evaluation-intent
+   annotation to be evaluated at compile time; the function's result declaration remains
+   mandatory. Its reached path must be fully evaluable without runtime-mandatory operations or
+   observable runtime effects. An explicit evaluation-intent annotation and other features may
+   be designed later, separately from this automatic rule. Provisionally, a call with some known
+   and some runtime-dependent arguments specializes its eligible known work at the call site,
+   leaving the rest for runtime. Revisit this direction after the remaining call semantics are
+   documented; it may change then.
 7. **Names across scopes and units:** Duplicate body names within one immediate parent or along an
    enclosing lexical scope chain are rejected, including nested shadowing; the same body name may be
    reused in non-overlapping lexical scopes. Tagged body names resolve throughout their parent scope

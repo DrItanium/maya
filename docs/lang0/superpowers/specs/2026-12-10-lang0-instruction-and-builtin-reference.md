@@ -193,18 +193,18 @@ rather than inferred for the whole catalog.
   Exact CLIPS-inspired restriction grammar, accepted type vocabulary, remaining proof criteria for
   indirect calls, layout declaration details, and result-type grammar remain open. Method
   overloading is not established.
-- **Returns:** Each function has one fixed register-return count between zero and four on every
-  normally completing path. `void` has a zero-register footprint; a function cannot return
-  different counts on different normal paths. Return values use a fixed prefix: `g0` for one
-  register, `g0`–`g1` for two, `g0`–`g2` for three, and `g0`–`g3` for four. `void` defines no
-  returned register value. Where available, the body's final results may establish the count.
-  The caller must know it before consuming the result, even when the body is unavailable; how
-  that information is exposed is open. Saving data in the caller's stack frame is not a
-  return-register alternative. A value-returning function also has one source result type
-  compatible with every normally completing path. Matching register counts alone does not make
-  source types compatible; callers cannot implicitly reinterpret returned bits.
-  Type declaration or inference, compatibility rules, layout declaration details, other
-  register preservation, and how an unavailable body exposes its result type remain open.
+- **Returns:** Every function explicitly declares a source result type (or `void`) and fixed
+  return count of zero through four registers, even when its body is available. An omitted
+  result declaration is invalid. `void` requires zero registers and a value result one through
+  four. Each reachable normally completing path must match both declared properties; final
+  results validate rather than infer the contract. Return values use a fixed prefix: `g0` for
+  one register, `g0`–`g1` for two, `g0`–`g2` for three, and `g0`–`g3` for four; `void` defines
+  none. Callers use the declaration even for forward, recursive, and external calls. Saving
+  data in the caller's stack frame is not a return-register alternative. Equal register counts
+  alone do not make source types compatible; callers cannot implicitly reinterpret returned
+  bits. Exact declaration grammar, type-to-footprint and compatibility rules, cross-unit
+  matching, layout declaration details, and other register preservation remain open. See the
+  [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md).
 - **Machine relationship:** i960 `call` encodes an IP-relative displacement and may be used for a
   known, locally encodable function. A static name outside the translation unit uses `callx`, as
   does a dynamic variable-held target. A variable-held function may use direct `call` only when its

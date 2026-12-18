@@ -42,16 +42,18 @@ scheduling out of the source-level structural discussion for now.
   when one exists. When its final form is `void` or the body is empty, the routine has no return
   value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
   symbols; `FALSE` is not a general fallback for missing routine results or `void` forms. The
-  spelling of the routine-defining head is not yet fixed. Each function uses one fixed return
-  footprint of zero through four registers across normally completing paths; `void` uses zero.
-  Its body may establish that count when available, but paths with different counts are invalid.
+  spelling of the routine-defining head is not yet fixed. Every function explicitly declares a
+  source result type (or `void`) and fixed return footprint of zero through four registers,
+  including when its body is available. An omitted result declaration is invalid; the body's
+  final results validate that contract on every reachable normal completion rather than infer it.
+  `void` requires zero registers, and a value result requires one through four.
   Return values always occupy the prefix of `g0` through `g3`: one register uses `g0`, two use
   `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register
   value. A caller must know the count to consume the result; storing data in the caller's stack
   frame is not an alternative return transport. A value-returning function also has one source
   result type compatible with every normally completing path. Matching return counts alone do not
-  allow incompatible source types or implicit bit reinterpretation by callers. Type compatibility
-  and declaration versus inference remain open.
+  allow incompatible source types or implicit bit reinterpretation by callers. Exact result
+  declaration grammar, type-to-footprint rules, and compatibility remain open.
 - Lang0 exposes one `call` operation for named or variable-held callable function targets. The
   target is evaluated and retained before its arguments; if an argument rebinds the target
   variable, this call still invokes the retained function and later calls see the new binding.
@@ -218,8 +220,9 @@ scheduling out of the source-level structural discussion for now.
   has the written-order layout rule above. Eligible known portions of ordinary expressions may be
   evaluated during compilation, leaving unresolved work for runtime. A user-defined call with known
   arguments is evaluated automatically when its reached path is fully evaluable to a determined
-  result without runtime-mandatory operations or observable runtime effects; no declaration is
-  required. Detailed eligibility and a possible future declaration of intent remain separate
+  result without runtime-mandatory operations or observable runtime effects; no separate
+  evaluation-intent annotation is required, but the function's result declaration remains
+  mandatory. Detailed eligibility and a possible future declaration of intent remain separate
   topics. Specializing eligible known portions of a call with partially known arguments is
   provisional and must be revisited after calls are documented.
   Reached explicit Layer 0 instructions remain
@@ -317,7 +320,8 @@ scheduling out of the source-level structural discussion for now.
   register allocation or lowering.
 
 Illustrative source, **not finalized grammar or selector names**. The parameter lists below omit
-the explicit type restrictions required by the current direction; they are not final source.
+explicit type restrictions, and the routines omit the result declarations required by the current
+direction; they are not final source.
 `address-value` means “use the address held in this variable”; it is not a label-resolution form or
 the address of the variable's storage:
 

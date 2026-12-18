@@ -43,9 +43,10 @@ classification of compile-time expressions remains a separate open question in t
 
 An eligible user-defined call with known arguments is evaluated automatically in an
 initializer when its reached path has no runtime-mandatory operations or observable runtime
-effects and yields a determined value. No explicit declaration is needed. A call that cannot be
-fully resolved before execution remains invalid here, even though it may run in an ordinary
-expression. A future explicit declaration of intent is a separate topic.
+effects and yields a determined value. No separate evaluation-intent annotation is needed; the
+function still declares its result contract. A call that cannot be fully resolved before execution
+remains invalid here, even though it may run in an ordinary expression. A future explicit
+declaration of intent is a separate topic.
 
 The following is illustrative notation, **not final grammar**:
 
@@ -59,8 +60,9 @@ The following is illustrative notation, **not final grammar**:
   ?*limit*)
 ```
 
-The declaration forms belong at unit level, not inside `[step]`. The example does not settle routine
-syntax, constant-expression operators, or all operand constraints of `addi`.
+The declaration forms belong at unit level, not inside `[step]`. The illustrative `routine` omits
+its required result declaration because its syntax remains open. The example does not settle
+routine syntax, constant-expression operators, or all operand constraints of `addi`.
 
 ## Reading and updating
 Using a constant global yields its declared value on every use. It can supply a

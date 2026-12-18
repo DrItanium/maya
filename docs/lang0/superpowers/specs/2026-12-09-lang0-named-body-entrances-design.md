@@ -242,16 +242,20 @@ fixed-width wide value. The exact CLIPS-inspired restriction subform remains ope
 updates must meet the same parameter restriction; incompatible rebinding is invalid, while
 `replace-lane` preserves a declared wide width.
 Ordinary locals may still change kinds or widths.
-Method overloading is not part of this contract. Each function has one fixed return footprint of
-zero through four registers on every normally completing path; `void` uses zero, and differing counts
-are invalid. The body may establish the count when available, but a caller must know it before
-using the result. Returns use the fixed prefix of `g0`–`g3`: one register uses `g0`, two use
-`g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value.
-Caller-frame stack storage is not a substitute for this return transport. A value-returning function
-has one source result type compatible with all normally completing paths; a shared register count
-is not sufficient to justify different interpretations. Callers cannot implicitly reinterpret its
-bits. Result-type grammar and compatibility, layout declaration details, and how type and
-footprint are known when the body is unavailable remain open.
+Method overloading is not part of this contract. Every function explicitly declares a source result
+type (or `void`) and a fixed return footprint of zero through four registers, including one with
+an available body or only an external declaration. Omitting the declaration is invalid. `void`
+requires zero registers and a value result requires one through four; each reachable normal
+completion must match the declared type and count rather than establish them by inference.
+Returns use the fixed prefix of `g0`–`g3`: one register uses `g0`, two use `g0`–`g1`, three use
+`g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value.
+Caller-frame stack storage is not a substitute for this return transport. A shared register count
+is not sufficient to justify different source-type interpretations. Callers use the declared type
+and footprint, without implicit bit reinterpretation, even for forward, recursive, or external
+calls. Result-declaration grammar, type-to-footprint and compatibility rules, and cross-unit
+matching remain open. The
+[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) gives
+the focused boundary.
 
 A locally encodable function known at the call site may use i960 `call` with an IP-relative
 displacement. A named function outside the current translation unit instead uses `callx`, as does a
@@ -336,8 +340,9 @@ specification.
 ## Control-flow example
 The `progn` head and its optional name position are established; so are the branch-if's inline
 deferred `body` head and its optional name position. Other heads and positions below follow their
-separate contracts or remain illustrative. The example uses an enclosing, optionally named `progn`
-body so the comparison and branch test both lie **inside** the entrance being revisited:
+separate contracts or remain illustrative. The `routine` illustrations omit the required result
+declaration because its syntax remains open. The example uses an enclosing, optionally named
+`progn` body so the comparison and branch test both lie **inside** the entrance being revisited:
 
 ```lisp
 (routine [count-up] ()

@@ -1,0 +1,42 @@
+# Lang0 explicit function result contracts — working design
+Status: Agreed source-level direction for discussion, not approved routine-header grammar.
+This design extends the
+[lang0 contracts](2026-12-03-lang0-contracts.md) and
+[structured-language draft](2026-12-02-i960-structured-language-design.md).
+
+## Declared result and normal completion
+Every function explicitly declares one source result type or `void` and a fixed return-register
+footprint. The declaration is required even when the function's body is available, and it is part
+of the contract exposed for a function whose body is unavailable. A missing result declaration is
+a source error, not a request to infer the programmer's intent from final forms or call sites.
+The exact header and external-declaration syntax, type vocabulary, and type-to-footprint rules
+remain open. A declaration of `void` requires zero return registers; a value-returning declaration
+requires one through four. The declared type and footprint must be consistent under the eventual
+value-representation rules; neither can contradict the other.
+
+The existing final-form rule determines what each reachable normally completing path actually
+produces. Validate that result against **both** parts of the function's declaration: each `void`
+normal completion must match a declared `void` and zero registers; each value-returning normal
+completion must supply a value compatible with the declared source type and exactly the declared
+register count. An empty body or final `discard` completes as `void`; a final store returns its
+input value. A mismatch is a source error before execution, even if a caller ignores the result.
+Paths that explicitly transfer and do not normally complete do not supply a result on that edge.
+This does not add an early-return or breakout operation or change a selected deferred body's
+explicit-exit requirement.
+
+The fixed return registers remain the prefix of `g0`–`g3`. A caller uses the declared contract for
+direct calls, including forward and recursive calls, and a callable function value preserves its
+function's declared contract. The declaration is not an implicit conversion, a fabricated return
+value, or permission to reinterpret bits when a result's type does not match. It does not change
+the separate restrictions against returning EFA items or CCR-only results.
+
+## Boundaries
+An external declaration must expose the same source result type (or `void`) and footprint to its
+callers as the function's definition. Exact cross-unit matching and linkage remain to be specified.
+At an indirect call with more than one possible callee, the existing requirement for one usable
+site-specific result contract remains; whether different declared result types can satisfy it is
+still open. This design does not establish result-type compatibility, an accepted type vocabulary,
+return representation beyond the existing register prefix, or routine declaration grammar.
+
+Automatic compile-time evaluation of an eligible call still needs no separate **evaluation-intent**
+annotation. That is distinct from the required result declaration on every function.

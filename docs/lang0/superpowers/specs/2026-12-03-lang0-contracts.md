@@ -136,9 +136,10 @@ an entire ordinary expression to be constant or deferring all of it. A user-defi
 with known arguments is evaluated at compile time automatically when the compiler can resolve
 its reached path entirely to a determined result using eligible operations, without a reached
 runtime-mandatory operation or observable runtime effect. Eligibility is decided per call and
-reached path: an instruction in an unselected path does not alone disqualify the call. An explicit
-declaration is not required for this rule; a future declaration of intent and other features are
-separate design topics, with no syntax or semantics chosen here.
+reached path: an instruction in an unselected path does not alone disqualify the call. A separate
+evaluation-intent annotation is not required for this rule; every function still needs its
+explicit result declaration. A future declaration of intent and other features are separate
+design topics, with no syntax or semantics chosen here.
 
 Known inputs alone do not remove a reached explicit Layer 0 instruction, including `ldconst`,
 register-only arithmetic, loads, or stores. EFA `abase` and `index` computations likewise remain
@@ -285,22 +286,24 @@ item cannot return that item from the routine. `TRUE` and `FALSE` are reserved f
 distinct Boolean type, not ordinary symbol values. `FALSE` is not a general fallback for missing
 routine results or `void` forms.
 
-**Direction established for function results:** A function has one fixed count of zero through four
-registers carrying its return value across all normally completing paths. It always uses the
-corresponding prefix of the i960 global registers: one result register is `g0`, two are `g0`–`g1`,
-three are `g0`–`g2`, and four are `g0`–`g3`. A `void` result defines no returned register value; a
-value-producing path cannot alternate with a `void` path in the same function. When its body is
-available, the final results may establish the count, but differing counts on reachable normal
-completions are invalid. A value-returning function also has one source result type with which
-every normally completing path must be compatible. Equal register counts alone do not make
-differing source types compatible: a caller must consume the result according to the function's
-type, without an implicit bit reinterpretation. This requirement does not fix the type
-vocabulary, compatibility rules, or whether the type is declared or inferred. The caller must know
-the register count before consuming the result; how the count and type are made available when the
-body is unavailable remains open. Saving data to the caller's stack frame is not a return-register
-alternative. The fixed placement applies to both direct and indirect calls; it does not settle
-argument placement or other register preservation, or alter the final-form result rule and the
-separate EFA/CCR return restrictions.
+**Direction established for function results:** Every function explicitly declares a source
+result type (or `void`) and one fixed return footprint of zero through four registers, whether
+its body is available or only an external declaration is available. An omitted result declaration
+is a source error. `void` requires zero registers; a value result requires one through four. The
+declared type and footprint must agree under the eventual representation rules. Each reachable
+normally completing path's final result must match both the declared type and register count; the
+body validates the contract rather than establishing it by inference. A value-producing path
+cannot alternate with a `void` path in the same function. The fixed return registers are the
+corresponding prefix of the i960 globals: one uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`,
+and four use `g0`–`g3`; `void` defines none. Equal register counts alone do not make differing
+source types compatible: a caller consumes the declared type without implicit bit
+reinterpretation. The caller uses the declaration even for forward and recursive calls and when
+the body is unavailable; saving data to the caller's stack frame is not a return-register
+alternative. Exact declaration syntax, type vocabulary, type-to-footprint rules, compatibility
+checks, and cross-unit matching remain open. The fixed placement applies to direct and indirect
+calls; it does not settle argument placement or other register preservation, or alter final-form
+results and the separate EFA/CCR return restrictions. See the
+[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md).
 
 **Direction established for layer-0 body completion:** An eager `progn` may contain zero forms,
 whether named or anonymous. Entering an empty `progn` performs no body-form effects and completes
@@ -622,15 +625,15 @@ source-level EFA item is required. A function reference is not automatically a r
 address. Precise relocations, range handling, nested-function lowering, address representation and
 cross-unit connection remain open.
 
-**Still to settle:** Specify parameter-restriction syntax and accepted type kinds, result-type
-declaration or inference and compatibility rules, how a caller learns the result type and
-footprint of a function whose body is unavailable, activation behavior, layout declaration details
-and remaining stack-block details, other register preservation, direct nested access to live
-parent locals, remaining proof criteria for indirect calls, function-value lifetime, and details
-of dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
-argument expansion remain separate deferred designs; the typed-value draft sketches viewing and
-conversion without settling their source forms. Target-first source evaluation does not force use
-of the machine `call` opcode or place the machine call before argument computations.
+**Still to settle:** Specify parameter-restriction syntax and accepted type kinds, the explicit
+result-declaration grammar, type-to-footprint and type-compatibility rules, cross-unit matching,
+activation behavior, layout declaration details and remaining stack-block details, other register
+preservation, direct nested access to live parent locals, remaining proof criteria for indirect
+calls, function-value lifetime, and details of dynamically selecting a callable value. Method
+overloading, variadic parameters, and explicit argument expansion remain separate deferred designs;
+the typed-value draft sketches viewing and conversion without settling their source forms.
+Target-first source evaluation does not force use of the machine `call` opcode or place the machine
+call before argument computations.
 
 ## 6. Assembly entry points
 **Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing
