@@ -252,10 +252,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    exact-zero text retains its sign, unlike the unrelated integral `-0` classification.
    Explicit positive and negative infinity values are available for all three formats
    through future designated source symbols rather than finite decimal overflow. NaN
-   source values are likewise available in each format through future designated symbols.
+   source values are likewise available in each format through future designated symbols,
+   but these symbols construct only quiet NaNs, not signaling NaNs.
    These will denote floating-point values, not ordinary symbol data; their names and
-   format selection, NaN kind and payload, runtime exceptions, and precision conversions
-   remain open.
+   format selection, NaN payload and sign bits, other runtime exception behavior, and
+   precision conversions remain open.
    The exact declaration grammar, type vocabulary, individual type-to-footprint assignments,
    type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
@@ -380,6 +381,17 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     the required tokenizer, validation before effects occur, structured assembly builtins versus
     handwritten assembly, and any inline assembly effect/clobber rules. The proposed on-device
     interactive assembler and loader need a separate architecture contract.
+
+    Lang0 execution enables the i960 floating invalid-operation mask (AC bit 26) for
+    floating-point arithmetic. When an arithmetic floating-point instruction encounters a
+    signaling NaN operand, the masked operation quiets it and sets the floating
+    invalid-operation flag. Where the operation produces a floating-point result, a quiet NaN
+    result is stored in its destination. A load, store, or mere possession of a signaling NaN
+    does not itself perform this conversion; quiet-only source NaNs do not exclude signaling
+    NaNs encountered at runtime. Compiled and interpreted execution must honor this
+    operation-time rule. Other invalid-operation causes and operation-specific floating-point
+    contracts remain open; see the
+    [numeric literal design](superpowers/specs/2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 
 ## Resolved reference errata
 

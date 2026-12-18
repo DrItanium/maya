@@ -34,13 +34,23 @@ scheduling out of the source-level structural discussion for now.
   than erase it because its mathematical value is zero. Integral `-0`, if accepted,
   remains ordinal, and a nonzero decimal rounding to zero is still a source error.
   Future designated source symbols provide explicit positive and negative infinity
-  and NaN values in binary32, binary64, and Intel 80-bit extended real. They are not
+  and quiet NaN values in binary32, binary64, and Intel 80-bit extended real. They are not
   finite decimal literals or ordinary symbol values; their spellings and format
-  selection remain open, as do NaN kind and payload. An overflowing finite decimal
-  cannot produce an infinity value.
+  selection remain open, as do NaN payloads and sign bits. They do not directly
+  construct signaling NaNs. An overflowing finite decimal cannot produce an infinity
+  value.
   The parsing passes need enough decimal-source information even if a scanner token's
   value is already rounded to binary64. This does not specify a change to `next-token`
   or the tokenizer.
+- Lang0 execution enables the i960 floating invalid-operation mask (AC bit 26) for
+  floating-point arithmetic. An arithmetic floating-point instruction encountering
+  a signaling NaN operand quiets it and sets the floating invalid-operation flag under
+  that mask. If the operation produces a floating-point result, a quiet NaN result is
+  stored in its destination. Loading, storing, or merely holding a signaling NaN does
+  not itself quiet it; the quiet-only source-symbol choice does not preclude encountering
+  one at runtime. Other invalid-operation causes and operation-specific floating-point
+  contracts remain open. See the
+  [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. Aligned wide-register bases are
   preferred for performance; the call-argument policy below permits unaligned bases with a warning.

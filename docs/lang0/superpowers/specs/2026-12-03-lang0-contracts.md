@@ -316,9 +316,22 @@ for binary32, binary64, and Intel 80-bit extended real through future designated
 spellings, not through overflowing finite decimal text. Explicit NaN source values are
 also available in each format through future designated symbols. These symbols denote
 floating-point values rather than ordinary symbol data; their names and format selection
-remain open, as does how infinity's sign is expressed. Whether source NaNs are quiet or
-signaling, their payloads and sign bits, other literal diagnostics, runtime overflow and
-underflow behavior, and explicit precision-change rules remain open.
+remain open, as does how infinity's sign is expressed. Source NaN symbols construct only
+quiet NaNs in each format, not signaling NaNs. Their payloads and sign bits, other literal
+diagnostics, runtime overflow and underflow behavior, and explicit precision-change
+rules remain open.
+
+**Direction established for signaling NaNs in execution:** Lang0 enables the i960
+floating invalid-operation mask (AC bit 26) for floating-point arithmetic. When an
+arithmetic floating-point instruction encounters a signaling NaN operand, the masked
+operation quiets it and sets the floating invalid-operation flag. Where the operation
+produces a floating-point result, a quiet NaN result is stored in its destination.
+Neither a load nor a store nor merely holding such a value performs this conversion.
+Quiet-only source NaNs do not exclude signaling NaNs encountered at runtime. Other
+invalid-operation causes and instruction-specific floating-point result and fault
+contracts remain open. See the
+[numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
+
 Encoded EFA fields still check resolved constants against their own numeric ranges
 rather than requiring a typed word-width operand. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).

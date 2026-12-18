@@ -63,9 +63,10 @@ will be symbols chosen later, not finite decimal literal text or quoted strings.
 designated symbols denote floating-point values rather than ordinary symbol data.
 Which symbols are chosen and how their format is selected remain open; how the sign
 of infinity is expressed also remains open. A finite decimal literal that overflows its
-selected format remains a source error; it cannot produce infinity instead. Whether
-source NaNs are quiet or signaling, their payloads and sign bits, and the behavior of
-operations that produce infinity or NaN at runtime remain open.
+selected format remains a source error; it cannot produce infinity instead. The
+designated NaN symbols produce quiet NaNs only in all three formats; they do not
+directly construct signaling NaNs. Their payloads and sign bits, and the behavior of
+other operations that produce infinity or NaN at runtime remain open.
 
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
@@ -105,15 +106,30 @@ containing function's result declaration cannot choose a narrower or wider type.
 have the function's declared source result type and fixed footprint. Explicit source views
 and conversions remain available where their own rules permit them.
 
+## Runtime signaling-NaN boundary
+The lang0 execution model enables the i960 floating invalid-operation mask (AC bit 26)
+for floating-point arithmetic. When an arithmetic floating-point instruction encounters
+a signaling NaN operand, the masked operation quiets it and sets the floating
+invalid-operation flag. Where the operation produces a floating-point result, a quiet
+NaN result is stored in the destination. This is an operation-time rule, not an
+assertion that loading, storing, or merely holding a signaling NaN converts it. Source
+NaN symbols constructing only quiet NaNs does not assert that signaling NaNs cannot
+be encountered at runtime.
+
+Other invalid-operation causes, operation-specific floating-point results and faults,
+and runtime overflow and underflow behavior remain to be specified. This mask rule
+does not select NaN payloads or sign bits or define a source spelling for signaling NaNs.
+
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
 literals, other diagnostics, the infinity and NaN symbols and other special-value
-spellings, exceptional operation behavior, other widths, and explicit precision-change
-rules remain open. The binary32, binary64, and Intel 80-bit extended formats themselves
-are fixed; this does not settle all operations on their values, any runtime overflow or
-underflow rule, or the representation and footprint of extended-real results at function
-boundaries. Encoded EFA fields still use their own numeric range and constant rules;
-their names `offset` and `displacement` do not retag the literal, and an i960
-instruction's immediate range does not limit all lang0 ordinal literals. No
-routine-header grammar or new literal suffix is established here.
+spellings, remaining exceptional operation behavior, other widths, and explicit
+precision-change rules remain open. The binary32, binary64, and Intel 80-bit extended
+formats themselves are fixed; this does not settle all operations on their values,
+any runtime overflow or underflow rule, or the representation and footprint of
+extended-real results at function boundaries. Encoded EFA fields still use their own
+numeric range and constant rules; their names `offset` and `displacement` do not
+retag the literal, and an i960 instruction's immediate range does not limit all
+lang0 ordinal literals. No routine-header grammar or new literal suffix is
+established here.
