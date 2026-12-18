@@ -27,6 +27,7 @@ already established in the drafts. The
 [CCR-state design](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md),
 [named-body draft](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md),
 [typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md),
+[explicit result-discard design](superpowers/specs/2026-12-18-lang0-explicit-result-discard-design.md),
 [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md), and
 [instruction and builtin reference](superpowers/specs/2026-12-10-lang0-instruction-and-builtin-reference.md)
 record the current direction and its boundaries.
@@ -73,10 +74,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    transfer, not by falling off its end. Classify the remaining forms by result kind and define
    value-required positions and results at control-flow joins other than an automatic taken-arm
    join. Preserve the established `if`-specific Boolean `FALSE` fallback rather than treating
-   `FALSE` as the result of every `void` form. A routine whose final form is a store currently
-   returns the store's input value. A later empty eager `(progn)` would instead finish as `void`;
-   decide whether and how source should explicitly request no return value for a final
-   value-producing effect, without changing the store's own result or skipping its memory access.
+   `FALSE` as the result of every `void` form. A routine whose final form is a store returns the
+   store's input value; a final empty eager `(progn)` instead completes as `void`. The layer-0
+   `(discard <value-expression>)` explicitly evaluates a value-producing form and completes as
+   `void` without changing that form's result contract or suppressing its effects. As the final
+   form it requests no routine return value, not an early return. Direct intentional discard
+   suppresses that operand's unused-result warning but not independent never-read-binding warnings.
 4. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active
    body or an active enclosing body; a directly named `b` inside an already selected branch-if body
    may exit to a visible, lexically later eager named `progn` outside that arm **used only for
@@ -304,18 +307,20 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     AC.cc mask for that operation; `lane 1` does not materialize AC.cc.
 12. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
-    bus value. Warn when a load's result is discarded, at the load site. If its result is bound to a
-    local but that assigned value is never read on any reachable path before overwrite or scope
-    exit, warn at `bind` instead, even if a later value of the variable is read or `bind`'s result is
-    consumed. Neither warning eliminates the load or its address effects. Explicit register-only
-    arithmetic instructions also remain emitted despite unused outputs; warn at that source site
-    when no output or other required effect is used. Apply the same unread-local warning to their
-    bound results without eliminating the arithmetic or its operand effects. A standalone store
-    does not warn merely because its returned input value is ignored, but warn at a local `bind` if
-    its assigned store result is never read before overwrite or scope exit on any reachable path.
-    This remains a binding warning even when `bind`'s result is consumed. A store that is itself a
-    routine's final form still returns its input value, not a readback, without a warning. Extending
-    the local-binding warning to other results remains open. A consumed CCR result is not unused.
+    bus value. Warn at the load site when its result is ignored without a direct `discard`. If its
+    result is bound to a local but that assigned value is never read on any reachable path before
+    overwrite or scope exit, warn at `bind` instead, even if a later value of the variable is read
+    or `bind`'s result is consumed. Neither warning eliminates the load or its address effects.
+    Explicit register-only arithmetic instructions also remain emitted despite unused outputs;
+    warn at that source site when no output or other required effect is used unless `discard`
+    directly acknowledges the unused result. Apply the same unread-local warning to their bound
+    results without eliminating the arithmetic or its operand effects. A standalone store does not
+    warn merely because its returned input value is ignored, but warn at a local `bind` if its
+    assigned store result is never read before overwrite or scope exit on any reachable path. This
+    remains a binding warning even when `bind`'s result is consumed. A store that is itself a
+    routine's final form still returns its input value, not a readback, without a warning; a final
+    `discard` of it instead completes as `void`. Extending the local-binding warning to other
+    results remains open. A consumed CCR result is not unused.
     Identify remaining device, atomic/synchronization, faulting, and assembly effects and how
     potentially aliased operations constrain reordering. Left-to-right source evaluation is
     established; this does not assume generic load/store faults.
@@ -339,15 +344,15 @@ Their full lang0 operand, result, and fault contracts remain open under item 8.
 
 ## Layered specification focus
 
-The layer boundary is now established: **layer 0** includes binding, ordered bodies and their
-scopes, named body entrances, explicit branches, and the instruction-facing operations they compose.
-**Layer 1** begins the descriptions of higher-level types such as Boolean, symbol, and string, with
-binary short-circuit Boolean conjunction and disjunction. Differently named, positive-arity forms
-above Layer 1 compose those binary operations. Other higher-layer constructs, including `if` and
-functions, use lower-layer contracts; their exact layer placement remains open. The CLIPS/C++
-compiler/interpreter sits below layer 0; implementation details do not supply missing
-source-language semantics. This assigns a home to the primitives without approving example
-spellings or settling their remaining behavior.
+The layer boundary is now established: **layer 0** includes binding, explicit result discard,
+ordered bodies and their scopes, named body entrances, explicit branches, and the instruction-facing
+operations they compose. **Layer 1** begins the descriptions of higher-level types such as Boolean,
+symbol, and string, with binary short-circuit Boolean conjunction and disjunction. Differently
+named, positive-arity forms above Layer 1 compose those binary operations. Other higher-layer
+constructs, including `if` and functions, use lower-layer contracts; their exact layer placement
+remains open. The CLIPS/C++ compiler/interpreter sits below layer 0; implementation details do not
+supply missing source-language semantics. This assigns a home to the primitives without approving
+example spellings or settling their remaining behavior.
 
 The missing specifications above cut across layers, so split them by what a higher construct
 actually needs:

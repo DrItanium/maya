@@ -217,14 +217,16 @@ place among other observable effects follows the source-order rule above; this d
 generic load/store fault.
 
 **Direction established for unused load results:** Warn at an explicit word or wide load's source
-site if its result is discarded. If a local `bind` assigns the load result, warn at the `bind` site
-instead when that assigned value is provably never read on any reachable path before overwrite or
-scope exit. A later read of a different value of the same variable does not count; a read on any
-reachable path before overwrite prevents the warning. Consuming `bind`'s yielded result uses the
-load result but does not read the local binding, so the binding may still warn. Diagnose the bound
-case only at `bind`, not again at the load. Neither warning removes the load, delays or omits its
-memory access, or changes the effects of its address expression. Reading any part of a wide result
-counts as using that load result; the warning does not require every lane to be read.
+site if its result is ignored without directly wrapping that load in `discard`. The direct discard
+acknowledges the unused value and suppresses this warning, not the memory access. If a local `bind`
+assigns the load result, warn at the `bind` site instead when that assigned value is provably never
+read on any reachable path before overwrite or scope exit. A later read of a different value of the
+same variable does not count; a read on any reachable path before overwrite prevents the warning.
+Consuming `bind`'s yielded result uses the load result but does not read the local binding, so the
+binding may still warn even when its result is discarded explicitly. Diagnose the bound case only
+at `bind`, not again at the load. Neither warning removes the load, delays or omits its memory
+access, or changes the effects of its address expression. Reading any part of a wide result counts
+as using that load result; the warning does not require every lane to be read.
 
 **Direction established for unused store-result bindings:** A standalone word or wide store does
 not warn merely because its returned input value is ignored; its memory effect is sufficient reason
@@ -239,13 +241,14 @@ form returns the supplied value without an unused-binding warning.
 **Direction established for explicit register-only arithmetic:** A source form directly
 representing a register-only arithmetic instruction still emits that instruction on a reached path
 even if its result is unused and it otherwise has no observable effect. Warn at the static source
-site when all of that instruction's outputs are discarded and it has no other required effect. For
-`addi` and `addo`, this includes a discarded numeric result; for an instruction that also produces
-CCR provenance, consuming that provenance is a use of an output. The warning does not invalidate
-the form or permit omission of the instruction or its operand computations. This preservation
-requirement is distinct from the rule allowing pure computations to be rearranged without changing
-observable effect order. It does not change the separate error for an unused CCR-only comparison or
-settle the effects and result contracts of instructions not yet specified in lang0.
+site when all of that instruction's outputs are ignored and it has no other required effect, unless
+`discard` directly acknowledges its result. For `addi` and `addo`, this includes an ignored numeric
+result; for an instruction that also produces CCR provenance, consuming that provenance is a use of
+an output. The warning does not invalidate the form or permit omission of the instruction or its
+operand computations. This preservation requirement is distinct from the rule allowing pure
+computations to be rearranged without changing observable effect order. It does not change the
+separate error for an unused CCR-only comparison or settle the effects and result contracts of
+instructions not yet specified in lang0.
 
 **Direction established for a bound arithmetic result:** If a local `bind` stores the result of an
 explicit register-only arithmetic instruction, warn at that binding site when the assigned value
@@ -425,13 +428,18 @@ fault-if produces no CCR value on a non-triggered continuation and no ordinary w
 **Still to settle:** Which other forms are `void`. `if` is value-producing on normal completion,
 including when a selected branch ends with a `void` effect.
 
-**Open no-return question:** A routine whose final form is a store returns the input value supplied
-to that store. A later final empty eager `(progn)` instead completes as `void` under the existing
-routine-final-form rule, after the earlier store executes. Should lang0 offer a more direct,
-source-visible way to request no routine return value after a final value-producing effect, such
-as a store? If so, specify its layer, source shape, and interaction with result and warning rules
-without changing the store's own result or suppressing its memory access. No new form or implicit
-discard behavior is established by this question.
+**Direction established for explicit result discard:** The layer-0
+`(discard <value-expression>)` evaluates its operand once, preserves all its effects, discards its
+value, and completes normally as `void`. As a routine's final form, it requests no return value
+without changing the operand's own result contract; a final store otherwise returns its input.
+It can be used anywhere an ordinary `void` form is legal but is invalid in value-required
+positions. Its operand must supply an ordinary value: `void`, a CCR-only comparison, or an EFA item
+is not made discardable by this operation. It suppresses an unused-result warning for its direct
+operand, not a never-read-binding warning or a CCR-only comparison's required meaningful use.
+It is not an early return, a selected-body exit, or a way to mix `void` and value-returning paths
+in one function. The
+[explicit result-discard design](2026-12-18-lang0-explicit-result-discard-design.md)
+details this boundary; classification of other `void` forms remains open.
 
 ## 4. One variable and operand convention
 **Direction established:** `?x` and `$?x` are the same variable within a context. The multifield

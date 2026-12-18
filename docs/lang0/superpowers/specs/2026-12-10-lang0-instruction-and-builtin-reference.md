@@ -43,11 +43,11 @@ rather than inferred for the whole catalog.
   inside an EFA register field. Written operand effects retain the lang0 left-to-right rule. Like
   other explicit register-only arithmetic instructions, a reached `addi` or `addo` is emitted even
   when its result is discarded and it otherwise has no observable effect. Warn at the static source
-  site for that unused result; the warning does not permit removing the instruction or its operand
-  computations. If its result is bound to a local, warn at the `bind` site when that assigned
-  value is never read before overwrite or scope exit on any reachable path, even if a later
-  assignment to the same local is read. A separately consumed `bind` result still uses the
-  arithmetic output.
+  site for that unused result unless the instruction is directly wrapped in `discard`; the
+  warning rule does not permit removing the instruction or its operand computations. If its result
+  is bound to a local, warn at the `bind` site when that assigned value is never read before
+  overwrite or scope exit on any reachable path, even if a later assignment to the same local is
+  read. A separately consumed `bind` result still uses the arithmetic output.
 - **Still open:** A complete source operand/literal contract and final instruction-specific result
   and fault details. The examples do not convert an arbitrary constant into an EFA register operand
   without `ldconst`.
@@ -82,9 +82,10 @@ rather than inferred for the whole catalog.
   EFA argument, inline or from a local EFA binding. A load supplies an ordinary word or, for `ldq`,
   a group of four selectable word lanes. Each reached load and store performs its memory access
   even if its result is unused: the address may refer to memory-mapped I/O. A load waits for its
-  value from the bus interface. Warn at the load site if its result is discarded. If a local `bind`
-  assigns that result, warn at the `bind` site instead when the assigned value is never read on any
-  reachable path before overwrite or scope exit, even if `bind`'s result is separately consumed.
+  value from the bus interface. Warn at the load site if its result is ignored without a direct
+  `discard`. If a local `bind` assigns that result, warn at the `bind` site instead when the
+  assigned value is never read on any reachable path before overwrite or scope exit, even if
+  `bind`'s result is separately consumed.
   Reading a word or any lane of a wide load counts as using the load result. Neither warning removes
   the load or its address effects. A store takes its value **before** its address argument, evaluates
   both operands in that order before the memory effect, and yields the supplied value (not a
@@ -96,9 +97,9 @@ rather than inferred for the whole catalog.
   before overwrite or scope exit on any reachable path, warn at `bind` for that unused assignment,
   even if `bind`'s yielded value is consumed. A store that is itself the final form of a routine
   returns its supplied value without a warning; no readback occurs. No generic load/store fault
-  is assumed by this rule. A later final empty eager `(progn)` would make that routine return no
-  value instead; whether a more direct source form can request no return after a value-producing
-  store remains open and does not change the store's own result or effect.
+  is assumed by this rule. A final `(discard (stq <value-expression> <EFA>))` would instead
+  complete as `void`, without changing the store's own result or effect; the existing final empty
+  eager `(progn)` remains another way to complete without a routine result.
 - **Still open:** Complete load/store instruction inventory, final individual source shapes,
   width-specific constraints, and lowering details. Older `(address-value ...)` examples predate the
   EFA rule.
@@ -266,6 +267,19 @@ rather than inferred for the whole catalog.
   fault remain open pending further research. Its non-triggered continuation has no CCR-valued result.
 
 ## Language builtins and selectors
+### `discard` — explicit layer-0 result discard
+- **Source:** `(discard <value-expression>)`. Evaluate one value-producing operand once and
+  preserve its effects, then complete normally as `void`. It does not turn a `void` operand, a
+  CCR-only comparison, or an EFA item into a usable value; it is invalid in a value-required
+  position. A final `discard` makes a routine complete as `void` on that normal path, subject to
+  its single-result-contract rule. It is not an early return or an exit from a selected body.
+- **Diagnostics:** Directly acknowledging a load or register-only arithmetic instruction's unused
+  result suppresses that source site's unused-result warning, not the operation itself. Discarding
+  a `bind` result does not read the local or suppress its never-read-binding warning. A CCR-only
+  comparison still needs a meaningful consumer.
+- **Details:** See the
+  [explicit result-discard design](2026-12-18-lang0-explicit-result-discard-design.md).
+
 ### Fixed-width wide-value construction — established capability, open source shape
 - Layer 0 can construct a fixed-width wide value from individual word values without first loading
   it from memory. The number of supplied word fields determines the result's width in words; no
