@@ -85,9 +85,11 @@ operation's existing restrictions.
 
 A function's source result type and an indirect call's common invocation contract remain
 source-level requirements. Merely sharing a register footprint does not make different result
-types interchangeable. This draft supplies a way to request an explicit view or conversion at a
-particular use; it does **not** decide when different callees' result types form one usable type,
-introduce callee-specific adapters, or permit a call to reinterpret its result implicitly.
+types interchangeable. All possible retained callees at one indirect call must declare the same
+source result type (or all `void`) and footprint, even if the result is ignored. This draft supplies
+a way to request an explicit view or conversion at a particular use; it cannot make an indirect call
+with mismatched result declarations valid or introduce callee-specific adapters. See the
+[indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
 ## Still to settle
 - Choose source forms and type names for views, conversions, and immediate write-through operations.

@@ -34,9 +34,11 @@ the separate restrictions against returning EFA items or CCR-only results.
 An external declaration must expose the same source result type (or `void`) and footprint to its
 callers as the function's definition. Exact cross-unit matching and linkage remain to be specified.
 At an indirect call with more than one possible callee, the existing requirement for one usable
-site-specific result contract remains; whether different declared result types can satisfy it is
-still open. This design does not establish result-type compatibility, an accepted type vocabulary,
-return representation beyond the existing register prefix, or routine declaration grammar.
+site-specific result contract now requires the same declared source result type (or all `void`) and
+the same fixed footprint for every possible retained callee, even if the result is ignored. See the
+[indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md). The type
+vocabulary, type-name equivalence, other compatibility rules, return representation beyond the
+existing register prefix, and routine declaration grammar remain open.
 
 Automatic compile-time evaluation of an eligible call still needs no separate **evaluation-intent**
 annotation. That is distinct from the required result declaration on every function.

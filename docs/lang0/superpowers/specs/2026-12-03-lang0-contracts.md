@@ -541,13 +541,19 @@ footprint. The callees need not declare identical parameter restrictions if ever
 of each argument on every reachable invocation path can be proven to satisfy every possible
 retained callee's corresponding restriction. A nonempty intersection of restrictions alone does
 not prove the call safe. All possible callees must accept the same representation for each argument
-and the same transport, including register layout or stack-block field placement, and one statically
-usable source result type (or `void`) and return-register footprint. No callee-specific conversion,
-adapter, layout, or result interpretation is selected at runtime. Failure to establish the common
-contract before lowering is a source error at the call site, not a runtime choice among signatures.
+and the same transport, including register layout or stack-block field placement. All possible
+retained callees must declare the same source result type (or all `void`) and the same fixed
+return-register footprint, even when the call result is ignored. Equal footprints do not make
+different source types interchangeable; a later view or conversion cannot repair the call-site
+mismatch. No callee-specific conversion, adapter, layout, or result interpretation is selected at
+runtime. Failure to establish the common contract before lowering is a source error at the call
+site, not a runtime choice among signatures.
 Each callable function value still preserves its own declared signature; the common invocation
 contract belongs to this call site, not to the function value's declaration. Exact restriction
-syntax and type kinds, result-type compatibility, and proof mechanisms remain open.
+syntax and type kinds, type-name equivalence, other compatibility rules, and proof mechanisms
+remain open. The
+[indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md)
+details the result-type requirement.
 
 An ordinary unannotated local may be rebound on different paths to callable functions with
 incompatible signatures. Their difference alone is not a source error at any `bind`, including if

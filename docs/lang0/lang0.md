@@ -176,14 +176,19 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    path is provably accepted by every possible retained callee's corresponding restriction. A
    nonempty overlap of restrictions alone is insufficient. Each argument needs one representation
    accepted by all callees; the call uses one transport contract, including register layout or
-   stack-block fields, and one usable result contract. It cannot select a callee-specific
+   stack-block fields, and one result contract. All possible retained callees must declare the
+   same source result type (or all declare `void`) and identical fixed return-register footprints,
+   even if the call's result is ignored. Equal footprints alone do not suffice, and a later view or
+   conversion cannot repair different result types at this site. It cannot select a callee-specific
    conversion, adapter, layout, or result interpretation at runtime. Failure to establish this
    common contract before lowering is a source error at the call site, not a runtime signature
    choice. Each callable value preserves its own declared signature; the common invocation contract
    is site-specific. **Open indirect-call questions:** Define restriction syntax and accepted type
-   kinds, what constitutes sufficient proof of universal argument acceptance with one
-   representation, and when possible callees' result types form one usable source result type. The
-   site-specific rule above settles whether identical declared parameter restrictions are required.
+   kinds, and what constitutes sufficient proof of universal argument acceptance with one
+   representation. The site-specific rule above settles whether identical declared parameter
+   restrictions are required; the
+   [indirect-call result design](superpowers/specs/2026-12-18-lang0-indirect-call-result-identity-design.md)
+   settles the result-type requirement.
 
    An unannotated local may be rebound to callable functions with incompatible signatures; their
    difference alone is not an error at either binding, even if the local is never called. Each
@@ -215,10 +220,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no
    returned register value. Saving data in the caller's stack frame does not replace this
    contract. Matching register counts alone do not make different source types compatible;
-   callers cannot implicitly reinterpret returned bits. The exact declaration grammar, type
-   vocabulary, type-to-footprint rules, and compatibility rules remain open. Specify
-   activation and register-frame behavior, access to a live parent's locals from a directly
-   called nested function, and the representation and lifetime of first-class function values.
+   callers cannot implicitly reinterpret returned bits. An indirect call with multiple possible
+   callees requires the same declared source result type (or all `void`) and footprint. The exact
+   declaration grammar, type vocabulary, type-to-footprint rules, and other compatibility rules
+   remain open. Specify activation and register-frame behavior, access to a live parent's locals
+   from a directly called nested function, and the representation and lifetime of first-class
+   function values.
    An otherwise resolvable call with known arguments needs no separate evaluation-intent
    annotation to be evaluated at compile time; the function's result declaration remains
    mandatory. Its reached path must be fully evaluable without runtime-mandatory operations or

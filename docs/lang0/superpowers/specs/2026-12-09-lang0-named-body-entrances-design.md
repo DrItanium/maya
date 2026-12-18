@@ -224,8 +224,12 @@ Each argument needs one representation accepted by all callees; one transport co
 layout or stack-block fields, and one usable result contract must work without callee-specific
 conversion, adapter, layout, or result interpretation. If the common contract cannot be established,
 the indirect call is a source error at its call site. Each callable value preserves its declared
-signature; the common contract belongs to the site. Exact restriction syntax, result-type
-compatibility, and proof rules remain open.
+signature; the common contract belongs to the site. Every possible retained callee must declare
+the same source result type (or all `void`) and fixed return footprint, even if the call result is
+ignored. Equal footprints do not suffice for different types, and a later view or conversion does
+not repair the call. Exact restriction syntax, type-name equivalence, other compatibility rules,
+and proof rules remain open. See the
+[indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
 An unannotated local may be rebound to callable functions with incompatible signatures; their
 difference alone is not an error at either binding, even if the local is never called. Each

@@ -170,8 +170,12 @@ rather than inferred for the whole catalog.
   transport contract, including layout or stack-block fields, and one usable result contract,
   without callee-specific conversion, adapter, layout, or result interpretation. Failure to
   establish this contract is a source error at the call site. Each callable value preserves
-  its declared signature; the common contract is site-specific. Exact restriction syntax,
-  result-type compatibility, and proof rules remain open.
+  its declared signature; the common contract is site-specific. Every possible retained callee
+  must declare the same source result type (or all `void`) and return footprint, even when the call
+  result is ignored. Equal footprints do not suffice for different types; a later view or conversion
+  cannot repair this mismatch. Exact restriction syntax, type-name equivalence, other compatibility
+  rules, and proof rules remain open. See the
+  [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
   An unannotated local may be rebound to callable functions with incompatible signatures; their
   difference alone is not an error at either binding, even if the local is never called. Each
