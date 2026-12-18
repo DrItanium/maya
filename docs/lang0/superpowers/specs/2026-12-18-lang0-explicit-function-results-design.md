@@ -19,9 +19,12 @@ This fixed-mapping rule is described in the
 The existing final-form rule determines what each reachable normally completing path actually
 produces. Validate that result against **both** parts of the function's declaration: each `void`
 normal completion must match a declared `void` and zero registers; each value-returning normal
-completion must supply a value compatible with the declared source type and exactly the declared
-register count. An empty body or final `discard` completes as `void`; a final store returns its
-input value. A mismatch is a source error before execution, even if a caller ignores the result.
+completion must supply a value of the declared source type itself and exactly the declared
+register count. A different source type cannot satisfy the declaration by sharing its footprint
+or through an implicit conversion; an explicit source view or conversion may yield the required
+type. An empty body or final `discard` completes as `void`; a final store returns its input value.
+A mismatch is a source error before execution, even if a caller ignores the result. See the
+[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md).
 Paths that explicitly transfer and do not normally complete do not supply a result on that edge.
 This does not add an early-return or breakout operation or change a selected deferred body's
 explicit-exit requirement.
@@ -39,8 +42,8 @@ At an indirect call with more than one possible callee, the existing requirement
 site-specific result contract now requires the same declared source result type (or all `void`) and
 the same fixed footprint for every possible retained callee, even if the result is ignored. See the
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md). The type
-vocabulary, type-name equivalence, other compatibility rules, return representation beyond the
-existing register prefix, and routine declaration grammar remain open.
+vocabulary, type-name equivalence, literal typing, return representation beyond the existing
+register prefix, and routine declaration grammar remain open.
 
 Automatic compile-time evaluation of an eligible call still needs no separate **evaluation-intent**
 annotation. That is distinct from the required result declaration on every function.

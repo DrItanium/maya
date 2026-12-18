@@ -29,10 +29,11 @@ Discarding a returned call value does not change the callee's declared result co
 and interpreted execution must agree on the source-visible effects and their order.
 
 If `discard` is the final normally completing form of a routine, the routine completes as `void`
-after evaluating the operand. The established rule requiring one compatible result contract on
+after evaluating the operand. The established rule requiring one declared result contract on
 every normally completing path still applies: a `void` path cannot alternate with a
-value-returning path in that function. A routine whose normal paths all complete as `void` has no
-return-register value. A call used as the operand keeps its own result type and footprint.
+value-returning path in that function, and every value path must yield the declared source type
+itself. A routine whose normal paths all complete as `void` has no return-register value. A call
+used as the operand keeps its own result type and footprint.
 
 If `discard` ends a selected branch of a higher-layer `if`, that `if` retains its existing
 `FALSE` fallback for a `void` branch. `discard` itself does not yield `FALSE`.
@@ -64,7 +65,10 @@ including `void` in value-required positions and incompatible routine completion
 not warning-only conditions and cannot be suppressed by `discard`.
 
 ## Boundaries left open
-This design does not classify other forms as `void`, provide a routine header annotation, establish
-an early-return or breakout operation, or decide result-type compatibility among different possible
-callees of an indirect call. Operand-specific contracts beyond the value-versus-`void` boundary
+This design does not classify other forms as `void`, provide a routine header annotation, or
+establish an early-return or breakout operation. The
+[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md) specifies the
+function-completion check, while the
+[indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md) specifies
+matching possible callees. Operand-specific contracts beyond the value-versus-`void` boundary
 remain in their respective drafts.

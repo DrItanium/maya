@@ -218,16 +218,22 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    return-register footprint of one through four; the separately explicit count must match that
    type's fixed mapping, not select a different representation for it. A mismatch is a source
    error at the function declaration. Every reachable normally completing path must match both
-   the declared source type and footprint; a value path cannot alternate with `void`. Return
-   registers always use the prefix starting at `g0`: one uses `g0`, two use `g0`–`g1`, three use
-   `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value. Saving data in the
-   caller's stack frame does not replace this contract. Matching register counts alone do not make
-   different source types compatible; callers cannot implicitly reinterpret returned bits. An
-   indirect call with multiple possible callees requires the same declared source result type
-   (or all `void`) and footprint. The exact declaration grammar, type vocabulary, individual
-   type-to-footprint assignments, and other compatibility rules remain open. The
+   the declared source type and footprint: a value path must produce the declared source type
+   itself, not merely a different type with the same footprint. A value path cannot alternate with
+   `void`. A mismatched normal completion is a source error in the function body even if its callers
+   ignore the result; an explicit view or conversion in the source may supply the declared type.
+   Return registers always use the prefix starting at `g0`: one uses `g0`, two use `g0`–`g1`,
+   three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value. Saving
+   data in the caller's stack frame does not replace this contract. Matching register counts
+   alone do not make different source types compatible; callers cannot implicitly reinterpret
+   returned bits. An indirect call with multiple possible callees requires the same declared
+   source result type (or all `void`) and footprint. The exact declaration grammar, type
+   vocabulary, individual type-to-footprint assignments, type-name identity, and literal typing
+   remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
-   details this mapping rule. Specify activation and register-frame behavior, access to a live
+   details this mapping rule; the
+   [exact body-result design](superpowers/specs/2026-12-18-lang0-exact-body-result-types-design.md)
+   details normal completion. Specify activation and register-frame behavior, access to a live
    parent's locals from a directly called nested function, and the representation and lifetime of
    first-class function values.
    An otherwise resolvable call with known arguments needs no separate evaluation-intent

@@ -289,21 +289,25 @@ routine results or `void` forms.
 **Direction established for function results:** Every function explicitly declares a source
 result type (or `void`) and one fixed return footprint of zero through four registers, whether
 its body is available or only an external declaration is available. An omitted result declaration
-is a source error. `void` requires zero registers; a value result requires one through four. The
-declared type and footprint must agree under the eventual representation rules. Each reachable
-normally completing path's final result must match both the declared type and register count; the
-body validates the contract rather than establishing it by inference. A value-producing path
-cannot alternate with a `void` path in the same function. The fixed return registers are the
+is a source error. `void` requires zero registers; each admissible value result type determines
+one fixed footprint of one through four, which its declaration must match. Each reachable
+normally completing path's final result must match both the declared type and register count: a
+value-producing path must yield the declared source type itself, not a different type that shares
+its footprint. A mismatched completion is a source error in the function body even if the result
+is unused; an explicit view or conversion in the source may yield the declared type. The body
+validates the contract rather than establishing it by inference. A value-producing path cannot
+alternate with a `void` path in the same function. The fixed return registers are the
 corresponding prefix of the i960 globals: one uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`,
 and four use `g0`–`g3`; `void` defines none. Equal register counts alone do not make differing
 source types compatible: a caller consumes the declared type without implicit bit
 reinterpretation. The caller uses the declaration even for forward and recursive calls and when
 the body is unavailable; saving data to the caller's stack frame is not a return-register
-alternative. Exact declaration syntax, type vocabulary, type-to-footprint rules, compatibility
-checks, and cross-unit matching remain open. The fixed placement applies to direct and indirect
-calls; it does not settle argument placement or other register preservation, or alter final-form
-results and the separate EFA/CCR return restrictions. See the
-[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md).
+alternative. Exact declaration syntax, type vocabulary, individual type-to-footprint assignments,
+type-name identity, literal typing, and cross-unit matching remain open. The fixed placement
+applies to direct and indirect calls; it does not settle argument placement or other register
+preservation, or alter final-form results and the separate EFA/CCR return restrictions. See the
+[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) and
+[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md).
 
 **Direction established for layer-0 body completion:** An eager `progn` may contain zero forms,
 whether named or anonymous. Entering an empty `progn` performs no body-form effects and completes
@@ -612,7 +616,7 @@ implicitly be inspected as ordinal bits. The
 sketches explicit same-width viewing; its source form and supported type kinds remain open. This
 does not add CLIPS-style method overloading. Accepted type vocabulary, restriction grammar,
 remaining proof criteria for indirect calls, layout syntax and checking details, and return details
-beyond the fixed footprint and compatible source result type remain open. Each admissible source
+beyond the fixed footprint and declared source result type remain open. Each admissible source
 result type has exactly one return-register footprint; a declared count inconsistent with that
 type is a source error at the function declaration, not a call-site choice. `void` uses zero
 registers, and a value result uses one through four. The exact mapping for each type remains open;
@@ -636,9 +640,9 @@ address. Precise relocations, range handling, nested-function lowering, address 
 cross-unit connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, the explicit
-result-declaration grammar, individual type-to-footprint assignments and type-compatibility rules,
-cross-unit matching, activation behavior, layout declaration details and remaining stack-block
-details, other register preservation, direct nested access to live parent locals, remaining
+result-declaration grammar, individual type-to-footprint assignments, remaining type-compatibility
+rules, cross-unit matching, activation behavior, layout declaration details and remaining
+stack-block details, other register preservation, direct nested access to live parent locals,
 proof criteria for indirect calls, function-value lifetime, and details of dynamically selecting
 a callable value. Method overloading, variadic parameters, and explicit argument expansion remain
 separate deferred designs; the typed-value draft sketches viewing and conversion without settling

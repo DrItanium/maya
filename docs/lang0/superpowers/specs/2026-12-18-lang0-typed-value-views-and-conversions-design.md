@@ -82,6 +82,9 @@ An explicit write-through is an update at its own source position; a conversion 
 operand. Neither operation implicitly changes the type of an unrelated binding. A viewed or
 converted expression is consumed under its resulting source type, subject to the receiving
 operation's existing restrictions.
+At function completion, an explicit view or conversion can supply the declared source result
+type; the function boundary never inserts either operation implicitly. See the
+[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md).
 
 A function's source result type and an indirect call's common invocation contract remain
 source-level requirements. Merely sharing a register footprint does not make different result

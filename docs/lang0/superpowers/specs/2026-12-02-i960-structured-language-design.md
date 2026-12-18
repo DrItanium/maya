@@ -52,12 +52,14 @@ scheduling out of the source-level structural discussion for now.
   Return values always occupy the prefix of `g0` through `g3`: one register uses `g0`, two use
   `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register
   value. A caller must know the count to consume the result; storing data in the caller's stack
-  frame is not an alternative return transport. A value-returning function also has one source
-  result type compatible with every normally completing path. Matching return counts alone do not
-  allow incompatible source types or implicit bit reinterpretation by callers. Exact result
-  declaration grammar, individual type-to-footprint assignments, and other compatibility rules
-  remain open. See the
-  [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
+  frame is not an alternative return transport. Every reachable normally completing value path
+  must yield the declared source result type itself; a different type with the same footprint
+  cannot satisfy it without an explicit source view or conversion yielding the declared type.
+  Matching return counts alone do not allow implicit bit reinterpretation by callers. Exact
+  result declaration grammar, individual type-to-footprint assignments, type-name identity, and
+  literal typing remain open. See the
+  [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md) and
+  [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md).
 - Lang0 exposes one `call` operation for named or variable-held callable function targets. The
   target is evaluated and retained before its arguments; if an argument rebinds the target
   variable, this call still invokes the retained function and later calls see the new binding.

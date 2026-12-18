@@ -29,5 +29,7 @@ establish identity, and the spelling of the explicit declaration remain open. A 
 without a single defined footprint cannot be admitted to this return contract until its
 representation is specified. Ordinary unannotated locals may still hold values of different
 kinds or widths at different points; this does not make a function's declared result variable
-in width. The body-result compatibility rules and cross-unit declaration matching are separate
-open questions.
+in width. Every reachable normal completion must yield its function's declared source result
+type (or `void`) and footprint; see the
+[exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md). Type-name identity,
+literal typing, and cross-unit declaration matching remain open.
