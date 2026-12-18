@@ -161,6 +161,13 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    call-site syntax, how compatibility is established and checked, and the representation of
    callable values remain open.
 
+   More generally, an indirect call requires one known compatible full call signature across its
+   possible callees: parameter count and restrictions, argument transport, source result type (or
+   `void`), and fixed return-register footprint. If that signature cannot be established before
+   lowering, the indirect call is a source error at its call site, not a runtime signature choice.
+   A callable function value preserves this signature without requiring a particular runtime
+   representation. Exact signature compatibility and checking rules remain open.
+
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
    restriction subexpressions motivate the direction, but exact grammar and the accepted type

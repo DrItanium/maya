@@ -103,6 +103,13 @@ scheduling out of the source-level structural discussion for now.
   call-site syntax, how compatibility is established and checked, and function-value representation
   remain open.
 
+  More generally, an indirect call requires one known compatible full call signature across its
+  possible callees: parameter count and restrictions, argument transport, source result type (or
+  `void`), and fixed return-register footprint. If that signature cannot be established before
+  lowering, the indirect call is a source error at its call site, not a runtime signature choice.
+  A callable function value preserves this signature without requiring a particular runtime
+  representation. Exact signature compatibility and checking rules remain open.
+
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
   accepted type; a fixed-width wide-value restriction includes its width. The precise

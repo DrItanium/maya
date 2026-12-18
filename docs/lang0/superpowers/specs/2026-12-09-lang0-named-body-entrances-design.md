@@ -145,10 +145,10 @@ A name identifying a function that needs **no captured state from an enclosing l
 can be used as a function value. Such a reference may be bound to a variable, passed, and returned;
 the name itself stays fixed even if a variable holding its reference is subsequently rebound.
 Returning the value can carry a reference outside the name's lexical scope without making the name
-itself visible there. A function value preserves its function's argument-transport contract;
-invocation must still honor its parameters, call boundary, and return behavior, not behave like a
-raw `b` into its body. The value's runtime representation and code-residency requirements remain
-open.
+itself visible there. A function value preserves its function's full call signature, including
+argument transport and return behavior; invocation must honor that signature and call boundary,
+not behave like a raw `b` into its body. The value's runtime representation and code-residency
+requirements remain open.
 
 For this initial design, a returned or otherwise first-class nested function must not need
 parent-local variables or parameters captured from a particular invocation. A nested function with
@@ -213,6 +213,12 @@ when the body is unavailable. An indirect call must have one known compatible tr
 across its possible callees before lowering; it does not choose a layout or install an adapter at
 runtime. Layout declaration and call-site syntax and how compatibility is established and checked
 remain open.
+
+An indirect call also requires one known compatible full call signature across its possible
+callees before lowering: parameter count and restrictions, argument transport, source result type
+(or `void`), and fixed return-register footprint. If that signature cannot be established, the
+indirect call is a source error at its call site, not a runtime signature choice or an adapter
+request. Exact signature compatibility and checking rules remain open.
 
 Each parameter explicitly restricts the type of argument it accepts, including the width of a
 fixed-width wide value. The exact CLIPS-inspired restriction subform remains open. Later `bind`

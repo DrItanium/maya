@@ -159,14 +159,22 @@ rather than inferred for the whole catalog.
   install an adapter at runtime. Layout declaration and call-site syntax and how compatibility is
   established and checked remain open.
 
+  More generally, an indirect call requires one known compatible full call signature across its
+  possible callees before lowering: parameter count and restrictions, argument transport, source
+  result type (or `void`), and fixed return-register footprint. If that signature cannot be
+  established, the indirect call is a source error at its call site, not a runtime signature
+  choice or an adapter request. A callable function value preserves the signature without
+  requiring a particular runtime representation. Exact signature compatibility and checking
+  rules remain open.
+
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.
   Ordinary locals may still change kinds or widths under their use-site checks. A floating-point
   value is not implicitly viewed as ordinal bits for bit-oriented use; explicit reinterpretation
   remains a separate design. Exact CLIPS-inspired restriction grammar, accepted type vocabulary,
-  indirect-call signature checks, layout declaration details and result-type grammar remain
-  open. Method overloading is not established.
+  indirect-call signature compatibility and checking details, layout declaration details and
+  result-type grammar remain open. Method overloading is not established.
 - **Returns:** Each function has one fixed register-return count between zero and four on every
   normally completing path. `void` has a zero-register footprint; a function cannot return
   different counts on different normal paths. Return values use a fixed prefix: `g0` for one

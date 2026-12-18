@@ -518,6 +518,14 @@ possible callees before lowering; it does not select a layout or install an adap
 Declaration and call-site syntax and how transport compatibility is established and checked remain
 open.
 
+**Direction established for indirect-call signatures:** An indirect call requires one known
+compatible full call signature across its possible callees before lowering: parameter count and
+restrictions, argument transport, source result type (or `void`), and fixed return-register
+footprint. If that signature cannot be established, the indirect call is a source error at its
+call site, not a runtime choice among signatures or a request for an adapter. A callable function
+value preserves this signature without requiring a particular runtime representation. Exact
+signature compatibility and checking rules remain open.
+
 Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not
 mix a register-passed prefix with stack-passed remaining arguments. The cutoff counts registers
@@ -561,8 +569,9 @@ locals retain their ability to change kinds and widths, subject to use-site chec
 select compatible operations but does not waive operand-kind checks: a floating-point value cannot
 implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
 it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
-restriction grammar, indirect-call signature checks, layout syntax and checking details, and return
-details beyond the fixed footprint and compatible source result type remain open.
+restriction grammar, indirect-call signature compatibility and checking details, layout syntax and
+checking details, and return details beyond the fixed footprint and compatible source result type
+remain open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -585,10 +594,11 @@ connection remain open.
 declaration or inference and compatibility rules, how a caller learns the result type and
 footprint of a function whose body is unavailable, activation behavior, layout declaration details
 and remaining stack-block details, other register preservation, direct nested access to live
-parent locals, indirect-call signature checks, function-value lifetime, and details of dynamically
-selecting a callable value. Method overloading, variadic parameters, explicit argument expansion,
-and bit reinterpretation are separate deferred designs. The target's source position alone does
-not force use of the machine `call` opcode or a pre-argument target snapshot.
+parent locals, indirect-call signature compatibility and checking details, function-value lifetime,
+and details of dynamically selecting a callable value. Method overloading, variadic parameters,
+explicit argument expansion, and bit reinterpretation are separate deferred designs. The target's
+source position alone does not force use of the machine `call` opcode or a pre-argument target
+snapshot.
 
 ## 6. Assembly entry points
 **Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing
