@@ -151,8 +151,16 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    without silently padding the register path. Adjacent narrow fields remain separate arguments
    even when they occupy the same 4-byte memory region; they are not packed into one register
    value. Padding contents are unspecified by default; callers need not initialize them, and
-   parameter access uses only its own field. Layout declaration and call-site syntax remain open,
-   as do the means by which unavailable-body or indirect callers learn or check the layout.
+   parameter access uses only its own field.
+
+   Argument transport is part of the function's call contract: its declared register layout,
+   sequential default, or default-only all-stack mode. An external declaration exposes that
+   contract when the body is unavailable, and a callable function value preserves it. An indirect
+   call must have one known compatible transport contract across its possible callees before
+   lowering; it does not choose a layout or install an adapter at runtime. Layout declaration and
+   call-site syntax, how compatibility is established and checked, and the representation of
+   callable values remain open.
+
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
    restriction subexpressions motivate the direction, but exact grammar and the accepted type

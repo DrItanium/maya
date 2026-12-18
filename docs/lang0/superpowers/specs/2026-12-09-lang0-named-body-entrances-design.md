@@ -145,9 +145,10 @@ A name identifying a function that needs **no captured state from an enclosing l
 can be used as a function value. Such a reference may be bound to a variable, passed, and returned;
 the name itself stays fixed even if a variable holding its reference is subsequently rebound.
 Returning the value can carry a reference outside the name's lexical scope without making the name
-itself visible there. Invocation of a function value must still honor the function's parameters,
-call boundary, and return behavior, not behave like a raw `b` into its body. The representation of
-the value and code-residency requirements are not yet specified.
+itself visible there. A function value preserves its function's argument-transport contract;
+invocation must still honor its parameters, call boundary, and return behavior, not behave like a
+raw `b` into its body. The value's runtime representation and code-residency requirements remain
+open.
 
 For this initial design, a returned or otherwise first-class nested function must not need
 parent-local variables or parameters captured from a particular invocation. A nested function with
@@ -204,12 +205,19 @@ values on 16-byte boundaries. The compiler inserts padding as needed to avoid co
 crossings, without changing the register path. Adjacent narrow fields remain separate arguments
 even within the same 4-byte memory region; they are not packed into one register value. Padding
 contents are unspecified by default; callers need not initialize them, and parameter access uses
-only its own field. Layout declaration and call-site syntax remain open, as do the means by which
-unavailable-body and indirect callers learn or check the layout. Each parameter explicitly
-restricts the type of argument it accepts, including the width of a fixed-width wide value. The
-exact CLIPS-inspired restriction subform remains open. Later `bind` updates must meet the same
-parameter restriction; incompatible rebinding is invalid, while `replace-lane` preserves a declared
-wide width.
+only its own field.
+
+Argument transport is part of the function's call contract: its declared register layout,
+sequential default, or default-only all-stack mode. An external declaration exposes that contract
+when the body is unavailable. An indirect call must have one known compatible transport contract
+across its possible callees before lowering; it does not choose a layout or install an adapter at
+runtime. Layout declaration and call-site syntax and how compatibility is established and checked
+remain open.
+
+Each parameter explicitly restricts the type of argument it accepts, including the width of a
+fixed-width wide value. The exact CLIPS-inspired restriction subform remains open. Later `bind`
+updates must meet the same parameter restriction; incompatible rebinding is invalid, while
+`replace-lane` preserves a declared wide width.
 Ordinary locals may still change kinds or widths.
 Method overloading is not part of this contract. Each function has one fixed return footprint of
 zero through four registers on every normally completing path; `void` uses zero, and differing counts

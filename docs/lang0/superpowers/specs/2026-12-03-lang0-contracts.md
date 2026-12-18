@@ -508,8 +508,15 @@ declaration is a source error rather than a request for all-stack fallback. Inte
 extend the available register range.
 Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
 argument-expression code in written expression order, not register order. The declared layout does
-not change source argument order or evaluation order. Declaration and call-site syntax and how
-unavailable-body and indirect callers learn or check the layout remain open.
+not change source argument order or evaluation order.
+
+Argument transport is part of the function's call contract: its declared register layout,
+sequential default, or default-only all-stack mode. An external declaration exposes this contract
+when the body is unavailable; a callable function value preserves it without prescribing a runtime
+representation. An indirect call must have one known compatible transport contract across its
+possible callees before lowering; it does not select a layout or install an adapter at runtime.
+Declaration and call-site syntax and how transport compatibility is established and checked remain
+open.
 
 Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not

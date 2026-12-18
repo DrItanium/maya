@@ -93,9 +93,16 @@ scheduling out of the source-level structural discussion for now.
   Unlike register placement, the all-stack path inserts padding to avoid costly accesses across bus
   boundaries. Adjacent narrow fields remain separate arguments even within the same 4-byte memory
   region; they are not packed into one register value. Padding contents are unspecified by default;
-  callers need not initialize them, and parameter access uses only its own field. Layout declaration
-  and call-site syntax remain open, as do the means by which unavailable-body and indirect callers
-  learn or check the layout.
+  callers need not initialize them, and parameter access uses only its own field.
+
+  Argument transport is part of the function's call contract: its declared register layout,
+  sequential default, or default-only all-stack mode. An external declaration exposes that
+  contract when the body is unavailable, and a callable function value preserves it. An indirect
+  call must have one known compatible transport contract across its possible callees before
+  lowering; it does not choose a layout or install an adapter at runtime. Layout declaration and
+  call-site syntax, how compatibility is established and checked, and function-value representation
+  remain open.
+
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
   accepted type; a fixed-width wide-value restriction includes its width. The precise
