@@ -587,11 +587,12 @@ The declaration remains an invariant of the fresh callee-local parameter binding
 update even if an enclosing expression would later yield a compatible value. Ordinary unannotated
 locals retain their ability to change kinds and widths, subject to use-site checks. This helps
 select compatible operations but does not waive operand-kind checks: a floating-point value cannot
-implicitly be inspected as ordinal bits. Whether explicit reinterpretation is supported and how
-it works remain open. This does not add CLIPS-style method overloading. Accepted type vocabulary,
-restriction grammar, remaining proof criteria for indirect calls, layout syntax and checking
-details, and return details beyond the fixed footprint and compatible source result type remain
-open.
+implicitly be inspected as ordinal bits. The
+[typed-value view/conversion draft](2026-12-18-lang0-typed-value-views-and-conversions-design.md)
+sketches explicit same-width viewing; its source form and supported type kinds remain open. This
+does not add CLIPS-style method overloading. Accepted type vocabulary, restriction grammar,
+remaining proof criteria for indirect calls, layout syntax and checking details, and return details
+beyond the fixed footprint and compatible source result type remain open.
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A
@@ -615,10 +616,10 @@ declaration or inference and compatibility rules, how a caller learns the result
 footprint of a function whose body is unavailable, activation behavior, layout declaration details
 and remaining stack-block details, other register preservation, direct nested access to live
 parent locals, remaining proof criteria for indirect calls, function-value lifetime, and details
-of dynamically selecting a callable value. Method overloading, variadic parameters, explicit
-argument expansion, and bit reinterpretation are separate deferred designs. Target-first
-source evaluation does not force use of the machine `call` opcode or place the machine call before
-argument computations.
+of dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
+argument expansion remain separate deferred designs; the typed-value draft sketches viewing and
+conversion without settling their source forms. Target-first source evaluation does not force use
+of the machine `call` opcode or place the machine call before argument computations.
 
 ## 6. Assembly entry points
 **Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing

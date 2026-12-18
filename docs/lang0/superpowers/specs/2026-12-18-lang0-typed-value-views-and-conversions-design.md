@@ -1,0 +1,106 @@
+# Lang0 typed-value views and conversions — working design
+Status: Working source-language design for discussion, not approved grammar or a complete
+instruction catalog. The distinction between viewing and converting, equal-width viewing, and
+immediate-use write-through reflect the current discussion; the open questions below remain open.
+
+## Purpose and existing boundaries
+An i960 general-purpose register can hold the bits of a floating-point value, an integer, or an
+ordinal. The register containing the bits does not determine their lang0 source type. Machine
+instructions can use the same bits under different interpretations, but lang0 must make that choice
+visible where it occurs rather than implicitly treating a floating-point value as ordinal bits.
+
+The [lang0 contracts](2026-12-03-lang0-contracts.md) already prohibit implicit bit reinterpretation
+of a floating-point value for bit-oriented use and distinguish numeric words from Boolean values.
+The [lang0 philosophy](../../philosophy.md) favors an explicit choice at the point of use without
+requiring programmers to prescribe machine-register allocation. This draft distinguishes an
+explicit **view** of existing bits from an explicit **conversion** that computes a new value. It
+does not change the established numeric-to-Boolean and Boolean-to-numeric conversion results or
+their still-open source spellings.
+
+## Value interpretation and viewing
+A typed machine value has a source-level interpretation and a bit width. Its physical placement,
+including whether it resides in a general-purpose register, does not silently change that
+interpretation. An operation requiring an ordinal must not consume a floating-point value merely
+because both could occupy the same register. An explicit view makes the reinterpretation visible.
+
+A **view** evaluates its operand once and presents its existing bits as an expression of a chosen
+target type. The source and target types must have the **same bit width**. Viewing neither changes
+nor numerically converts the bits, and creating the view does not change the type of the original
+value or binding. Reading a view yields a result interpreted under its target type; reading the
+original later still uses its original type. A view of a 32-bit floating-point value as a 32-bit
+ordinal thus reads the original 32 bits as an ordinal, not the ordinal obtained by numerically
+converting the floating-point number.
+
+This rule concerns fixed-width machine values with a defined bit representation. It does not
+establish that a CCR dependency, an effective-address item, a body or function reference, a
+multifield, or an arbitrary higher-layer object is viewable as raw bits. Nor does it grant a raw
+machine address or an implicit conversion between a fixed-width wide value and a multifield.
+Which additional value kinds have a defined viewable representation remains open.
+
+## Immediate write-through
+A view can also be used for an explicit write-through operation **when its operand denotes a
+mutable binding or storage location**. The operation changes that original location's bits, which
+subsequent reads observe under the original type. It does not retag the original binding or change
+the source type declared for a typed parameter. Creating or merely reading the view performs no
+write. Ordinary value-producing operations on the viewed expression do not silently write their
+results back; a write-through operation must make that update explicit.
+
+Write-through is limited to immediate use of the view expression. A view of a temporary expression
+is read-only. A view read may supply a typed value to another expression or to `bind`, but binding
+that value does not retain a writable alias to the original. A writable view cannot be stored for
+later write-through, returned as an alias, or used to extend the lifetime of the original location.
+Whether any separate, persistent typed-alias feature should exist is outside this draft.
+
+This is a source-level relationship, not a requirement that the compiler create a second physical
+register or an addressable slot for every local binding. A view of a value loaded from memory is
+not automatically a writable view of the memory from which it was loaded: the operand must itself
+identify a mutable location under its own access contract. This draft does not add an
+address-of-binding operation or change `replace-lane`'s existing direct-binding target rule. The
+source spelling and precise accepted operations for write-through need their own definition.
+
+## Conversion
+A **convert** evaluates its operand once and computes a separate value of a chosen target type.
+It transforms the represented value rather than preserving its bit pattern as a new interpretation.
+For example, converting a representable floating-point value of 1 to an ordinal would yield the
+ordinal 1, whereas viewing its bits as an ordinal would preserve the floating-point encoding.
+Converting does not mutate the original binding or provide write-through access to it.
+
+Conversion is explicit, not a fallback for an incompatible operand or call signature. A source and
+target type pair needs its own value, range, and exceptional-case contract before that conversion
+can be used; this draft does not declare every pair legal. A conversion may require machine work,
+while a view need not require a new instruction. Both interpreted and compiled lang0 must give the
+same source-visible results and effects regardless of lowering.
+
+The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
+`TRUE`; the reverse conversion maps `FALSE` to numeric 0 and `TRUE` to numeric 1. Those results
+are instances of value transformation, not permission to reinterpret arbitrary Boolean bits as a
+machine word. This draft does not fix their syntax, Boolean representation, or language layer.
+
+## Expression order and call boundaries
+Viewing and converting retain the source-order effects of their operands, each evaluated once.
+An explicit write-through is an update at its own source position; a conversion does not update its
+operand. Neither operation implicitly changes the type of an unrelated binding. A viewed or
+converted expression is consumed under its resulting source type, subject to the receiving
+operation's existing restrictions.
+
+A function's source result type and an indirect call's common invocation contract remain
+source-level requirements. Merely sharing a register footprint does not make different result
+types interchangeable. This draft supplies a way to request an explicit view or conversion at a
+particular use; it does **not** decide when different callees' result types form one usable type,
+introduce callee-specific adapters, or permit a call to reinterpret its result implicitly.
+
+## Still to settle
+- Choose source forms and type names for views, conversions, and immediate write-through operations.
+  These are semantic categories here, not approved operation heads.
+- Define which fixed-width types have viewable representations, including whether every bit pattern
+  can be used under a target interpretation and what happens for exceptional floating-point
+  encodings. Preserve bits exactly when viewing; do not silently canonicalize them.
+- Define the operations that may write through a view, their effects and diagnostics, and how they
+  interact with mutable memory, typed parameters, aliasing, and any invalid representations.
+  Existing `replace-lane` is not silently extended to accept a view as its target.
+- Specify the legal conversion pairs, signedness and numeric meanings, rounding, out-of-range
+  behavior, exceptional values, and possible machine faults or other observable effects.
+- Leave **narrowing and widening conversion rules** for future design, including how to describe
+  precision changes, truncation, extension, and the effects of differing source and target widths.
+- Decide whether any first-class or escaping typed-alias operation is wanted in a separate design;
+  immediate writable views do not establish one.

@@ -26,6 +26,7 @@ already established in the drafts. The
 [effective-address draft](superpowers/specs/2026-12-05-lang0-mem-format-effective-address-arguments.md),
 [CCR-state design](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md),
 [named-body draft](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md),
+[typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md),
 [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md), and
 [instruction and builtin reference](superpowers/specs/2026-12-10-lang0-instruction-and-builtin-reference.md)
 record the current direction and its boundaries.
@@ -197,8 +198,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    invariant: each later `bind` must satisfy its type and any fixed wide width, and `replace-lane`
    preserves that width.
    Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
-   floating-point value is not implicitly treated as ordinal bits for bit-oriented use; any explicit
-   reinterpretation needs a separate contract.
+   floating-point value is not implicitly treated as ordinal bits for bit-oriented use. The
+   [typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md)
+   sketches explicit same-width viewing; its source form and supported type kinds remain open.
    This does not introduce method overloading. Each function has one fixed return footprint of
    zero through four registers on every normally completing path; `void` has a zero-register
    footprint. Where the body is available, its final results may establish that count, but

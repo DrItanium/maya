@@ -186,10 +186,12 @@ rather than inferred for the whole catalog.
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.
   Ordinary locals may still change kinds or widths under their use-site checks. A floating-point
-  value is not implicitly viewed as ordinal bits for bit-oriented use; explicit reinterpretation
-  remains a separate design. Exact CLIPS-inspired restriction grammar, accepted type vocabulary,
-  remaining proof criteria for indirect calls, layout declaration details, and result-type
-  grammar remain open. Method overloading is not established.
+  value is not implicitly viewed as ordinal bits for bit-oriented use. The
+  [typed-value view/conversion draft](2026-12-18-lang0-typed-value-views-and-conversions-design.md)
+  sketches explicit same-width viewing; its source form and supported type kinds remain open.
+  Exact CLIPS-inspired restriction grammar, accepted type vocabulary, remaining proof criteria for
+  indirect calls, layout declaration details, and result-type grammar remain open. Method
+  overloading is not established.
 - **Returns:** Each function has one fixed register-return count between zero and four on every
   normally completing path. `void` has a zero-register footprint; a function cannot return
   different counts on different normal paths. Return values use a fixed prefix: `g0` for one
