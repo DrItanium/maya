@@ -105,9 +105,10 @@ rather than inferred for the whole catalog.
 
 ### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
 - **Source:** `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
-  precedes the arguments. There is no separate lang0 `callx` operation or source-level selector
-  for which i960 call instruction to use. A named non-function body reference is not a callable
-  function value.
+  is evaluated and retained before any argument expression. An argument may rebind `?function`,
+  but this call still invokes the retained function; later calls see the new binding. There is no
+  separate lang0 `callx` operation or source-level selector for which i960 call instruction to
+  use. A named non-function body reference is not a callable function value.
 - **Parameters:** Each parameter is a fresh callee-local binding initialized from its
   corresponding evaluated argument. `bind` or `replace-lane` on that parameter does not update the
   caller's binding. This does not prevent an explicit store through a passed address or an update
@@ -169,11 +170,12 @@ rather than inferred for the whole catalog.
 
   An unannotated local may be rebound to callable functions with incompatible signatures; their
   difference alone is not an error at either binding, even if the local is never called. Each
-  indirect call site checks the possible current callable values separately, accounting for
-  reachable paths and argument effects. Different sites may establish different signatures for
-  the same local. If one compatible signature cannot be established at a site, that call is the
-  source error, not the earlier rebinding. Declared parameter restrictions still apply to their
-  bindings; this rule does not excuse independently invalid assignments.
+  indirect call site checks the possible callable values retained when its target is evaluated,
+  across paths reaching that point. Later argument effects cannot change this call's target or
+  signature. Different sites may establish different signatures for the same local. If one
+  compatible signature cannot be established at a site, that call is the source error, not the
+  earlier rebinding. Declared parameter restrictions still apply to their bindings; this rule
+  does not excuse independently invalid assignments.
 
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
@@ -198,12 +200,12 @@ rather than inferred for the whole catalog.
 - **Machine relationship:** i960 `call` encodes an IP-relative displacement and may be used for a
   known, locally encodable function. A static name outside the translation unit uses `callx`, as
   does a dynamic variable-held target. A variable-held function may use direct `call` only when its
-  identity at the call point is provably the same on every reachable invocation path and the
-  function is locally encodable; the proof accounts for argument effects. `callx` may use a static
-  MEM target or a target loaded into a register and used as `abase`. The compiler/interpreter
-  calculates its effective address internally; source does not have to supply a MEM EFA item or a
-  raw machine address. Cross-unit connection, nested-function lowering, explicit register-layout
-  details, other register preservation, and exact representation remain open.
+  retained value identifies one locally encodable function on every reachable invocation path;
+  argument effects cannot redirect this call. `callx` may use a static MEM target or a target loaded
+  into a register and used as `abase`. The compiler/interpreter calculates its effective address
+  internally; source does not have to supply a MEM EFA item or a raw machine address. Cross-unit
+  connection, nested-function lowering, explicit register-layout details, other register
+  preservation, and exact representation remain open.
 
 ### `lda`, `bx`, `balx` — MEM catalog candidates
 - The i960 format notes list address-producing `lda` and extended branch instructions among MEM

@@ -163,17 +163,18 @@ direct call must not assume a captured environment object already exists.
 
 Lang0 exposes one `call` operation for named and variable-held function targets:
 `(call [function] <arguments>...)` and `(call ?function <arguments>...)`, respectively. The target
-precedes the arguments; source does not distinguish i960 `call` from `callx`. This shared shape does
-not turn a non-function body reference into a callable function value, or a `b` to a named body into
-a call. Each parameter is a fresh callee-local binding initialized from its argument value; a
-callee's `bind` or `replace-lane` on that parameter does not update the caller's binding. Shared
-globals and explicit writes through passed addresses retain their separate effects. An ordinary
-call supplies one argument expression per declared parameter; `$?name` does not splice a multifield
-and a wide-value argument does not expand into word arguments. Variadic parameters and explicit
-argument expansion are separate deferred designs. Machine arguments use at most `g0`–`g11`; without
-a declared function layout they start at `g0` in source order without automatic padding or
-reordering. One-word and subword arguments each use one register, with no subword packing; wide
-arguments use consecutive registers.
+is evaluated and retained before the arguments; if an argument rebinds `?function`, this call still
+invokes the retained function while later calls see the new binding. Source does not distinguish
+i960 `call` from `callx`. This shared shape does not turn a non-function body reference into a
+callable function value or a `b` to a named body into a call. Each parameter is a fresh callee-local
+binding initialized from its argument value; a callee's `bind` or `replace-lane` on that parameter
+does not update the caller's binding. Shared globals and explicit writes through passed addresses
+retain their separate effects. An ordinary call supplies one argument expression per declared
+parameter; `$?name` does not splice a multifield and a wide-value argument does not expand into
+word arguments. Variadic parameters and explicit argument expansion are separate deferred designs.
+Machine arguments use at most `g0`–`g11`; without a declared function layout they start at `g0`
+in source order without automatic padding or reordering. One-word and subword arguments each use
+one register, with no subword packing; wide arguments use consecutive registers.
 Even bases for double words and four-register-aligned bases for triple and quad words are preferred,
 not mandatory. An unaligned wide argument is valid but receives a performance warning: after a word
 in `g0`, a triple can use `g1`–`g3` rather than being silently moved to `g4`–`g6`. A later
@@ -222,11 +223,12 @@ request. Exact signature compatibility and checking rules remain open.
 
 An unannotated local may be rebound to callable functions with incompatible signatures; their
 difference alone is not an error at either binding, even if the local is never called. Each
-indirect call site checks the possible current callable values separately, accounting for
-reachable paths and argument effects. Different sites may establish different signatures for
-the same local. If one compatible signature cannot be established at a site, that call is the
-source error, not the earlier rebinding. Declared parameter restrictions still apply to their
-bindings; this rule does not excuse independently invalid assignments.
+indirect call site checks the possible callable values retained when its target is evaluated,
+across paths reaching that point. Later argument effects cannot change this call's target or
+signature. Different sites may establish different signatures for the same local. If one
+compatible signature cannot be established at a site, that call is the source error, not the
+earlier rebinding. Declared parameter restrictions still apply to their bindings; this rule does
+not excuse independently invalid assignments.
 
 Each parameter explicitly restricts the type of argument it accepts, including the width of a
 fixed-width wide value. The exact CLIPS-inspired restriction subform remains open. Later `bind`
@@ -246,13 +248,13 @@ footprint are known when the body is unavailable remain open.
 
 A locally encodable function known at the call site may use i960 `call` with an IP-relative
 displacement. A named function outside the current translation unit instead uses `callx`, as does a
-dynamic variable-held function target. A variable-held target may use direct `call` when one
-locally encodable function is provable on every path reaching the call point, including changes
-caused by argument effects; otherwise it uses `callx`. Effective-address calculation for `callx` is
-internal and may use a static target or a register holding a target such as `[new]`. This does not
-extend source-level MEM effective-address items to calls or make a function reference a raw
-source-level address. Cross-unit connection and nested-function lowering, including access to
-parent-local state, remain separate questions.
+dynamic variable-held function target. A variable-held target may use direct `call` when the value
+retained at target-evaluation time identifies the same locally encodable function on every reaching
+path; argument effects cannot change this call's retained target. Otherwise it uses `callx`.
+Effective-address calculation for `callx` is internal and may use a static target or a register
+holding a target such as `[new]`. This does not extend source-level MEM effective-address items to
+calls or make a function reference a raw source-level address. Cross-unit connection and
+nested-function lowering, including access to parent-local state, remain separate questions.
 
 Non-function body references may also be held in **local** variables: `(bind ?destination [check])`
 is permitted when `[check]` resolves to a visible body name. `?destination` and `$?destination`
@@ -628,11 +630,11 @@ them.
 - **Function-value details:** Lang0 exposes one target-first `call` operation; the machine opcode is
   chosen internally. A locally encodable fixed function may use i960 `call`; a dynamic variable-held
   target or a static out-of-unit name uses `callx`. A variable-held function can use direct `call`
-  only when its identity is provably fixed at the call point, accounting for argument effects, and
-  the function is locally encodable. How are callable values represented and kept valid? How does a
-  directly called nested function access an active parent's locals? First-class conversion of such
-  a function is initially an error; closure/environment support can later remove that restriction
-  without changing its direct calls.
+  only when its identity is provably fixed when the target is evaluated before argument effects,
+  and the function is locally encodable. How are callable values represented and kept valid? How
+  does a directly called nested function access an active parent's locals? First-class conversion
+  of such a function is initially an error; closure/environment support can later remove that
+  restriction without changing its direct calls.
 - **Effective-address integration:** If a control-transfer operation accepts a body reference
   through an effective-address form, which components and body kinds are legal, and how does this
   interact with the call boundary? No current MEM-format source form is extended by this draft.

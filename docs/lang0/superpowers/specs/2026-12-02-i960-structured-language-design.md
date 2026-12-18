@@ -52,8 +52,10 @@ scheduling out of the source-level structural discussion for now.
   result type compatible with every normally completing path. Matching return counts alone do not
   allow incompatible source types or implicit bit reinterpretation by callers. Type compatibility
   and declaration versus inference remain open.
-- Lang0 exposes one `call` operation for named or variable-held callable function targets. Its
-  arguments initialize fresh callee-local parameter bindings. Rebinding a parameter changes only
+- Lang0 exposes one `call` operation for named or variable-held callable function targets. The
+  target is evaluated and retained before its arguments; if an argument rebinds the target
+  variable, this call still invokes the retained function and later calls see the new binding.
+  Arguments initialize fresh callee-local parameter bindings. Rebinding a parameter changes only
   that binding, not the caller's binding, as already specified for `replace-lane` on a wide-valued
   parameter. An explicit store through a passed address or update to a mutable global can still
   affect shared state. The compiler/interpreter chooses i960 `call` or `callx` internally; call
@@ -112,11 +114,12 @@ scheduling out of the source-level structural discussion for now.
 
   An unannotated local may be rebound to callable functions with incompatible signatures; their
   difference alone is not an error at either binding, even if the local is never called. Each
-  indirect call site checks the possible current callable values separately, accounting for
-  reachable paths and argument effects. Different sites may establish different signatures for
-  the same local. If one compatible signature cannot be established at a site, that call is the
-  source error, not the earlier rebinding. Declared parameter restrictions still apply to their
-  bindings; this rule does not excuse independently invalid assignments.
+  indirect call site checks the possible callable values retained when its target is evaluated,
+  across paths reaching that point. Later argument effects cannot change this call's target or
+  signature. Different sites may establish different signatures for the same local. If one
+  compatible signature cannot be established at a site, that call is the source error, not the
+  earlier rebinding. Declared parameter restrictions still apply to their bindings; this rule
+  does not excuse independently invalid assignments.
 
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its

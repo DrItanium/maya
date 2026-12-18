@@ -451,9 +451,11 @@ addresses.
 ## 5. Function-call source shape
 **Direction established:** Lang0 exposes one `call` operation for both a named function and a
 variable holding an eligible callable function value: `(call [function] <arguments>...)` or
-`(call ?function <arguments>...)`. The target precedes the arguments. The choice of i960 `call` or
-`callx` belongs to the compiler/interpreter, not to distinct source operations or an explicit
-source selector. A bare `[function]` in a value position remains a function reference, not an
+`(call ?function <arguments>...)`. Evaluate and retain the target value before evaluating any
+argument expression. If `?function` holds `[old]` and an argument rebinds it to `[new]`, this
+invocation still calls `[old]`; a later call may use `[new]`. The choice of i960 `call` or `callx`
+belongs to the compiler/interpreter, not to distinct source operations or an explicit source
+selector. A bare `[function]` in a value position remains a function reference, not an
 invocation; `(b [name])` transfers to a body entrance, not a call. A non-function body reference
 does not become callable merely by supplying it to `call`.
 
@@ -529,12 +531,13 @@ signature compatibility and checking rules remain open.
 An ordinary unannotated local may be rebound on different paths to callable functions with
 incompatible signatures. Their difference alone is not a source error at any `bind`, including if
 no indirect call ever uses the resulting value. Each indirect call site separately checks the
-local's possible current callable values, accounting for reaching paths and argument effects.
-Distinct callees are permitted if one compatible full signature can be established for that site;
-if not, the source error is at that call site, not at the earlier bindings. The same local may be
-called at separate sites with different individually established signatures. This does not waive
-declared parameter restrictions or other independent assignment errors, and it prescribes no
-particular proof algorithm.
+possible callable values retained when its target is evaluated, across paths reaching that point.
+Later argument effects cannot change this call's target or signature. Distinct callees are
+permitted if one compatible full signature can be established for that site; if not, the source
+error is at that call site, not at the earlier bindings. The same local may be called at separate
+sites with different individually established signatures. This does not waive declared parameter
+restrictions or other independent assignment errors, and it prescribes no particular proof
+algorithm.
 
 Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
 **all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not
@@ -588,17 +591,17 @@ IP, so a known function local to the translation unit may use it when the target
 static function name outside the current translation unit instead uses i960 `callx`; the
 compiler/linker/interpreter is responsible for connecting units, with that mechanism deferred. A
 genuinely runtime-selected function target held in a variable uses `callx`, with effective
-addressing calculated internally. If that variable identifies the same function at the call point
-on every reachable invocation path, the compiler/interpreter may lower its source call to direct
-`call` when the function is locally encodable; otherwise it uses `callx`. The fixed-target proof
-must account for changes to the binding, including effects of argument evaluation, rather than
-assuming that an earlier value remains current. This does not impose the single-target requirement
-for branches to non-function bodies on runtime-selected function calls. A `callx` may also use a
-statically known target through its MEM addressing modes, or the compiler may materialize a target
-such as `[new]` in a register and use `callx` with an implicit `abase`; no source-level EFA item is
-required. A function reference is not automatically a raw source-level address. Precise
-relocations, range handling, nested-function lowering, address representation and cross-unit
-connection remain open.
+addressing calculated internally. If the retained target value identifies the same function on
+every reachable invocation path when the target is evaluated, the compiler/interpreter may lower
+its source call to direct `call` when the function is locally encodable; otherwise it uses `callx`.
+The fixed-target proof concerns the function retained before argument evaluation; argument effects
+may rebind the variable but cannot redirect this invocation. This does not impose the single-target
+requirement for branches to non-function bodies on runtime-selected function calls. A `callx` may
+also use a statically known target through its MEM addressing modes, or the compiler may
+materialize a target such as `[new]` in a register and use `callx` with an implicit `abase`; no
+source-level EFA item is required. A function reference is not automatically a raw source-level
+address. Precise relocations, range handling, nested-function lowering, address representation and
+cross-unit connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, result-type
 declaration or inference and compatibility rules, how a caller learns the result type and
@@ -606,9 +609,9 @@ footprint of a function whose body is unavailable, activation behavior, layout d
 and remaining stack-block details, other register preservation, direct nested access to live
 parent locals, indirect-call signature compatibility and checking details, function-value lifetime,
 and details of dynamically selecting a callable value. Method overloading, variadic parameters,
-explicit argument expansion, and bit reinterpretation are separate deferred designs. The target's
-source position alone does not force use of the machine `call` opcode or a pre-argument target
-snapshot.
+explicit argument expansion, and bit reinterpretation are separate deferred designs. Target-first
+source evaluation does not force use of the machine `call` opcode or place the machine call before
+argument computations.
 
 ## 6. Assembly entry points
 **Proposed:** Expose supported i960 instructions through structured lang0 forms, while allowing

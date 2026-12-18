@@ -101,19 +101,22 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    destination. Genuinely runtime-selected targets and their lower-layer representation remain open.
 6. **Functions and calls:** Lang0 exposes one `call` operation for named and variable-held function
    targets: `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
-   precedes the arguments; callers do not choose between i960 `call` and `callx` in source. A call
-   is distinct from a `b` to a body entrance. i960 `call` encodes a displacement relative to the
+   precedes the arguments and is evaluated and retained before any argument expression. If an
+   argument rebinds `?function`, this call still invokes the retained function; later calls see
+   the new binding. Callers do not choose between i960 `call` and `callx` in source. A call is
+   distinct from a `b` to a body entrance. i960 `call` encodes a displacement relative to the
    current IP, so it is an option for a known function local to the translation unit when its target
    can be encoded. A static function name outside the unit instead requires i960 `callx`; cross-unit
    connection is deferred. A dynamic variable-held target uses `callx` with internally calculated
-   effective addressing. A variable target whose identity is provably the same on every path
-   reaching its call site, after accounting for effects that change it, may use direct `call` if
-   that function is locally encodable; otherwise it uses `callx`. This does not make a function
-   reference a raw source-level address or require a programmer-written EFA item. Each parameter
-   receives its argument value in a fresh callee-local binding; rebinding that parameter changes no
-   caller binding. This does not prevent explicit updates to shared globals or memory through a
-   passed address. Ordinary calls require exactly one argument expression per declared parameter:
-   `$?name` does not splice a multifield, and a wide value does not expand into word arguments.
+   effective addressing. A variable-held target may use direct `call` if its value, evaluated on
+   every reaching path, identifies one locally encodable function; otherwise it uses `callx`.
+   Argument effects cannot redirect this invocation. A function reference is not thereby a raw
+   source-level address, nor does a call require a programmer-written EFA item. Each parameter
+   receives its argument value in a fresh callee-local binding; rebinding that parameter changes
+   no caller binding. This does not prevent explicit updates to shared globals or memory through
+   a passed address. Ordinary calls require exactly one argument expression per declared
+   parameter: `$?name` does not splice a multifield; a wide value does not expand into word
+   arguments.
    Variadic parameters, potentially represented by a trailing multifield variable, and any
    explicit multifield or wide-value argument expansion need separate designs. Machine arguments
    use global registers `g0`–`g11`. Without a declared layout for the function, they start at `g0`
@@ -170,11 +173,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 
    An unannotated local may be rebound to callable functions with incompatible signatures; their
    difference alone is not an error at either binding, even if the local is never called. Each
-   indirect call site checks the possible current callable values separately, accounting for
-   reachable paths and argument effects. Different sites may establish different signatures for
-   the same local. If one compatible signature cannot be established at a site, that call is the
-   source error, not the earlier rebinding. Declared parameter restrictions still apply to their
-   bindings; this rule does not excuse independently invalid assignments.
+   indirect call site checks the possible callable values retained when its target is evaluated,
+   across paths reaching that point. Later argument effects cannot change this call's target or
+   signature. Different sites may establish different signatures for the same local. If one
+   compatible signature cannot be established at a site, that call is the source error, not the
+   earlier rebinding. Declared parameter restrictions still apply to their bindings; this rule
+   does not excuse independently invalid assignments.
 
    Each parameter explicitly declares its accepted type instead of deriving it only from uses or
    call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
