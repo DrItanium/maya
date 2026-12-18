@@ -311,8 +311,12 @@ formats. Exact-zero decimal text is not rejected by that rule.
 For decimal floating-point literals, `0.0` gives positive zero and `-0.0` gives
 negative zero in the selected format; the sign of exact-zero text must be preserved.
 Integral `-0`, if accepted, remains ordinal, and a nonzero decimal rounding to zero
-remains an error. Other literal diagnostics, other special-value syntax, runtime
-overflow and underflow behavior, and explicit precision-change rules remain open.
+remains an error. Explicit positive and negative infinity source values are available
+for binary32, binary64, and Intel 80-bit extended real through future designated symbol
+spellings, not through overflowing finite decimal text. These symbols denote floating-point
+values rather than ordinary symbol data; their names and how sign and format are expressed
+remain open. Other literal diagnostics, NaN source values, runtime overflow and underflow
+behavior, and explicit precision-change rules remain open.
 Encoded EFA fields still check resolved constants against their own numeric ranges
 rather than requiring a typed word-width operand. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).

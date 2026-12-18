@@ -33,6 +33,10 @@ scheduling out of the source-level structural discussion for now.
   the selected format; parsing must retain the sign of exact-zero source text rather
   than erase it because its mathematical value is zero. Integral `-0`, if accepted,
   remains ordinal, and a nonzero decimal rounding to zero is still a source error.
+  Future designated source symbols provide explicit positive and negative infinity
+  in binary32, binary64, and Intel 80-bit extended real. They are not finite decimal
+  literals or ordinary symbol values; their spellings and format selection remain
+  open. An overflowing finite decimal cannot produce one of these values.
   The parsing passes need enough decimal-source information even if a scanner token's
   value is already rounded to binary64. This does not specify a change to `next-token`
   or the tokenizer.
@@ -198,12 +202,13 @@ scheduling out of the source-level structural discussion for now.
   escape from a value-used body. Variable-held `b` targets and branch-if taken destinations remain
   limited to active bodies. This does not specify a general lazy-body form, an implicit taken-arm
   join, or a new machine-address branch operand.
-- Bare symbols other than reserved `TRUE` and `FALSE` are values distinct from strings: `ready` and
-  `"ready"` have different lexical kinds. A symbol in the head position names an operation; an
-  ordinary symbol in an operand position is a symbol value, not an implicit label reference.
-  `TRUE` and `FALSE` instead denote Boolean values. Variables such as `?name` refer to bindings. No
-  compile-time type checker is required by this structural layer; later passes may apply operand
-  rules.
+- Aside from reserved `TRUE` and `FALSE` and the future designated infinity symbols above,
+  bare symbols are values distinct from strings: `ready` and `"ready"` have different lexical
+  kinds. A symbol in the head position names an operation; an ordinary symbol in an operand
+  position is a symbol value, not an implicit label reference. `TRUE` and `FALSE` instead
+  denote Boolean values; the infinity symbols will denote floating-point values once named.
+  Variables such as `?name` refer to bindings. No compile-time type checker is required by
+  this structural layer; later passes may apply operand rules.
 - `?name` and `$?name` refer to the same variable in a context; the `$?` spelling alone does not
   convert its current value into a multifield or change an operand's accepted value kinds.
   `?*name*` and `$?*name*` designate bindings outside the current routine, irrespective of whether

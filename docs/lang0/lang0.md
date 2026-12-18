@@ -250,8 +250,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    applies to both the default and explicitly selected formats. Decimal floating-point
    `0.0` yields positive zero and `-0.0` yields negative zero in the selected format;
    exact-zero text retains its sign, unlike the unrelated integral `-0` classification.
-   Source syntax beyond these spellings, runtime exceptions, and precision conversions
-   remain open.
+   Explicit positive and negative infinity values are available for all three formats
+   through future designated source symbols rather than finite decimal overflow. These
+   will denote floating-point values, not ordinary symbol data; their names and format
+   selection, NaN source values, runtime exceptions, and precision conversions remain open.
    The exact declaration grammar, type vocabulary, individual type-to-footprint assignments,
    type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
