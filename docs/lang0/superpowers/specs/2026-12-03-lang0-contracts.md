@@ -303,11 +303,14 @@ must not double-round through binary64 when another format is explicitly selecte
 If the selected-format rounding of a finite decimal would overflow to infinity, the
 literal is a source error, not an infinity or an implicitly widened value. A bare
 binary64 literal cannot be rescued by converting it after overflow; the source must
-explicitly select the extended format for that literal. Underflow diagnostics and
-handling beyond the correctly rounded literal result, special-value syntax, runtime
-overflow behavior, and explicit precision-change rules remain open. Encoded EFA fields
-still check resolved constants against their own numeric ranges rather than requiring
-a typed word-width operand. See the
+explicitly select the extended format for that literal. A nonzero decimal literal
+rounding to a nonzero subnormal is valid; one whose nonzero mathematical value would
+round to zero in its selected format is a source error, for default binary64 as well
+as explicitly selected formats. Exact-zero decimal text is not rejected by that rule.
+Other underflow diagnostics, signed-zero spelling, special-value syntax, runtime
+overflow and underflow behavior, and explicit precision-change rules remain open.
+Encoded EFA fields still check resolved constants against their own numeric ranges
+rather than requiring a typed word-width operand. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
 **Direction established for function results:** Every function explicitly declares a source

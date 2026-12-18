@@ -25,9 +25,12 @@ scheduling out of the source-level structural discussion for now.
   Binary32 and extended-real literals must not be double-rounded through binary64.
   A finite decimal literal whose selected-format rounding would overflow to infinity
   is a source error, not an infinity or a reason to widen automatically; selecting
-  extended real must precede rounding. The parsing passes need enough decimal-source
-  information even if a scanner token's value is already rounded to binary64. This
-  does not specify a change to `next-token` or the tokenizer.
+  extended real must precede rounding. A nonzero decimal that rounds to a nonzero
+  subnormal is valid, but one that rounds to zero in its selected format is a source
+  error, including under the binary64 default. Exact-zero decimal text remains valid.
+  The parsing passes need enough decimal-source information even if a scanner token's
+  value is already rounded to binary64. This does not specify a change to `next-token`
+  or the tokenizer.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. Aligned wide-register bases are
   preferred for performance; the call-argument policy below permits unaligned bases with a warning.

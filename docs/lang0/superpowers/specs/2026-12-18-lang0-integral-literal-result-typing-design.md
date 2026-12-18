@@ -39,6 +39,15 @@ the source must select the 80-bit format for that literal before decimal convers
 An explicitly selected 80-bit literal that overflows its own format is also an error.
 Converting an already invalid binary64 literal afterward cannot make it valid.
 
+The correctly rounded result may be subnormal: a nonzero decimal literal that rounds
+to a nonzero subnormal in its selected format is valid. If its mathematical value is
+nonzero but direct rounding in that format would produce zero, the literal is instead
+a source error, not an accepted zero. This applies to default binary64 as well as
+explicitly selected binary32 or 80-bit extended real; a different format must be
+selected for the literal before rounding rather than converting the invalid result
+afterward. A decimal literal whose mathematical value is exactly zero is not rejected
+by this rule.
+
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
 value, or a 32-bit integer for a negative value. A literal that does not fit that default
@@ -80,12 +89,12 @@ and conversions remain available where their own rules permit them.
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
-literals, underflow diagnostics and handling beyond the correctly rounded literal
-result, special-value spellings, exceptional operation behavior, other widths, and
-explicit precision-change rules remain open. The binary32, binary64, and Intel 80-bit
-extended formats themselves are fixed; this does not settle all operations on their
-values, any runtime overflow rule, or the representation and footprint of extended-real
-results at function boundaries. Encoded EFA fields still use their own numeric range
-and constant rules; their names `offset` and `displacement` do not retag the literal,
-and an i960 instruction's immediate range does not limit all lang0 ordinal literals.
-No routine-header grammar or new literal suffix is established here.
+literals, other underflow diagnostics (including whether to warn for a subnormal
+literal), signed-zero spelling, special-value spellings, exceptional operation behavior,
+other widths, and explicit precision-change rules remain open. The binary32, binary64,
+and Intel 80-bit extended formats themselves are fixed; this does not settle all
+operations on their values, any runtime overflow or underflow rule, or the representation
+and footprint of extended-real results at function boundaries. Encoded EFA fields still
+use their own numeric range and constant rules; their names `offset` and `displacement`
+do not retag the literal, and an i960 instruction's immediate range does not limit all
+lang0 ordinal literals. No routine-header grammar or new literal suffix is established here.

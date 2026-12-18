@@ -244,7 +244,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    decimal literal whose selected-format rounding would overflow to infinity is a source
    error, not an infinity or an implicitly widened value. An extended-real literal must
    be selected as such before rounding; a conversion cannot rescue an overflowing bare
-   binary64 literal. Source syntax, runtime overflow, and precision conversions remain open.
+   binary64 literal. A nonzero decimal rounding to a nonzero subnormal is valid, but
+   rounding a nonzero decimal to zero in the selected format is a source error; exact-zero
+   decimal text remains valid. This applies to both the default and explicitly selected
+   formats. Source syntax, runtime exceptions, and precision conversions remain open.
    The exact declaration grammar, type vocabulary, individual type-to-footprint assignments,
    type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
