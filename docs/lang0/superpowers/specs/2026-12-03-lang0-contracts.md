@@ -294,10 +294,14 @@ floating-point literals from integral literals, regardless of sign. An ordinary 
 floating-point literal defaults to a 64-bit IEEE 754 binary64 source value, not an ordinal
 or integer. A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly
 selected. A directly final floating-point literal retains its binary64 type; its function's
-result declaration does not choose another width, even when the value would fit. Rounding,
-special-value syntax, and explicit precision-change rules remain open. Encoded EFA fields still
-check resolved constants against their own numeric ranges rather than requiring a typed
-word-width operand. See the
+result declaration does not choose another width, even when the value would fit. Decimal
+floating-point literal text rounds directly to the nearest value in its selected binary64
+or binary32 format, breaking exact ties toward an even significand, independently of the
+runtime rounding mode; binary32 must not be double-rounded through binary64. Overflow
+behavior and diagnostics, underflow diagnostics and other handling beyond the correctly
+rounded literal result, special-value syntax, and explicit precision-change rules remain
+open. Encoded EFA fields still check resolved constants against their own numeric ranges
+rather than requiring a typed word-width operand. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
 **Direction established for function results:** Every function explicitly declares a source

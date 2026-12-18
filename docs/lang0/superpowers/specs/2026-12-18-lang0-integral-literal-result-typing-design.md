@@ -21,6 +21,16 @@ is an ordinal with the same bits. A different floating-point width requires an e
 source choice where supported. Neither a consuming operation nor a function boundary
 implicitly reinterprets or changes the width of an already typed value.
 
+The mathematical value denoted by decimal floating-point literal text is rounded directly
+to the nearest representable value in its selected IEEE 754 format: binary64 by default,
+or binary32 when explicitly selected. If it lies exactly halfway between two representable
+values, choose the one with an even significand (round-to-nearest, ties-to-even). This
+source-level literal rule does not depend on the runtime floating-point rounding mode.
+In particular, a binary32 literal must not first be rounded to binary64 and then to
+binary32 if that would change the result. Parsing must retain enough information from the
+decimal source to apply this rule in the selected format; an already-rounded binary64
+token value alone is not necessarily sufficient for binary32.
+
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
 value, or a 32-bit integer for a negative value. A literal that does not fit that default
@@ -60,10 +70,11 @@ and conversions remain available where their own rules permit them.
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
-literals, decimal-text rounding into binary32 or binary64, special-value spellings, exceptional
-operation behavior, other widths, and explicit precision-change rules remain open. The
-binary32 and binary64 formats themselves are fixed; this does not settle all operations on
-their values. Encoded EFA fields still use their own numeric range and constant rules; their
+literals, overflow behavior and diagnostics, underflow diagnostics and handling beyond
+the correctly rounded literal result, special-value spellings, exceptional operation
+behavior, other widths, and explicit precision-change rules remain open. The binary32
+and binary64 formats themselves are fixed; this does not settle all operations on their
+values. Encoded EFA fields still use their own numeric range and constant rules; their
 names `offset` and `displacement` do not retag the literal, and an i960 instruction's
 immediate range does not limit all lang0 ordinal literals. No routine-header grammar or
 new literal suffix is established here.
