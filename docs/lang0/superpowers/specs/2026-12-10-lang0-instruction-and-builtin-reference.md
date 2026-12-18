@@ -188,8 +188,8 @@ rather than inferred for the whole catalog.
   Ordinary locals may still change kinds or widths under their use-site checks. A floating-point
   value is not implicitly viewed as ordinal bits for bit-oriented use; explicit reinterpretation
   remains a separate design. Exact CLIPS-inspired restriction grammar, accepted type vocabulary,
-  indirect-call signature compatibility and checking details, layout declaration details and
-  result-type grammar remain open. Method overloading is not established.
+  remaining proof criteria for indirect calls, layout declaration details, and result-type
+  grammar remain open. Method overloading is not established.
 - **Returns:** Each function has one fixed register-return count between zero and four on every
   normally completing path. `void` has a zero-register footprint; a function cannot return
   different counts on different normal paths. Return values use a fixed prefix: `g0` for one

@@ -175,8 +175,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    conversion, adapter, layout, or result interpretation at runtime. Failure to establish this
    common contract before lowering is a source error at the call site, not a runtime signature
    choice. Each callable value preserves its own declared signature; the common invocation contract
-   is site-specific. Exact restriction syntax, accepted type kinds, result-type compatibility, and
-   proof mechanisms remain open.
+   is site-specific. **Open indirect-call questions:** Define restriction syntax and accepted type
+   kinds, what constitutes sufficient proof of universal argument acceptance with one
+   representation, and when possible callees' result types form one usable source result type. The
+   site-specific rule above settles whether identical declared parameter restrictions are required.
 
    An unannotated local may be rebound to callable functions with incompatible signatures; their
    difference alone is not an error at either binding, even if the local is never called. Each
