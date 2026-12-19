@@ -24,8 +24,11 @@ implicitly reinterprets or changes the width of an already typed value.
 
 For finite decimal text, a dedicated headed format-selection form chooses binary32
 or extended real before source rounding. It does not convert an already typed
-binary64 value. The form's head, operand order, and format names remain open; no
-literal suffix or general type-ascription form is established here.
+binary64 value. The same headed form selects the format of a designated infinity
+or quiet-NaN symbol, constructing that source value directly in the chosen format
+rather than converting its binary64 default. The form's head, operand order, and
+format names remain open; no literal suffix or general type-ascription form is
+established here.
 
 The mathematical value denoted by decimal floating-point literal text is rounded directly
 to the nearest representable value in its selected format: binary64 by default, or
@@ -40,7 +43,13 @@ format; an already-rounded binary64 token value alone is not necessarily suffici
 An explicit runtime conversion between floating-point formats instead rounds using
 the active i960 AC rounding mode at the time of conversion. This does not change
 source decimal text's round-to-nearest, ties-to-even rule or settle conversion syntax,
-legal format pairs, exceptional values, or out-of-range behavior.
+legal format pairs, or out-of-range behavior. At program entry, lang0 inherits the
+active AC rounding mode rather than resetting it; enabling the floating
+invalid-operation mask preserves that mode. For a supported floating-format
+conversion of positive or negative zero, the destination is zero with the same
+sign. Conversion of a quiet NaN's payload is deferred to the conversion-specific
+contract; neither the canonical source-symbol payload nor arithmetic NaN
+propagation defines it. Other exceptional-value conversion behavior remains open.
 
 If rounding a finite decimal literal directly to its selected format would overflow to
 infinity, the literal is a source error. It is not silently widened, nor accepted as an
@@ -75,13 +84,13 @@ literal text or quoted strings. The designated symbols denote floating-point val
 rather than ordinary symbol data. Bare infinity and quiet-NaN symbols denote binary64
 values; binary32 and extended-real values require explicit format selection, not
 contextual selection by a consumer or function result declaration. The symbol
-spellings and the source form for selecting their other formats remain open. A finite
-decimal literal that overflows its selected format remains a source error; it cannot
-produce infinity instead. The designated NaN symbols produce quiet NaNs only in
-all three formats; they do not directly construct signaling NaNs. Each source NaN
-uses the i960 standard quiet-NaN significand `1.1000...00`: the quiet fraction
-bit is one and every lower fraction bit is zero. The sign bit is zero in every
-format. The exact fields are:
+spellings remain open; the headed format-selection form above selects their other
+formats. A finite decimal literal that overflows its selected format remains a
+source error; it cannot produce infinity instead. The designated NaN symbols
+produce quiet NaNs only in all three formats; they do not directly construct
+signaling NaNs. Each source NaN uses the i960 standard quiet-NaN significand
+`1.1000...00`: the quiet fraction bit is one and every lower fraction bit is
+zero. The sign bit is zero in every format. The exact fields are:
 
 - Binary32: sign `0`; exponent `0xff`; 23-bit fraction `0x400000`.
 - Binary64: sign `0`; exponent `0x7ff`; 52-bit fraction `0x8000000000000`.

@@ -239,29 +239,34 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    final bare floating-point literal keeps its binary64 default rather than adopting its
    function's declared result width. For finite decimal text, a dedicated headed
    format-selection form chooses binary32 or extended real before rounding; it is not
-   a conversion of a binary64 literal. Its exact head, operand order, and format names
-   remain open.
+   a conversion of a binary64 literal. The same form directly selects a designated
+   infinity or quiet-NaN symbol's source format, not by converting its binary64
+   default. Its exact head, operand order, and format names remain open.
    Decimal floating-point literal text rounds directly to the nearest value in its selected
    format, breaking exact ties toward an even significand, independent of the runtime
    rounding mode; another format must not be double-rounded through binary64. Explicit
    runtime conversions between floating-point formats instead use the active i960 AC
-   rounding mode at conversion time; legal pairs and exceptional cases remain open. A
-   finite decimal literal whose selected-format rounding would overflow to infinity
-   is a source error, not an infinity or an implicitly widened value. An extended-real
-   literal must be selected as such before rounding; a conversion cannot rescue an
-   overflowing bare binary64 literal. A nonzero decimal rounding to a nonzero
-   subnormal is valid without warning, even when rounding is inexact; rounding a
-   nonzero decimal to zero in the selected format is a source error, while exact-zero
-   decimal text remains valid. This applies to both the default and explicitly selected
-   formats. Decimal floating-point `0.0` yields positive zero and `-0.0` yields
-   negative zero in the selected format; exact-zero text retains its sign, unlike the
-   unrelated integral `-0` classification.
+   rounding mode at conversion time. Lang0 inherits that mode at program entry and
+   preserves it when enabling the floating invalid-operation mask. A supported
+   floating-format conversion of zero preserves its sign; how it converts a quiet-NaN
+   payload is deferred to conversion-specific contracts, not determined by source
+   symbols or arithmetic NaN propagation. Legal pairs and other exceptional cases
+   remain open. A finite decimal literal whose selected-format rounding would
+   overflow to infinity is a source error, not an infinity or an implicitly widened
+   value. An extended-real literal must be selected as such before rounding; a
+   conversion cannot rescue an overflowing bare binary64 literal. A nonzero decimal
+   rounding to a nonzero subnormal is valid without warning, even when rounding is
+   inexact; rounding a nonzero decimal to zero in the selected format is a source
+   error, while exact-zero decimal text remains valid. This applies to both the default
+   and explicitly selected formats. Decimal floating-point `0.0` yields positive
+   zero and `-0.0` yields negative zero in the selected format; exact-zero text
+   retains its sign, unlike the unrelated integral `-0` classification.
    Explicit positive and negative infinity values are available for all three formats
    through future designated source symbols rather than finite decimal overflow. Each
    format has a distinct symbol for each infinity sign; neither requires negating the
    other symbol. Bare infinity and quiet-NaN symbols default to binary64; binary32 and
-   extended-real variants require explicit source format selection, whose form remains
-   open. NaN source values are likewise available through future designated symbols,
+   extended-real variants use the same headed format-selection form as finite decimals.
+   NaN source values are likewise available through future designated symbols,
    but these symbols construct only quiet NaNs, not signaling NaNs. They use
    the i960 standard quiet-NaN significand `1.1000...00`: binary32 fraction `0x400000`,
    binary64 fraction `0x8000000000000`, and Intel 80-bit extended-real significand

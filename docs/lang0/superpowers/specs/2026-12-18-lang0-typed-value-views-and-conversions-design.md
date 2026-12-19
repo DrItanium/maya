@@ -80,7 +80,13 @@ For an explicit runtime conversion between floating-point formats, rounding foll
 active i960 AC rounding mode at conversion time. This differs from finite decimal source
 text, which rounds directly to its selected format using round-to-nearest, ties-to-even
 regardless of that mode. This rule does not establish legal conversion pairs, source spelling,
-exceptional-value behavior, or conversions between floating-point and other types.
+or conversions between floating-point and other types. Lang0 inherits the active AC
+rounding mode at program entry rather than resetting it; enabling the floating
+invalid-operation mask preserves that mode. A supported floating-format conversion
+preserves the sign of positive or negative zero. How it treats a quiet NaN's payload
+is deferred to its conversion-specific contract, not determined by arithmetic NaN
+propagation or the canonical source-NaN encoding. Other exceptional-value and
+out-of-range conversion behavior remains open.
 
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
 `TRUE`; the reverse conversion maps `FALSE` to numeric 0 and `TRUE` to numeric 1. Those results
@@ -115,8 +121,8 @@ with mismatched result declarations valid or introduce callee-specific adapters.
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.
 - Specify the legal conversion pairs, signedness and numeric meanings, rounding for other
-  conversion kinds, out-of-range behavior, exceptional values, and possible machine faults
-  or other observable effects.
+  conversion kinds, out-of-range behavior, exceptional values beyond signed-zero
+  preservation, quiet-NaN payload conversion, and possible machine faults or other effects.
 - Leave **narrowing and widening conversion rules** for future design, including how to describe
   precision changes beyond the runtime rounding-mode rule, truncation, extension, and the effects
   of differing source and target widths.
