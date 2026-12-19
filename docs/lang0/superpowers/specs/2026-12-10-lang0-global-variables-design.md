@@ -161,13 +161,21 @@ A constant's source-level availability and a mutable global's pre-body readiness
 fabricated values or hidden execution of a user expression.
 
 ## Layering and deferred work
-Before global declarations can be implemented, Layer 0 must specify a persistent shared mutable
-state capability and how each mutable global's initial value is ready before body execution. The
-compiler/interpreter cannot supply those missing source-layer capabilities by an unexplained
-special case; global declarations must be defined in terms of the Layer 0 contract. This
-prerequisite does not prescribe a memory layout or loader. Assembly storage-reservation
-directives such as `space` or `word` are possible implementation tools, not the source-level
-meaning of every global.
+Before global declarations can be implemented, Layer 0 must specify **typed persistent cells**
+as the source-level capability for shared mutable state. A cell has a declared source value type
+that remains fixed across updates and one logical identity for its program-execution lifetime.
+Its initial value must be ready before any body in its unit begins running. Layer 0 needs
+explicit contracts for cell creation and initialization, reads, and updates; their source forms,
+precise effects, and lowering remain open. Mutable global declarations and ordinary global
+reads and updates use this typed-cell capability, not raw storage reservation plus loads and
+stores as their source-level meaning. A constant global need not allocate a runtime cell.
+
+Taking a mutable global's address, once its separate operation is defined, requires stable
+addressable backing for the cell throughout its unit instance. A cell's existence alone does
+not produce an address value, and its ordinary reads and updates do not imply one. The
+compiler/interpreter may implement cells using storage directives such as `space` or `word`
+and machine loads and stores, but those implementation choices cannot supply missing
+source-language semantics. No particular memory layout or loader is required by this choice.
 
 The source file fixes translation-unit membership, with one instance per program execution
 for now. The program boundary and the lower-layer realization of that lifetime, physical

@@ -315,17 +315,19 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    values are eligible when their global representation and lifetime are established, subject
    to existing exclusions for transient machine items.
    Each source-file unit has one instance per program execution for now, not per body entry;
-   exact declaration grammar, lower-layer shared-state and startup capabilities, physical
-   placement, and cross-unit linkage mechanics remain open. Globals are private to their
-   source-file unit unless explicitly exported; another unit must explicitly import an
-   export to refer to it. Import/export syntax and cross-unit body/function naming remain
-   open. The initial global contract assumes single-threaded access; concurrent behavior
-   needs a separate design. Layer 0 must specify persistent shared mutable state and
-   pre-body initialization before globals can be implemented. An explicit address-of-global
-   operation is intended for mutable globals only; taking an address requires stable
-   addressable backing for that unit instance. Constants are not eligible. Its usable form,
-   imported-global eligibility, and address contract remain open. The declaration head and
-   qualifier order remain deferred. This design does not support runtime-computed initializers.
+   exact declaration grammar, typed-cell operations and startup mechanics, physical placement,
+   and cross-unit linkage remain open. Globals are private to their source-file unit unless
+   explicitly exported; another unit must explicitly import an export to refer to it.
+   Import/export syntax and cross-unit body/function naming remain open. The initial global
+   contract assumes single-threaded access; concurrent behavior needs a separate design.
+   Layer 0 typed persistent cells have fixed source types and program-execution identity;
+   ordinary mutable global reads and updates use those cells, not raw storage operations.
+   Cell creation, initialization, reads, and updates still need detailed Layer 0 contracts.
+   The planned explicit address-of-global operation is for mutable globals only; taking an
+   address requires stable addressable backing throughout that unit instance. Constants are
+   not eligible. Its form, imported-global eligibility, and address contract remain open.
+   The declaration head and qualifier order remain deferred.
+   This design does not support runtime-computed initializers.
 
 ### Machine-facing semantics
 
