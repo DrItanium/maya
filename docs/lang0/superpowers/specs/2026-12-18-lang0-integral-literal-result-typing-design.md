@@ -124,7 +124,9 @@ invalid-operation flag. Where the operation produces a floating-point result, a 
 NaN result is stored in the destination. This is an operation-time rule, not an
 assertion that loading, storing, or merely holding a signaling NaN converts it. Source
 NaN symbols constructing only quiet NaNs does not assert that signaling NaNs cannot
-be encountered at runtime.
+be encountered at runtime. Floating-point comparisons are outside this arithmetic
+rule: their behavior on signaling NaNs, including invalid-operation flags, results,
+and faults, is deferred to instruction-specific contracts.
 
 For arithmetic floating-point instructions producing a floating-point quiet-NaN
 result from NaN operands, lang0 follows the i960 QNaN result rules in the

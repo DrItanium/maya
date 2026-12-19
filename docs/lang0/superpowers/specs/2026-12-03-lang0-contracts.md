@@ -333,9 +333,11 @@ arithmetic floating-point instruction encounters a signaling NaN operand, the ma
 operation quiets it and sets the floating invalid-operation flag. Where the operation
 produces a floating-point result, a quiet NaN result is stored in its destination.
 Neither a load nor a store nor merely holding such a value performs this conversion.
-Quiet-only source NaNs do not exclude signaling NaNs encountered at runtime. Other
-invalid-operation causes and instruction-specific floating-point result and fault
-contracts remain open. See the
+Quiet-only source NaNs do not exclude signaling NaNs encountered at runtime.
+Floating-point comparisons are outside this arithmetic rule; their signaling-NaN
+flag, result, and fault behavior is deferred to instruction-specific contracts.
+Other invalid-operation causes and instruction-specific floating-point result and
+fault contracts remain open. See the
 [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 
 **Direction established for runtime quiet-NaN results:** A floating-result arithmetic

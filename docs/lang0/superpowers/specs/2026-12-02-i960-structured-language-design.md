@@ -52,7 +52,9 @@ scheduling out of the source-level structural discussion for now.
   that mask. If the operation produces a floating-point result, a quiet NaN result is
   stored in its destination. Loading, storing, or merely holding a signaling NaN does
   not itself quiet it; the quiet-only source-symbol choice does not preclude encountering
-  one at runtime. Other invalid-operation causes and operation-specific floating-point
+  one at runtime. Floating-point comparisons are outside this arithmetic rule; their
+  signaling-NaN flag, result, and fault behavior is deferred to instruction-specific
+  contracts. Other invalid-operation causes and operation-specific floating-point
   contracts remain open. See the
   [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 - A floating-result arithmetic operation follows the i960 quiet-NaN result rules, not

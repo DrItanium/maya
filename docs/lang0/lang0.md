@@ -393,7 +393,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     result is stored in its destination. A load, store, or mere possession of a signaling NaN
     does not itself perform this conversion; quiet-only source NaNs do not exclude signaling
     NaNs encountered at runtime. Compiled and interpreted execution must honor this
-    operation-time rule. Other invalid-operation causes and operation-specific floating-point
+    operation-time rule. Floating-point comparisons are outside this arithmetic rule; their
+    signaling-NaN flag, result, and fault behavior is deferred to instruction-specific
+    contracts. Other invalid-operation causes and operation-specific floating-point
     contracts remain open. For arithmetic operations producing a floating-point NaN result,
     follow the i960 quiet-NaN result rules rather than canonicalizing to a source-symbol NaN:
     one NaN source propagates with its fraction retained, zero-extended, or truncated to
