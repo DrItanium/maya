@@ -63,9 +63,10 @@ scheduling out of the source-level structural discussion for now.
   returns a quiet NaN with no NaN operand, its significand is the i960 standard
   `1.1000...00`. The sign bit of an arithmetic NaN result is unspecified by lang0;
   no zero sign or operand-sign preservation is guaranteed. This does not change the
-  designated source NaNs' zero sign. Equal-fraction tie selection remains open;
-  instructions without floating results and operation-specific NaN causes retain
-  their separate contracts.
+  designated source NaNs' zero sign. For two NaN operands with equal fraction fields,
+  source selection is unspecified by lang0: either may supply the quieted,
+  width-adjusted result, with no operand-order tie-break. Instructions without
+  floating results and operation-specific NaN causes retain their separate contracts.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. Aligned wide-register bases are
   preferred for performance; the call-argument policy below permits unaligned bases with a warning.

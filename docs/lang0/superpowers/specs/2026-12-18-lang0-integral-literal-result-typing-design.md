@@ -141,10 +141,12 @@ having no NaN operand, the i960 uses its standard `1.1000...00` significand.
 The sign bit of a NaN result produced by floating-point arithmetic is unspecified
 by lang0: either bit is permitted, with no guarantee of zero or preservation of a
 NaN operand's sign. This applies even when an operand came from a designated source
-NaN symbol, whose own sign bit is fixed at zero. The manual's table does not settle
-a tie between equal source fraction fields; lang0 adds no tie-break rule. These
-result rules do not establish a NaN result for instructions without a floating-point
-destination or specify which operations produce NaNs with no NaN operands.
+NaN symbol, whose own sign bit is fixed at zero. If the two NaN operands have equal
+fraction fields, selection of which source supplies the quieted, width-adjusted
+result is unspecified by lang0: either may be selected, with no operand-order
+tie-break or replacement by the canonical source NaN. These result rules do not
+establish a NaN result for instructions without a floating-point destination or
+specify which operations produce NaNs with no NaN operands.
 
 Other invalid-operation causes, operation-specific floating-point results and faults
 beyond the rules above, and runtime overflow and underflow behavior remain open. The

@@ -348,9 +348,10 @@ adjust its fraction to the destination width as above. A quiet-NaN result produc
 without a NaN operand has the i960 standard `1.1000...00` significand. The sign bit
 of an arithmetic NaN result is deliberately unspecified by lang0: either bit is
 permitted, without a promise of zero or preservation of any operand's sign. This
-does not change the fixed zero sign of designated source NaNs. Ties between equal
-source fractions, operations without floating results, and which operations produce
-a NaN without a NaN operand remain open.
+does not change the fixed zero sign of designated source NaNs. When two NaN operands
+have equal fraction fields, either may supply the quieted, width-adjusted result;
+source selection is unspecified, with no operand-order tie-break. Operations without
+floating results and which operations produce a NaN without a NaN operand remain open.
 See the [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 
 Encoded EFA fields still check resolved constants against their own numeric ranges
