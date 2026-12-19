@@ -138,17 +138,18 @@ destination-width rule. An encountered signaling NaN still sets the invalid-oper
 flag under the mask described above. When an operation returns a quiet NaN despite
 having no NaN operand, the i960 uses its standard `1.1000...00` significand.
 
-The source symbols' zero sign bit does not fix the sign bit of runtime NaN results.
-The manual's table does not settle a tie between equal source fraction fields; lang0
-adds no tie-break rule. These result rules do not establish a NaN result for instructions
-without a floating-point destination or specify which operations produce NaNs with no
-NaN operands.
+The sign bit of a NaN result produced by floating-point arithmetic is unspecified
+by lang0: either bit is permitted, with no guarantee of zero or preservation of a
+NaN operand's sign. This applies even when an operand came from a designated source
+NaN symbol, whose own sign bit is fixed at zero. The manual's table does not settle
+a tie between equal source fraction fields; lang0 adds no tie-break rule. These
+result rules do not establish a NaN result for instructions without a floating-point
+destination or specify which operations produce NaNs with no NaN operands.
 
 Other invalid-operation causes, operation-specific floating-point results and faults
 beyond the rules above, and runtime overflow and underflow behavior remain open. The
 source-symbol choice does not require every runtime NaN result to use that bit pattern.
-The mask rule does not prescribe runtime NaN sign bits or define a source spelling for
-signaling NaNs.
+Neither rule defines a source spelling for signaling NaNs.
 
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit

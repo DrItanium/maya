@@ -399,9 +399,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     one NaN source propagates with its fraction retained, zero-extended, or truncated to
     destination width; with two NaN sources, take the quieted fraction of the source with the
     greatest fraction field and adjust it to destination width. A quiet NaN produced without
-    a NaN operand uses the i960 standard `1.1000...00` significand. Runtime result signs,
-    equal-fraction ties, instructions without floating results, and operation-specific NaN
-    causes remain open; see the
+    a NaN operand uses the i960 standard `1.1000...00` significand. The sign bit of an
+    arithmetic NaN result is unspecified by lang0, with no guarantee of zero or preservation
+    of an operand's sign; designated source NaNs still have sign bit zero. Equal-fraction
+    ties, instructions without floating results, and operation-specific NaN causes
+    remain open; see the
     [numeric literal design](superpowers/specs/2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 
 ## Resolved reference errata
