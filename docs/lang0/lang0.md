@@ -308,9 +308,24 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    of the translation-unit scope for top-level named bodies is deferred, not settled by lexical name
    resolution. The
    [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md)
-   establishes unit-level declarations with explicit constant or mutable designations and
-   compile-time initializers; exact grammar, lower-layer shared-state and startup capabilities, unit
-   lifetime, runtime initialization, and cross-unit linkage and resolution remain open.
+   identifies each source file as a translation unit. Each global declaration explicitly
+   designates constant or mutable, declares a source type, and supplies a compile-time initializer
+   whose result has that type. Mutable global updates preserve the declared type; neither
+   initialization nor update inserts an implicit view or conversion. All defined fixed-width
+   values are eligible when their global representation and lifetime are established, subject
+   to existing exclusions for transient machine items.
+   Each source-file unit has one instance per program execution for now, not per body entry;
+   exact declaration grammar, lower-layer shared-state and startup capabilities, physical
+   placement, and cross-unit linkage mechanics remain open. Globals are private to their
+   source-file unit unless explicitly exported; another unit must explicitly import an
+   export to refer to it. Import/export syntax and cross-unit body/function naming remain
+   open. The initial global contract assumes single-threaded access; concurrent behavior
+   needs a separate design. Layer 0 must specify persistent shared mutable state and
+   pre-body initialization before globals can be implemented. An explicit address-of-global
+   operation is intended for mutable globals only; taking an address requires stable
+   addressable backing for that unit instance. Constants are not eligible. Its usable form,
+   imported-global eligibility, and address contract remain open. The declaration head and
+   qualifier order remain deferred. This design does not support runtime-computed initializers.
 
 ### Machine-facing semantics
 
@@ -320,7 +335,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    catalog.
 9. **Constants, symbols, and relocations:** Define the remaining compile-time eligibility rules,
    the full `ldconst` constant domain and lowering contract, symbol/address resolution,
-   relocations, and whether an address-of-variable-storage operation exists. The established MEM
+   relocations, and the form and contract of the intended explicit address-of-global operation
+   for mutable globals. Address-of for other variable storage remains open. The established MEM
    effective-address modes and field ranges do not settle these questions. The direction is staged
    evaluation: evaluate eligible known portions of ordinary expressions at compile time, leaving
    unresolved portions for runtime. This does not remove reached explicit Layer 0 instructions or

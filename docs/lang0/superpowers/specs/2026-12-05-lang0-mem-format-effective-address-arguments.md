@@ -296,8 +296,11 @@ requirement does not apply to `offset`, `displacement`, the scale argument, or t
   appears inside `abase`. No additional address-value selector is required there, and none is
   currently specified outside EFA. Converting a symbol or named body to a machine address, if needed
   later, raises separate resolution and validity questions; it is not implied by EFA or by the
-  possibility of a future selector. Whether an address-of-variable-storage operation exists at all
-  is also undecided.
+  possibility of a future selector. The
+  [global-variable design](2026-12-10-lang0-global-variables-design.md) intends a future explicit
+  address-of-global operation for mutable globals only, without defining a usable form or
+  extending this EFA contract.
+  Address-of for other variable storage remains open.
 - The detailed eligibility and evaluation rules of compile-time calls, the exact lowering and
   broader operand domain of unary lang0 `ldconst`, and any future syntax for symbolic addresses or
   numbers and relocations still need separate design; none of these changes the constant requirement

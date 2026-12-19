@@ -9,20 +9,27 @@ specification. Declaration spellings below are illustrative. This design extends
 A global is a shared name whose binding belongs to no executable body. It is not an i960 physical
 global register, necessarily a block of memory, or an implicit address of storage. A body can refer
 to it without owning it; entering, leaving, or re-entering a body does not create or reset it. The
-translation unit supplies the source-level declaration context, not an executable initializer body
-or a prescribed runtime storage layout.
+source file itself is the translation unit; no separate source wrapper defines unit membership.
+That unit supplies the declaration context, not an executable initializer body or a prescribed
+runtime storage layout. For now, each source-file unit has one instance per program execution:
+its mutable globals share one state throughout that execution, and another execution starts
+with their declared initial values. Entering or re-entering a body does not make a new instance.
+This does not prescribe loading, physical allocation, or cross-unit linkage.
 
-This first design covers names declared and used within one translation unit. It distinguishes
-constants from mutable shared variables without changing the syntax of their variable references or
-requiring a mutable global initialized from a constant to use a particular memory layout.
+This design covers globals declared in one translation unit and explicitly imported by another. It
+distinguishes constants from mutable shared variables without changing the syntax of their variable
+references or requiring a mutable global initialized from a constant to use a particular memory
+layout.
 
 ## Declaration and resolution
 A global declaration occurs at translation-unit level, outside all executable bodies. It names a
-`?*name*` binding, explicitly designates that binding **constant** or **mutable**, and supplies an
-initializer that must be a compile-time-constant expression. Neither designation is inferred from
-the initializer's spelling or value; a mutable global initialized to `42` remains mutable. An
-omitted designation or initializer is invalid in this initial design. The exact declaration head,
-qualifier positions, and translation-unit source grammar remain open.
+`?*name*` binding, explicitly designates that binding **constant** or **mutable**, declares its
+source value type, and supplies an initializer that must be a compile-time-constant expression.
+Neither the designation nor the type is inferred from the initializer's spelling or value; a
+mutable global initialized to `42` remains mutable with its declared type. Both constant and
+mutable globals require a declared type. An omitted designation, type, or initializer is invalid
+in this initial design. The declaration head and qualifier order are deliberately deferred;
+type vocabulary and the remaining declaration grammar within a source file remain open.
 
 Within that unit, the declared name resolves in every body, including nested bodies, regardless of
 whether its use precedes the declaration in source order. `$?*name*` denotes the same binding as
@@ -30,8 +37,17 @@ whether its use precedes the declaration in source order. `$?*name*` denotes the
 converts the global's value into a multifield. Local `?name`/`$?name` tokens are distinct from
 `?*name*`/`$?*name*`; a `bind` to an undeclared global does not implicitly introduce one in the
 nearest body. Two declarations of the same global in one unit are a source error regardless of their
-qualifiers, positions, or whether any body uses them. Cross-unit lookup and linkage are not specified
-here.
+qualifiers, positions, or whether any body uses them.
+
+A global is private to its source-file unit unless that unit explicitly exports it. Another unit
+may refer to the global only after explicitly importing that export. Merely writing its name in
+another unit does not search other units, and an import cannot expose an unexported global. An import
+refers to the exporting unit's binding, not to a new global or a copy of its initial value.
+Reads of an imported mutable global observe that exporting unit's shared state for the program
+execution. Whether an importer can write to that binding is deferred; if permitted, a write
+must update the exporting unit's binding, not an independent imported copy. This rule applies
+to globals, not to the separate naming and linkage of bodies or functions. Import/export forms,
+unit identification, aliasing, collisions, type checking at imports, and linkage remain open.
 
 An initializer may use literals, accepted compile-time expressions, and constant globals in the same
 translation unit, including ones declared later. It cannot depend on a mutable global merely because
@@ -40,6 +56,17 @@ initializer must be provably reducible to a determined value before execution; a
 an expression not established as compile-time constant is an error. The full domain and
 classification of compile-time expressions remains a separate open question in the
 [lang0 contracts](2026-12-03-lang0-contracts.md).
+
+Whether initializers may depend on imported constants and how to reject cross-unit dependency
+cycles remains open; the same-unit initializer rule neither authorizes those dependencies nor
+defines cross-unit cycle checking.
+
+The initializer's resulting source type must match the global's declared type. Neither a constant
+initializer nor a mutable initializer gains an implicit view, conversion, or new literal-typing
+exception from the declaration. A source expression may explicitly produce the required type
+where its own rules permit it. Exact type matching concerns type identity, not necessarily
+identical type-name spelling if later alias rules establish that two names denote the same type.
+This requirement does not make every value kind eligible for global lifetime.
 
 An eligible user-defined call with known arguments is evaluated automatically in an
 initializer when its reached path has no runtime-mandatory operations or observable runtime
@@ -51,9 +78,9 @@ declaration of intent is a separate topic.
 The following is illustrative notation, **not final grammar**:
 
 ```lisp
-(global constant ?*limit* 42)
-(global mutable ?*count* 0)
-(global constant ?*next-limit* (+ ?*limit* 1))
+(global constant <word-ordinal-type> ?*limit* 42)
+(global mutable <word-ordinal-type> ?*count* 0)
+(global constant <word-ordinal-type> ?*next-limit* (+ ?*limit* 1))
 
 (routine [step] ()
   (bind ?*count* (addi ?*count* 1))
@@ -61,8 +88,9 @@ The following is illustrative notation, **not final grammar**:
 ```
 
 The declaration forms belong at unit level, not inside `[step]`. The illustrative `routine` omits
-its required result declaration because its syntax remains open. The example does not settle
-routine syntax, constant-expression operators, or all operand constraints of `addi`.
+its required result declaration because its syntax remains open. The angle-bracketed type name
+is a placeholder, not an approved type spelling. The example does not settle routine syntax,
+constant-expression operators, or all operand constraints of `addi`.
 
 ## Reading and updating
 Using a constant global yields its declared value on every use. It can supply a
@@ -78,6 +106,12 @@ same unit, observe the update in source execution order. Initializing it with a 
 make later uses compile-time constant: the value can change after execution begins. No body entry
 re-runs its initializer or silently resets an earlier update.
 
+A mutable global's declared source type remains fixed across updates. Each `bind` to it must
+produce that same source type, without an implicit view, conversion, or reinterpretation; an
+explicit source operation may produce the required type where supported. A mismatched assignment
+is a source error even when the proposed value would fit or has the same machine footprint.
+This invariant does not constrain the changing types of ordinary unannotated local bindings.
+
 A nested function's use of a global in the same unit does not, by itself, capture a parent body's
 activation-local binding. Whether that function may be turned into a first-class value still depends
 on the separate function-value rules.
@@ -92,14 +126,27 @@ The existing `ldconst` rule still applies where an operand requires a register-v
 known constant: a constant global's value does not implicitly materialize a register for an EFA
 `abase` or `index`. Conversely, a mutable global is not an acceptable compile-time-constant input
 merely because it started with a known value. Global name and global value are distinct from an
-address of any storage chosen by an implementation; no address-of-global operation is added here.
+address of any storage chosen by an implementation. Lang0 is intended to provide a separate,
+explicit address-of-global operation for mutable globals only, but this draft does not yet
+define a usable source form or make ordinary global references produce addresses. Taking a
+mutable global's address requires a stable, addressable location for that binding throughout
+its unit instance; this does not require unaddressed globals to use a particular physical
+layout. Constant globals are not eligible for this operation and need not have storage.
+Whether imported mutable globals may be addressed depends on their still-open access and
+linkage rules. The address value's type, usable lifetime, permissions, and lowering remain
+open. This choice does not establish address-of for local bindings or arbitrary variable
+storage.
 
 ## Supported values and diagnostics
-This design does not grant every specialized value kind global lifetime. Existing restrictions
-remain: an effective-address item cannot be stored in a nonlocal/global binding, and a non-function
-named-body reference cannot be held in one. Eligibility of CCR-provenance results, wide
-register-lane groups, and first-class function values for global bindings needs their own
-representation and lifetime contracts; the global declaration alone does not make them eligible.
+All defined fixed-width values are eligible for global bindings when their representations and
+global lifetimes are established; there is no separate word-sized or scalar-only restriction.
+Fixed width alone does not grant persistent storage or global lifetime to a transient machine
+item. Existing exclusions remain: an effective-address item cannot be stored in a nonlocal/global
+binding, and a non-function named-body reference cannot be held in one. CCR-provenance results,
+wide register-lane groups, and first-class function values still require their own representation
+and lifetime contracts before they can qualify; a global declaration does not establish those
+contracts. If a value kind is later defined as a stable, globally usable fixed-width value, it
+falls under the same eligibility rule without a special numeric-only restriction.
 
 The current `replace-lane` contract only targets existing body-local wide-value bindings, including
 wide-valued routine parameters; it does not accept a global target even if that global is declared
@@ -108,23 +155,25 @@ and lifetime.
 
 Declaration resolution, mutability, compile-time eligibility, and initializer cycles are checked
 before the invalid source has effects. An undeclared global use or `bind` target, duplicate
-declaration, missing qualifier or initializer, write to a constant global, unsupported initializer,
-or unprovable initializer value is rejected. A constant's source-level availability and a mutable
-global's pre-body readiness do not justify fabricated values or hidden execution of a user
-expression.
+declaration, missing qualifier, type, or initializer, mismatched initializer or assignment type,
+write to a constant global, unsupported initializer, or unprovable initializer value is rejected.
+A constant's source-level availability and a mutable global's pre-body readiness do not justify
+fabricated values or hidden execution of a user expression.
 
 ## Layering and deferred work
-The language contract requires a lower-layer account of persistent shared mutable state and of how
-its initial value is ready before body execution. The compiler/interpreter cannot supply those
-missing source-layer capabilities by an unexplained special case: their lower-layer expression must
-be specified before this feature is implementable. Assembly storage-reservation directives such as
-`space` or `word` are possible implementation tools, not the source-level meaning of every global. A
-higher-layer declaration may hide such mechanics only after its lower-layer dependencies are
-established.
+Before global declarations can be implemented, Layer 0 must specify a persistent shared mutable
+state capability and how each mutable global's initial value is ready before body execution. The
+compiler/interpreter cannot supply those missing source-layer capabilities by an unexplained
+special case; global declarations must be defined in terms of the Layer 0 contract. This
+prerequisite does not prescribe a memory layout or loader. Assembly storage-reservation
+directives such as `space` or `word` are possible implementation tools, not the source-level
+meaning of every global.
 
-The precise translation-unit wrapper and unit instantiation lifetime, physical placement or
-allocation, and cross-unit linkage are deferred. Runtime-computed initializers require a separate
-explicit ordering and invocation design; they are not permitted here. Concurrent access,
-synchronization, and atomicity are also outside this contract: the `mutable` qualifier does not
-promise thread safety. This design does not redefine how local bindings are introduced, how
-functions are called, or how a body name identifies an entrance.
+The source file fixes translation-unit membership, with one instance per program execution
+for now. The program boundary and the lower-layer realization of that lifetime, physical
+placement or allocation, and import/export linkage remain to be specified. Runtime-computed
+initializers require a separate explicit ordering and invocation design; they are not permitted here.
+This initial contract assumes single-threaded access. Concurrent access, synchronization, and
+atomicity require a separate future design; the `mutable` qualifier does not promise thread
+safety. This design does not redefine how local bindings are introduced, how functions are called,
+or how a body name identifies an entrance.

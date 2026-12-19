@@ -187,8 +187,11 @@ warn. The warning does not change the selected mode or make the source invalid.
 **Deferred:** No separate address-value selector has a specified use outside EFA at present. A
 future operation that converts a symbol or named body to a machine address would require its own
 rules for resolution, representation, and validity; this discussion does not add one or make a body
-reference a raw address. Whether an address-of-variable-storage operation exists at all, other
-selector spellings, and the source spelling and lowering of wide-value construction remain open.
+reference a raw address. A future explicit address-of-global operation is intended for mutable
+globals only, requiring stable addressable backing when used; constants are not eligible.
+Its usable source form and address contract remain open, and ordinary global references
+are not storage addresses. Address-of for other variable storage, other selector spellings,
+and the source spelling and lowering of wide-value construction remain open.
 The lowering of `replace-lane` remains open. The full classification of compile-time-constant
 expressions remains a separate open question, not a literal-only restriction for construction or
 replacement indices. Wider constructions may be added later; they are not supported by the present
