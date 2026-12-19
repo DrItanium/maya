@@ -79,14 +79,20 @@ same source-visible results and effects regardless of lowering.
 For an explicit runtime conversion between floating-point formats, rounding follows the
 active i960 AC rounding mode at conversion time. This differs from finite decimal source
 text, which rounds directly to its selected format using round-to-nearest, ties-to-even
-regardless of that mode. This rule does not establish legal conversion pairs, source spelling,
-or conversions between floating-point and other types. Lang0 inherits the active AC
+regardless of that mode. Each directed floating-format source/target pair needs its
+own contract before it is supported; this draft does not authorize all pairs or fix
+their source spelling or conversions with other types. Lang0 inherits the active AC
 rounding mode at program entry rather than resetting it; enabling the floating
-invalid-operation mask preserves that mode. A supported floating-format conversion
-preserves the sign of positive or negative zero. How it treats a quiet NaN's payload
-is deferred to its conversion-specific contract, not determined by arithmetic NaN
-propagation or the canonical source-NaN encoding. Other exceptional-value and
-out-of-range conversion behavior remains open.
+invalid-operation mask preserves that mode. A lang0 source operation for changing
+the rounding mode is deferred, not prohibited. A supported floating-format
+conversion preserves the sign of a positive or negative zero operand, and converts
+positive or negative infinity to infinity with the same sign in the target format.
+How it treats a quiet NaN's payload is deferred to its conversion-specific contract,
+not determined by arithmetic NaN propagation or the canonical source-NaN encoding.
+When a finite runtime operand exceeds the destination range or a nonzero finite
+operand rounds to zero, its result, flags, and faults are deferred to the pair's or
+instruction's contract; source-decimal overflow and underflow errors do not decide
+them. Other exceptional-value conversion behavior remains open.
 
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
 `TRUE`; the reverse conversion maps `FALSE` to numeric 0 and `TRUE` to numeric 1. Those results
@@ -121,8 +127,11 @@ with mismatched result declarations valid or introduce callee-specific adapters.
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.
 - Specify the legal conversion pairs, signedness and numeric meanings, rounding for other
-  conversion kinds, out-of-range behavior, exceptional values beyond signed-zero
-  preservation, quiet-NaN payload conversion, and possible machine faults or other effects.
+  conversion kinds, finite runtime overflow and nonzero-to-zero underflow behavior,
+  exceptional values beyond signed-zero and infinity preservation, quiet-NaN payload
+  conversion, and possible machine faults or other effects.
+- Decide whether lang0 source can change the inherited AC rounding mode, and if so how;
+  no such source operation is established here.
 - Leave **narrowing and widening conversion rules** for future design, including how to describe
   precision changes beyond the runtime rounding-mode rule, truncation, extension, and the effects
   of differing source and target widths.

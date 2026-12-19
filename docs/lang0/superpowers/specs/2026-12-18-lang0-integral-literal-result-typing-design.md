@@ -22,13 +22,13 @@ an ordinal with the same bits. A different floating-point width requires an expl
 source choice where supported. Neither a consuming operation nor a function boundary
 implicitly reinterprets or changes the width of an already typed value.
 
-For finite decimal text, a dedicated headed format-selection form chooses binary32
-or extended real before source rounding. It does not convert an already typed
-binary64 value. The same headed form selects the format of a designated infinity
-or quiet-NaN symbol, constructing that source value directly in the chosen format
-rather than converting its binary64 default. The form's head, operand order, and
-format names remain open; no literal suffix or general type-ascription form is
-established here.
+For finite decimal text, a dedicated headed format-selection form chooses binary32,
+binary64, or extended real before source rounding. The same headed form selects the
+format of a designated infinity or quiet-NaN symbol, constructing that source value
+directly in the chosen format. Explicitly selecting binary64 for either kind of source
+has the same value and source type as its bare binary64 default; no already typed
+binary64 value is converted. The form's head, operand order, and format names remain
+open; no literal suffix or general type-ascription form is established here.
 
 The mathematical value denoted by decimal floating-point literal text is rounded directly
 to the nearest representable value in its selected format: binary64 by default, or
@@ -43,13 +43,19 @@ format; an already-rounded binary64 token value alone is not necessarily suffici
 An explicit runtime conversion between floating-point formats instead rounds using
 the active i960 AC rounding mode at the time of conversion. This does not change
 source decimal text's round-to-nearest, ties-to-even rule or settle conversion syntax,
-legal format pairs, or out-of-range behavior. At program entry, lang0 inherits the
-active AC rounding mode rather than resetting it; enabling the floating
-invalid-operation mask preserves that mode. For a supported floating-format
-conversion of positive or negative zero, the destination is zero with the same
-sign. Conversion of a quiet NaN's payload is deferred to the conversion-specific
-contract; neither the canonical source-symbol payload nor arithmetic NaN
-propagation defines it. Other exceptional-value conversion behavior remains open.
+or make all directed format pairs legal: each supported source/target pair requires its
+own conversion contract. At program entry, lang0 inherits the active AC rounding mode
+rather than resetting it; enabling the floating invalid-operation mask preserves that
+mode. Whether lang0 source can change the rounding mode later is deferred. For a
+supported floating-format conversion of positive or negative zero, the destination
+is zero with the same sign. For a supported conversion of positive or negative
+infinity, the destination is infinity with the same sign in the target format.
+Conversion of a quiet NaN's payload is deferred to the conversion-specific contract;
+neither the canonical source-symbol payload nor arithmetic NaN propagation defines
+it. For finite runtime values that exceed the destination's range or round from
+nonzero to zero, results, flags, and faults remain deferred to per-pair or instruction
+contracts. The source errors for finite decimal text do not establish runtime
+conversion outcomes. Other exceptional-value conversion behavior remains open.
 
 If rounding a finite decimal literal directly to its selected format would overflow to
 infinity, the literal is a source error. It is not silently widened, nor accepted as an

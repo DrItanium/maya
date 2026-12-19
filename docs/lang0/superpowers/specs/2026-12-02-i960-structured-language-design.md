@@ -20,10 +20,12 @@ scheduling out of the source-level structural discussion for now.
   its sign; its ordinary source default is IEEE 754 binary64, not an ordinal or integer.
   A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly selected.
   Explicitly selected `extended real` uses the Intel 80-bit extended floating-point format.
-  Finite decimal text selects either nondefault format with a dedicated headed form before
-  rounding, not a conversion of a binary64 value. The same form selects a designated
-  infinity or quiet-NaN symbol's source format directly. Its head, operand order, and
-  format names remain open.
+  Finite decimal text selects binary32, binary64, or extended real with a dedicated
+  headed form before rounding, not a conversion of a binary64 value. The same form
+  selects a designated infinity or quiet-NaN symbol's source format directly. Its
+  head, operand order, and format names remain open. Explicit binary64 selection
+  for either source kind yields the same value and source type as the bare default,
+  not a conversion.
   Decimal literal text rounds directly to the nearest value in that selected format,
   breaking exact ties toward an even significand, regardless of the runtime rounding mode.
   Binary32 and extended-real literals must not be double-rounded through binary64.
@@ -54,12 +56,17 @@ scheduling out of the source-level structural discussion for now.
   The parsing passes need enough decimal-source information even if a scanner token's
   value is already rounded to binary64. This does not specify a change to `next-token`
   or the tokenizer. An explicit runtime conversion between floating-point formats
-  instead rounds using the active i960 AC rounding mode at conversion time; its legal
-  pairs and source form remain open. Lang0 inherits the active AC rounding mode at
-  program entry, preserving it when enabling the floating invalid-operation mask.
-  Supported floating-format conversions of zero preserve its sign. Quiet-NaN payload
-  conversion is deferred to conversion-specific contracts; source-symbol payloads
-  and arithmetic propagation do not settle it. Other exceptional cases remain open.
+  instead rounds using the active i960 AC rounding mode at conversion time. Each
+  directed source/target format pair needs its own contract; no blanket approval
+  of all pairs is implied. Lang0 inherits the active AC rounding mode at program
+  entry, preserving it when enabling the floating invalid-operation mask. Whether
+  lang0 source can change that mode later is deferred. Supported conversions of
+  zero preserve its sign, and those of infinity preserve its sign and infinity
+  value in the target format. Quiet-NaN payload conversion is deferred to
+  conversion-specific contracts; source-symbol payloads and arithmetic propagation
+  do not settle it. Finite runtime overflow and nonzero-to-zero underflow have
+  deferred result, flag, and fault behavior, distinct from source-decimal errors.
+  Conversion source forms and other exceptional cases remain open.
 - Lang0 execution enables the i960 floating invalid-operation mask (AC bit 26) for
   floating-point arithmetic. An arithmetic floating-point instruction encountering
   a signaling NaN operand quiets it and sets the floating invalid-operation flag under
