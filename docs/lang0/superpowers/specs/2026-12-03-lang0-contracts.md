@@ -296,10 +296,18 @@ or integer. A 32-bit floating-point value instead uses IEEE 754 binary32 when ex
 selected. Explicitly selected `extended real` uses the Intel 80-bit extended
 floating-point format. A directly final bare floating-point literal retains its binary64
 type; its function's result declaration does not choose another width, even when the value
-would fit. Decimal floating-point literal text rounds directly to the nearest value in
-its selected binary64, binary32, or Intel 80-bit extended format, breaking exact ties
-toward an even significand independently of the runtime rounding mode. The conversion
-must not double-round through binary64 when another format is explicitly selected.
+would fit. A dedicated headed format-selection form chooses binary32 or extended real
+for finite decimal text before rounding, not by converting a binary64 result. Its head,
+operand order, and format names remain open. Decimal floating-point literal text rounds
+directly to the nearest value in its selected binary64, binary32, or Intel 80-bit
+extended format, breaking exact ties toward an even significand independently of the
+runtime rounding mode. Source rounding must not double-round through binary64 when
+another format is explicitly selected.
+
+An explicit runtime conversion between floating-point formats instead rounds using the
+active i960 AC rounding mode at conversion time; the legal pairs, syntax, and exceptional
+cases remain open.
+
 If the selected-format rounding of a finite decimal would overflow to infinity, the
 literal is a source error, not an infinity or an implicitly widened value. A bare
 binary64 literal cannot be rescued by converting it after overflow; the source must
@@ -316,17 +324,19 @@ for binary32, binary64, and Intel 80-bit extended real through future designated
 spellings, not through overflowing finite decimal text. Each format has a distinct
 designated symbol for each infinity sign; neither sign requires negating the other
 symbol. Explicit NaN source values are also available in each format through future
-designated symbols. These symbols denote floating-point values rather than ordinary
-symbol data; their names and format selection remain open. Source NaN symbols construct
+designated symbols. Bare infinity and quiet-NaN symbols denote binary64 values; their
+binary32 and extended-real variants require explicit format selection. These symbols
+denote floating-point values rather than ordinary symbol data; their names and the
+source form for selecting other formats remain open. Source NaN symbols construct
 only quiet NaNs in each format, not signaling NaNs. They use the i960 standard quiet-NaN
 significand `1.1000...00`: binary32 has exponent `0xff` and fraction `0x400000`,
 binary64 has exponent `0x7ff` and fraction `0x8000000000000`, and Intel 80-bit
 extended real has exponent `0x7fff` and significand `0xc000000000000000` (including
 its explicit integer bit). The quiet bit is set and all lower fraction bits are zero.
 Each source NaN has sign bit zero. Other literal diagnostics, runtime overflow and
-underflow behavior, and explicit precision-change rules remain open. These source
-symbols assign no other quiet-NaN bit patterns; other sign and payload combinations
-remain available for future uses.
+underflow behavior, and explicit precision-change rules beyond runtime rounding remain
+open. These source symbols assign no other quiet-NaN bit patterns; other sign and
+payload combinations remain available for future uses.
 
 **Direction established for signaling NaNs in execution:** Lang0 enables the i960
 floating invalid-operation mask (AC bit 26) for floating-point arithmetic. When an

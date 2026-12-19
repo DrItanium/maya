@@ -76,6 +76,12 @@ can be used; this draft does not declare every pair legal. A conversion may requ
 while a view need not require a new instruction. Both interpreted and compiled lang0 must give the
 same source-visible results and effects regardless of lowering.
 
+For an explicit runtime conversion between floating-point formats, rounding follows the
+active i960 AC rounding mode at conversion time. This differs from finite decimal source
+text, which rounds directly to its selected format using round-to-nearest, ties-to-even
+regardless of that mode. This rule does not establish legal conversion pairs, source spelling,
+exceptional-value behavior, or conversions between floating-point and other types.
+
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
 `TRUE`; the reverse conversion maps `FALSE` to numeric 0 and `TRUE` to numeric 1. Those results
 are instances of value transformation, not permission to reinterpret arbitrary Boolean bits as a
@@ -108,9 +114,11 @@ with mismatched result declarations valid or introduce callee-specific adapters.
 - Define the operations that may write through a view, their effects and diagnostics, and how they
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.
-- Specify the legal conversion pairs, signedness and numeric meanings, rounding, out-of-range
-  behavior, exceptional values, and possible machine faults or other observable effects.
+- Specify the legal conversion pairs, signedness and numeric meanings, rounding for other
+  conversion kinds, out-of-range behavior, exceptional values, and possible machine faults
+  or other observable effects.
 - Leave **narrowing and widening conversion rules** for future design, including how to describe
-  precision changes, truncation, extension, and the effects of differing source and target widths.
+  precision changes beyond the runtime rounding-mode rule, truncation, extension, and the effects
+  of differing source and target widths.
 - Decide whether any first-class or escaping typed-alias operation is wanted in a separate design;
   immediate writable views do not establish one.

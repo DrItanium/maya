@@ -22,6 +22,11 @@ an ordinal with the same bits. A different floating-point width requires an expl
 source choice where supported. Neither a consuming operation nor a function boundary
 implicitly reinterprets or changes the width of an already typed value.
 
+For finite decimal text, a dedicated headed format-selection form chooses binary32
+or extended real before source rounding. It does not convert an already typed
+binary64 value. The form's head, operand order, and format names remain open; no
+literal suffix or general type-ascription form is established here.
+
 The mathematical value denoted by decimal floating-point literal text is rounded directly
 to the nearest representable value in its selected format: binary64 by default, or
 binary32 or Intel 80-bit extended real when explicitly selected. If it lies exactly
@@ -31,6 +36,11 @@ runtime floating-point rounding mode. A literal must not first be rounded to bin
 and then to its explicitly selected format if that would change the result. Parsing
 must retain enough information from the decimal source to apply the rule in the selected
 format; an already-rounded binary64 token value alone is not necessarily sufficient.
+
+An explicit runtime conversion between floating-point formats instead rounds using
+the active i960 AC rounding mode at the time of conversion. This does not change
+source decimal text's round-to-nearest, ties-to-even rule or settle conversion syntax,
+legal format pairs, exceptional values, or out-of-range behavior.
 
 If rounding a finite decimal literal directly to its selected format would overflow to
 infinity, the literal is a source error. It is not silently widened, nor accepted as an
@@ -62,13 +72,16 @@ values in binary32, binary64, and Intel 80-bit extended real. Each format has di
 designated symbols for positive and negative infinity; neither sign requires negating
 the other symbol. Their spellings will be chosen later, not taken from finite decimal
 literal text or quoted strings. The designated symbols denote floating-point values
-rather than ordinary symbol data. Which symbols are chosen and how their format is
-selected remain open. A finite decimal literal that overflows its selected format
-remains a source error; it cannot produce infinity instead. The designated NaN
-symbols produce quiet NaNs only in all three formats; they do not directly
-construct signaling NaNs. Each source NaN uses the i960 standard quiet-NaN
-significand `1.1000...00`: the quiet fraction bit is one and every lower fraction bit
-is zero. The sign bit is zero in every format. The exact fields are:
+rather than ordinary symbol data. Bare infinity and quiet-NaN symbols denote binary64
+values; binary32 and extended-real values require explicit format selection, not
+contextual selection by a consumer or function result declaration. The symbol
+spellings and the source form for selecting their other formats remain open. A finite
+decimal literal that overflows its selected format remains a source error; it cannot
+produce infinity instead. The designated NaN symbols produce quiet NaNs only in
+all three formats; they do not directly construct signaling NaNs. Each source NaN
+uses the i960 standard quiet-NaN significand `1.1000...00`: the quiet fraction
+bit is one and every lower fraction bit is zero. The sign bit is zero in every
+format. The exact fields are:
 
 - Binary32: sign `0`; exponent `0xff`; 23-bit fraction `0x400000`.
 - Binary64: sign `0`; exponent `0x7ff`; 52-bit fraction `0x8000000000000`.
@@ -103,10 +116,11 @@ A function result declaration does not change its width, even if the numeric val
 could also be represented at the declared precision. For example, a final `1.5` does not
 satisfy a declared 32-bit floating-point result merely because `1.5` is representable there.
 The source must explicitly produce the declared type, including by explicitly selecting
-the 80-bit format for an eligible literal when that is the desired type. The source syntax
-for that selection and rules for precision conversion remain open. A 64-bit float result
-declaration may match the bare literal's default type under the normal exact-result rule;
-the result declaration never silently selects extended real.
+the 80-bit format for an eligible literal when that is the desired type. The form's
+exact syntax and precision-conversion rules beyond runtime rounding remain open.
+A 64-bit float result declaration may match the bare literal's default type under
+the normal exact-result rule; the result declaration never silently selects
+extended real.
 
 For a directly final integral literal, the contextual type is assigned at its source position;
 this is not an implicit conversion of an already typed result at the function boundary. The
@@ -161,11 +175,11 @@ The names and other admissible widths of ordinal and integer types, source synta
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
 literals, other diagnostics, the infinity and NaN symbols and other special-value
 spellings, remaining exceptional operation behavior, other widths, and explicit
-precision-change rules remain open. The binary32, binary64, and Intel 80-bit extended
-formats themselves are fixed; this does not settle all operations on their values,
-any runtime overflow or underflow rule, or the representation and footprint of
-extended-real results at function boundaries. Encoded EFA fields still use their own
-numeric range and constant rules; their names `offset` and `displacement` do not
-retag the literal, and an i960 instruction's immediate range does not limit all
-lang0 ordinal literals. No routine-header grammar or new literal suffix is
-established here.
+precision-change rules beyond runtime rounding remain open. The binary32, binary64, and
+Intel 80-bit extended formats themselves are fixed; this does not settle all operations
+on their values, any runtime overflow or underflow rule, or the representation
+and footprint of extended-real results at function boundaries. Encoded EFA fields
+still use their own numeric range and constant rules; their names `offset` and
+`displacement` do not retag the literal, and an i960 instruction's immediate
+range does not limit all lang0 ordinal literals. No routine-header grammar or new
+literal suffix is established here.

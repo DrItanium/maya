@@ -237,31 +237,39 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    selected 32-bit floating-point value uses IEEE 754 binary32, and explicitly selected
    `extended real` uses the Intel 80-bit extended floating-point format. Even a directly
    final bare floating-point literal keeps its binary64 default rather than adopting its
-   function's declared result width. A different width needs an explicit source choice.
+   function's declared result width. For finite decimal text, a dedicated headed
+   format-selection form chooses binary32 or extended real before rounding; it is not
+   a conversion of a binary64 literal. Its exact head, operand order, and format names
+   remain open.
    Decimal floating-point literal text rounds directly to the nearest value in its selected
    format, breaking exact ties toward an even significand, independent of the runtime
-   rounding mode; another format must not be double-rounded through binary64. A finite
-   decimal literal whose selected-format rounding would overflow to infinity is a source
-   error, not an infinity or an implicitly widened value. An extended-real literal must
-   be selected as such before rounding; a conversion cannot rescue an overflowing bare
-   binary64 literal. A nonzero decimal rounding to a nonzero subnormal is valid without
-   warning, even when rounding is inexact; rounding a nonzero decimal to zero in the
-   selected format is a source error, while exact-zero decimal text remains valid. This
-   applies to both the default and explicitly selected formats. Decimal floating-point
-   `0.0` yields positive zero and `-0.0` yields negative zero in the selected format;
-   exact-zero text retains its sign, unlike the unrelated integral `-0` classification.
+   rounding mode; another format must not be double-rounded through binary64. Explicit
+   runtime conversions between floating-point formats instead use the active i960 AC
+   rounding mode at conversion time; legal pairs and exceptional cases remain open. A
+   finite decimal literal whose selected-format rounding would overflow to infinity
+   is a source error, not an infinity or an implicitly widened value. An extended-real
+   literal must be selected as such before rounding; a conversion cannot rescue an
+   overflowing bare binary64 literal. A nonzero decimal rounding to a nonzero
+   subnormal is valid without warning, even when rounding is inexact; rounding a
+   nonzero decimal to zero in the selected format is a source error, while exact-zero
+   decimal text remains valid. This applies to both the default and explicitly selected
+   formats. Decimal floating-point `0.0` yields positive zero and `-0.0` yields
+   negative zero in the selected format; exact-zero text retains its sign, unlike the
+   unrelated integral `-0` classification.
    Explicit positive and negative infinity values are available for all three formats
    through future designated source symbols rather than finite decimal overflow. Each
    format has a distinct symbol for each infinity sign; neither requires negating the
-   other symbol. NaN source values are likewise available through future designated
-   symbols, but these symbols construct only quiet NaNs, not signaling NaNs. They use
+   other symbol. Bare infinity and quiet-NaN symbols default to binary64; binary32 and
+   extended-real variants require explicit source format selection, whose form remains
+   open. NaN source values are likewise available through future designated symbols,
+   but these symbols construct only quiet NaNs, not signaling NaNs. They use
    the i960 standard quiet-NaN significand `1.1000...00`: binary32 fraction `0x400000`,
    binary64 fraction `0x8000000000000`, and Intel 80-bit extended-real significand
    `0xc000000000000000` (including its explicit integer bit), with all-one exponents.
    Each source NaN has sign bit zero; these symbols assign no other quiet-NaN bit
    patterns. They denote floating-point values rather than ordinary symbol data;
-   their names and format selection remain open. Runtime exception behavior beyond
-   the mask rule and precision conversions remain open.
+   their names remain open. Runtime exception behavior beyond the mask rule and other
+   precision-conversion rules remain open.
    The exact declaration grammar, type vocabulary, individual type-to-footprint assignments,
    type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
