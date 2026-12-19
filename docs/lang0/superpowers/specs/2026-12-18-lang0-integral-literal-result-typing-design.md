@@ -75,8 +75,8 @@ is zero. The sign bit is zero in every format. The exact fields are:
   `0xc000000000000000`, including its explicit integer bit and quiet fraction bit.
 
 These symbols assign no other quiet-NaN bit patterns; other sign and payload
-combinations remain available for future uses. The behavior of other operations
-that produce infinity or NaN at runtime remains open.
+combinations remain available for future uses. Other causes of infinity or NaN at
+runtime and their operation-specific behavior remain open beyond the rules below.
 
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
@@ -126,10 +126,28 @@ assertion that loading, storing, or merely holding a signaling NaN converts it. 
 NaN symbols constructing only quiet NaNs does not assert that signaling NaNs cannot
 be encountered at runtime.
 
-Other invalid-operation causes, operation-specific floating-point results and faults,
-and runtime overflow and underflow behavior remain to be specified. The source-symbol
-choice does not require every runtime NaN result to use that bit pattern. The mask
-rule does not prescribe runtime NaN sign bits or define a source spelling for
+For arithmetic floating-point instructions producing a floating-point quiet-NaN
+result from NaN operands, lang0 follows the i960 QNaN result rules in the
+[80960MC manual, Table 7-8](../../../manuals/i960/271081-001_80960MC_Programmers_Reference_Manual_Jul88.pdf);
+it does not replace the result with a designated source symbol's canonical NaN.
+With one NaN operand, the result is its quiet-NaN version: retain its fraction at
+the same width, extend the fraction with zeros for a wider destination, or truncate
+it for a narrower destination. With two NaN operands, take the quiet-NaN version
+of the source whose fraction field has the greatest magnitude and apply the same
+destination-width rule. An encountered signaling NaN still sets the invalid-operation
+flag under the mask described above. When an operation returns a quiet NaN despite
+having no NaN operand, the i960 uses its standard `1.1000...00` significand.
+
+The source symbols' zero sign bit does not fix the sign bit of runtime NaN results.
+The manual's table does not settle a tie between equal source fraction fields; lang0
+adds no tie-break rule. These result rules do not establish a NaN result for instructions
+without a floating-point destination or specify which operations produce NaNs with no
+NaN operands.
+
+Other invalid-operation causes, operation-specific floating-point results and faults
+beyond the rules above, and runtime overflow and underflow behavior remain open. The
+source-symbol choice does not require every runtime NaN result to use that bit pattern.
+The mask rule does not prescribe runtime NaN sign bits or define a source spelling for
 signaling NaNs.
 
 ## Boundaries

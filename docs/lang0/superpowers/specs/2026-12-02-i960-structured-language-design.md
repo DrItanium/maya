@@ -55,6 +55,15 @@ scheduling out of the source-level structural discussion for now.
   one at runtime. Other invalid-operation causes and operation-specific floating-point
   contracts remain open. See the
   [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
+- A floating-result arithmetic operation follows the i960 quiet-NaN result rules, not
+  canonicalization to a designated source NaN. One NaN operand supplies its quieted
+  fraction, retained at the same width, zero-extended for a wider destination, or
+  truncated for a narrower one. With two NaN operands, the source with the greatest
+  fraction field supplies the quieted, width-adjusted result. When the operation
+  returns a quiet NaN with no NaN operand, its significand is the i960 standard
+  `1.1000...00`. Runtime NaN result signs and equal-fraction tie selection are not
+  fixed here; instructions without floating results and operation-specific NaN causes
+  retain their separate contracts.
 - i960 wide loads and stores operate on consecutive 32-bit registers. A quad load, for example,
   produces four separately accessible words in a register group. Aligned wide-register bases are
   preferred for performance; the call-argument policy below permits unaligned bases with a warning.

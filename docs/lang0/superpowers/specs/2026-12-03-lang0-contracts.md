@@ -338,6 +338,18 @@ invalid-operation causes and instruction-specific floating-point result and faul
 contracts remain open. See the
 [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 
+**Direction established for runtime quiet-NaN results:** A floating-result arithmetic
+instruction follows the i960 NaN result rules rather than replacing a propagated NaN
+with the source symbols' canonical bit pattern. With one NaN operand, use its quiet-NaN
+version, retaining its fraction at the same destination width, zero-extending for a
+wider destination, or truncating for a narrower one. With two NaN operands, take the
+quiet-NaN version of the source whose fraction field has the greatest magnitude and
+adjust its fraction to the destination width as above. A quiet-NaN result produced
+without a NaN operand has the i960 standard `1.1000...00` significand. The runtime
+result sign, ties between equal source fractions, operations without floating results,
+and which operations produce a NaN without a NaN operand are not settled by this rule.
+See the [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
+
 Encoded EFA fields still check resolved constants against their own numeric ranges
 rather than requiring a typed word-width operand. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
