@@ -313,11 +313,12 @@ negative zero in the selected format; the sign of exact-zero text must be preser
 Integral `-0`, if accepted, remains ordinal, and a nonzero decimal rounding to zero
 remains an error. Explicit positive and negative infinity source values are available
 for binary32, binary64, and Intel 80-bit extended real through future designated symbol
-spellings, not through overflowing finite decimal text. Explicit NaN source values are
-also available in each format through future designated symbols. These symbols denote
-floating-point values rather than ordinary symbol data; their names and format selection
-remain open, as does how infinity's sign is expressed. Source NaN symbols construct only
-quiet NaNs in each format, not signaling NaNs. They use the i960 standard quiet-NaN
+spellings, not through overflowing finite decimal text. Each format has a distinct
+designated symbol for each infinity sign; neither sign requires negating the other
+symbol. Explicit NaN source values are also available in each format through future
+designated symbols. These symbols denote floating-point values rather than ordinary
+symbol data; their names and format selection remain open. Source NaN symbols construct
+only quiet NaNs in each format, not signaling NaNs. They use the i960 standard quiet-NaN
 significand `1.1000...00`: binary32 has exponent `0xff` and fraction `0x400000`,
 binary64 has exponent `0x7ff` and fraction `0x8000000000000`, and Intel 80-bit
 extended real has exponent `0x7fff` and significand `0xc000000000000000` (including

@@ -34,12 +34,14 @@ scheduling out of the source-level structural discussion for now.
   than erase it because its mathematical value is zero. Integral `-0`, if accepted,
   remains ordinal, and a nonzero decimal rounding to zero is still a source error.
   Future designated source symbols provide explicit positive and negative infinity
-  and quiet NaN values in binary32, binary64, and Intel 80-bit extended real. They are not
-  finite decimal literals or ordinary symbol values; their spellings and format
-  selection remain open. They do not directly construct signaling NaNs. Source NaNs
-  use the i960 standard quiet-NaN significand `1.1000...00`: binary32 fraction
-  `0x400000`, binary64 fraction `0x8000000000000`, and Intel 80-bit extended real
-  significand `0xc000000000000000` with its explicit integer bit. Exponents are
+  and quiet NaN values in binary32, binary64, and Intel 80-bit extended real. Each
+  infinity sign has its own designated symbol in each format; neither requires
+  negating the other symbol. They are not finite decimal literals or ordinary symbol
+  values; their spellings and format selection remain open. The NaN symbols do not
+  directly construct signaling NaNs. Source NaNs use the i960 standard quiet-NaN
+  significand `1.1000...00`: binary32 fraction `0x400000`, binary64 fraction
+  `0x8000000000000`, and Intel 80-bit extended real significand
+  `0xc000000000000000` with its explicit integer bit. Exponents are
   all ones, all fraction bits below the quiet bit are zero, and each source NaN's
   sign bit is zero. These symbols do not assign other quiet-NaN bit patterns.
   An overflowing finite decimal cannot produce an infinity value.

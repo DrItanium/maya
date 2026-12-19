@@ -58,14 +58,15 @@ integral literal, remains an ordinal. Nor does it permit a nonzero decimal liter
 to round to a signed zero instead of producing the underflow source error above.
 
 Positive and negative infinity and NaN are available as explicit floating-point source
-values in binary32, binary64, and Intel 80-bit extended real. Their source spellings
-will be symbols chosen later, not finite decimal literal text or quoted strings. The
-designated symbols denote floating-point values rather than ordinary symbol data.
-Which symbols are chosen and how their format is selected remain open; how the sign
-of infinity is expressed also remains open. A finite decimal literal that overflows its
-selected format remains a source error; it cannot produce infinity instead. The
-designated NaN symbols produce quiet NaNs only in all three formats; they do not
-directly construct signaling NaNs. Each source NaN uses the i960 standard quiet-NaN
+values in binary32, binary64, and Intel 80-bit extended real. Each format has distinct
+designated symbols for positive and negative infinity; neither sign requires negating
+the other symbol. Their spellings will be chosen later, not taken from finite decimal
+literal text or quoted strings. The designated symbols denote floating-point values
+rather than ordinary symbol data. Which symbols are chosen and how their format is
+selected remain open. A finite decimal literal that overflows its selected format
+remains a source error; it cannot produce infinity instead. The designated NaN
+symbols produce quiet NaNs only in all three formats; they do not directly
+construct signaling NaNs. Each source NaN uses the i960 standard quiet-NaN
 significand `1.1000...00`: the quiet fraction bit is one and every lower fraction bit
 is zero. The sign bit is zero in every format. The exact fields are:
 

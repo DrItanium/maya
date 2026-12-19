@@ -251,10 +251,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `0.0` yields positive zero and `-0.0` yields negative zero in the selected format;
    exact-zero text retains its sign, unlike the unrelated integral `-0` classification.
    Explicit positive and negative infinity values are available for all three formats
-   through future designated source symbols rather than finite decimal overflow. NaN
-   source values are likewise available in each format through future designated symbols,
-   but these symbols construct only quiet NaNs, not signaling NaNs. They use the i960
-   standard quiet-NaN significand `1.1000...00`: binary32 fraction `0x400000`,
+   through future designated source symbols rather than finite decimal overflow. Each
+   format has a distinct symbol for each infinity sign; neither requires negating the
+   other symbol. NaN source values are likewise available through future designated
+   symbols, but these symbols construct only quiet NaNs, not signaling NaNs. They use
+   the i960 standard quiet-NaN significand `1.1000...00`: binary32 fraction `0x400000`,
    binary64 fraction `0x8000000000000`, and Intel 80-bit extended-real significand
    `0xc000000000000000` (including its explicit integer bit), with all-one exponents.
    Each source NaN has sign bit zero; these symbols assign no other quiet-NaN bit
