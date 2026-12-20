@@ -127,17 +127,22 @@ invalid-operation mask preserves that mode. A lang0 source operation for changin
 the rounding mode is deferred, not prohibited. A supported floating-format
 conversion preserves the sign of a positive or negative zero operand, and converts
 positive or negative infinity to infinity with the same sign in the target format.
-How it treats a quiet NaN's payload is deferred to its conversion-specific contract,
-not determined by arithmetic NaN propagation or the canonical source-NaN encoding.
+Binary32-to-binary64 conversion of a quiet NaN preserves its 23-bit fraction
+at corresponding significance and appends 29 zero low-order fraction bits in
+binary64, retaining its quiet bit and payload rather than using a canonical
+source NaN. Its NaN sign and other exceptional effects, and other pairs'
+quiet-NaN payload rules, remain open.
 When a finite runtime operand exceeds the destination range or a nonzero finite
 operand rounds to zero, its result, flags, and faults are deferred to the pair's or
 instruction's contract; source-decimal overflow and underflow errors do not decide
 them. Other exceptional-value conversion behavior remains open.
 
-Binary32-to-binary64 is the first directed floating-format pair selected for
-specification. This selects the next contract to define; it does not yet establish
-all of that pair's results, flags, faults, and quiet-NaN payload behavior, or
-implicitly authorize the other conversion directions. The `float-format` selector
+Finite binary32-to-binary64 conversion yields the exact numerical value, including
+for binary32 subnormals, without newly setting floating-status flags. This is a
+source-level guarantee. The i960MC may fault on a denormal operand when floating
+normalizing mode is clear, so one floating instruction is not necessarily a valid
+lowering for the whole domain. Machine lowering and other exceptional effects remain
+open; this does not authorize other conversion directions. The `float-format` selector
 and higher-layer literal wrappers do not settle `convert` target-type spellings.
 
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
@@ -184,11 +189,11 @@ with mismatched result declarations valid or introduce callee-specific adapters.
 - Define the operations that may write through a view, their effects and diagnostics, and how they
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.
-- Specify the complete binary32-to-binary64 contract first, then other legal conversion
-  pairs, signedness and numeric meanings, rounding for other
+- Finish binary32-to-binary64 exceptional behavior and lowering beyond its finite
+  exact-value/no-new-flags guarantee and quiet-NaN payload rule, then specify other
+  legal conversion pairs, signedness and numeric meanings, rounding for other
   conversion kinds, finite runtime overflow and nonzero-to-zero underflow behavior,
-  exceptional values beyond signed-zero and infinity preservation, quiet-NaN payload
-  conversion, and possible machine faults or other effects.
+  other quiet-NaN payload conversions, and possible machine faults or other effects.
 - Decide whether lang0 source can change the inherited AC rounding mode, and if so how;
   no such source operation is established here.
 - Leave **narrowing and widening conversion rules** for future design, including how to describe

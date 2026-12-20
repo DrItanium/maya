@@ -308,10 +308,11 @@ rather than inferred for the whole catalog.
   remain separate decisions.
 
 ### Conditional branches and test-if instructions — CTRL / COBR catalog candidates
-- The i960 list includes `be`/`bg` and other conditional branches in CTRL format, and `teste` and
-  other test-if instructions in COBR format. `be` is the established source head for the
-  equal-condition branch-if: it consumes `(cc ...)` **before** an inline deferred `(body ...)`
-  taken arm; `body` is established as that arm's head, not as a general deferred-body form.
+- The i960 list includes `be`/`bne`/`bg` and other conditional branches in CTRL format,
+  and `teste` and other test-if instructions in COBR format. `be` and `bne` are the
+  established source heads for equal- and not-equal-condition branch-ifs. Each consumes
+  `(cc ...)` **before** an inline deferred `(body ...)` taken arm; `body` is established
+  as that arm's head, not as a general deferred-body form.
   A selected arm must explicitly exit on every reachable path; it never automatically joins the
   next sibling after its last form. A branch-if may instead take a directly named current or active
   enclosing body, or a local body-reference variable proven to name the same one eligible active
@@ -351,8 +352,11 @@ rather than inferred for the whole catalog.
   a selected `(body ...)`, fault-if alone does not count as an explicit exit: source must provide an
   explicit transfer for the continuing path rather than assume a handler will not return. A
   deliberate non-resuming path would require an explicit source-flow contract not established here.
-  Record layout, precise resumption behavior, and source-level CCR provenance across a returned
-  fault remain open pending further research. Its non-triggered continuation has no CCR-valued result.
+  A pre-fault CCR reference is live on a resumed path only when that path is proven
+  to restore the reference's saved CCR state and no intervening CCR writer precedes
+  its next use. A fault record or uncertain handler return alone does not establish
+  liveness. Record layout and precise resumption behavior remain open. Its
+  non-triggered continuation has no CCR-valued result.
 
 ## Language builtins and selectors
 ### `bit-view`, `convert`, `write-through` — explicit typed-value operations
@@ -364,10 +368,12 @@ rather than inferred for the whole catalog.
   interpretation; it never silently converts a numeric value. A view of a mutable
   location can be used immediately by `write-through`, but reading a view never writes.
 - `convert` computes a separate value under an individually supported source/target
-  pair's contract. Binary32-to-binary64 is the first directed floating-format pair
-  selected for specification; its full exceptional-value contract is still open,
-  so this choice alone does not make that conversion generally available. Its
-  head does not make every possible conversion pair legal.
+  pair's contract. Finite binary32-to-binary64 conversion yields the exact numerical
+  value, including subnormals, without newly setting floating-status flags. A quiet
+  NaN retains its binary32 fraction bits at corresponding significance with 29
+  zero low-order bits appended in binary64. NaN sign, other exceptional effects,
+  and machine lowering remain open; denormal operands may fault on the i960MC
+  with normalizing mode clear. Other conversion pairs are not implicitly legal.
 - `write-through` changes the original mutable location's bits through the view
   without retagging its binding; it creates no persistent writable alias and
   yields the supplied value, not `void` or a readback.
@@ -384,9 +390,10 @@ rather than inferred for the whole catalog.
 - Higher-layer `binary32`, `binary64`, and `extended-real` wrappers select the corresponding
   source format before rounding. `(binary32 1.5)` expands to `(float-format binary32 1.5)`;
   `(extended-real 1.5)` expands to `(float-format extended-real 1.5)`. The binary64 wrapper
-  explicitly chooses the bare default format, not a conversion. The binary64 selector spelling
-  and exact higher-layer placement of the wrappers remain open. In every `float-format` use
-  the format selector precedes the decimal literal or designated special-value symbol.
+  explicitly chooses the bare default format, not a conversion. The Layer 0 selector is
+  `binary64`, as in `(float-format binary64 1.5)`; exact higher-layer placement of the
+  wrappers remains open. In every `float-format` use the selector precedes the
+  decimal literal or designated special-value symbol.
 - Bare `POSITIVE-INFINITY` and `NEGATIVE-INFINITY` are the designated binary64
   infinity symbols. Bare `QUIET-NAN` and `QNAN` are equivalent spellings for
   the same designated binary64 quiet NaN; `float-format` selects their source
@@ -394,12 +401,13 @@ rather than inferred for the whole catalog.
 - Source-decimal rounding and exceptional-value rules remain those of the
   [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
-### Explicitly typed integral literals — wrapper direction
-- Use a wrapper form rather than a literal suffix to choose an integral literal's
-  source type and width explicitly. Its head, operand grammar, supported types, and
-  exact language layer remain open. Bare integral defaults and the direct-final
-  result-declaration exception remain unchanged; the wrapper is not an implicit
-  conversion or a general type-ascription form. See the
+### `integral-literal` — explicitly typed integral literal
+- `(integral-literal <source-type> <bare-integral-literal>)` puts the type before
+  the bare literal. Initial supported types are 32-, 64-, 96-, and 128-bit ordinals
+  and a 32-bit integer with defined result footprints. Concrete type spellings,
+  category-changing behavior, and exact language layer remain open. Bare integral
+  defaults and the direct-final result-declaration exception remain unchanged;
+  this is not an implicit conversion or general type-ascription form. See the
   [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
 ### `address-of-global` — Layer 0 direct mutable-global operand, open lowering
@@ -412,7 +420,8 @@ rather than inferred for the whole catalog.
   from a function declaring that source type and footprint. It may supply EFA `abase`
   directly without `ldconst`, but not the numeric `index`. Address equality compares
   whether two address values identify the same location without ordinal conversion.
-  Its source head is distinct from Boolean equality; its spelling and layer remain open.
+  Layer 0 `(address-equal <left> <right>)` produces a numeric 1/0 word rather than
+  a Boolean. Higher-layer Boolean use requires explicit conversion.
 - **Boundaries:** Ordinary integer and ordinal arithmetic, address ordering, address
   subtraction, and bitwise address/ordinal views in either direction are unsupported for
   now. There is no designated null address. A future view or `ptrdiff_t`-like operation
@@ -537,6 +546,17 @@ rather than inferred for the whole catalog.
   EFA draft. A name's lexical scope is not a physical register allocation or a promise of
   addressable storage.
 
+### `read-cell` / `write-cell` — Layer 0 typed persistent-cell access
+- `(read-cell <cell-identifier>)` reads the current value of a logical typed cell;
+  `(write-cell <cell-identifier> <value-expression>)` checks the value against that
+  cell's fixed source type, updates it, and yields the value written.
+- A cell identifier directly names the cell, not an address-valued or arbitrary
+  expression; `(read-cell ?*count*)` identifies a mutable global's cell. This does
+  not introduce first-class cell references. Ordinary mutable-global value references
+  use `read-cell`, and their `bind` updates use `write-cell` beneath familiar syntax.
+  The cell update is distinct from `bind`. Creation, initialization, detailed effects,
+  and lowering remain open.
+
 ### `effective-address` — established EFA-facing operator
 - **Source and result:** `(effective-address <legal-fields>...)` yields a conceptual
   effective-address item for a MEM-format instruction; it does not read memory or itself yield the
@@ -558,8 +578,10 @@ rather than inferred for the whole catalog.
   selected CCR reference becomes stale. `read-cc` preserves live AC.cc and does not count as
   meaningful condition-code use of a CCR-only producer, even if its result is read or returned.
   A separate conditional or carry-dependent use must also be reachable. This differs from a
-  test-if's condition-specific 1/0 word and from a Boolean conversion. The candidate machine
-  lowering uses `modac` followed by an AC.cc-field mask; exact operands and mask remain open.
+  test-if's condition-specific 1/0 word and from a Boolean conversion. The machine
+  sequence is `modac 0, 0, <temp>` followed by `and 7, <temp>, <result>`.
+  A zero `modac` mask preserves AC and copies its previous full word to `<temp>`;
+  AC.cc is bits 0–2, and the `0x7` mask isolates those bits.
 
 ### `cc` / `lane` — established projections with working spellings
 - `(cc <CCR-value>)` requires a live CCR-valued operand, not an ordinary word or a composite result.

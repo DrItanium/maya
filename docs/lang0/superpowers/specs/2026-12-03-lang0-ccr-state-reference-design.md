@@ -67,11 +67,13 @@ their instruction-specific semantics. A branch-if consumes a proven, live CCR-st
 its **first operand**, before its one taken destination: a nonempty deferred `(body ...)` containing
 operations and an explicit exit for its taken path, a directly named body, or a local variable
 proven before execution to refer to the same one eligible active body on every reachable taken path.
-`be` is the established source head for the equal-condition branch-if; the heads of other
-conditional branches remain open. A true test of either body-reference alternative transfers as
-an explicit `b` to that entrance; the i960 branch still reads AC.cc implicitly and uses a fixed
-displacement. The source-level reference is a dependency, not an extra encoded operand. The branch
-condition comes from the specific branch-if instruction's condition-code test, not from converting
+`be` and `bne` are the established source heads for equal- and not-equal-condition
+branch-ifs; both take an explicit `(cc ...)` operand before the destination. Other
+conditional-branch heads remain open. A true test of either body-reference alternative
+transfers as an explicit `b` to that entrance; the i960 branch still reads AC.cc
+implicitly and uses a fixed displacement. The source-level reference is a
+dependency, not an extra encoded operand. The branch condition comes from the
+specific branch-if instruction's condition-code test, not from converting
 the compare to a Boolean.
 Genuinely runtime-selected non-function body targets remain deferred; variable-held targets
 must satisfy the fixed-target proof and do not request dynamic instruction re-encoding.
@@ -137,10 +139,12 @@ in-function branch. On a non-triggered condition, ordinary execution continues a
 fault-if at the end of a selected `(body ...)` is not its explicit exit: the source must provide an
 explicit transfer for the continuing path, without assuming the fault handler will not return.
 Intentionally non-resuming execution would need an explicit source-flow stipulation with its own
-future contract; it is not inferred from fault-if. This does not settle the return location or CCR
-provenance on resumption. This uncertain fault path is not a reason to prohibit generating a
-fault-if. The record layout, further handler/resume details, and source-level CCR provenance across
-a returned fault remain open pending further research. Fault-if produces no CCR value on its
+future contract; it is not inferred from fault-if. A pre-fault CCR reference remains live on a
+resumed path only if that path is proven to restore the reference's saved CCR state and no
+intervening CCR writer occurs before its next use. Neither a fault record nor an uncertain
+handler return alone establishes liveness. This uncertain fault path is not a reason to
+prohibit generating a fault-if. The return location, record layout, and further
+handler/resume details remain open. Fault-if produces no CCR value on its
 non-triggered continuation; whether a separately bound earlier CCR value remains live after a
 non-triggered fault-if depends on its instruction-specific effects. Other conditional consumers
 likewise require their own contracts.
@@ -357,16 +361,16 @@ two-word wide register group:
 expression with a live producer on every reaching path; `(read-cc ?state)` and ambient AC.cc
 reads are invalid. A variable binding is not mandatory, and neither `cc` nor `read-cc` revives
 stale provenance. `read-cc` preserves the live AC.cc state, so a following carry-dependent
-`addc`/`subc` may consume the same reference. The candidate machine sequence while the selected
-CCR version is live is a **two-instruction sequence**: first `modac` copies the old **full AC word**
-into an ordinary destination without changing the live AC.cc field; then a bitwise `and` with the
-AC.cc-field mask clears every other AC field. `modac` alone does **not** yield the requested
-pattern. A word explicitly materialized and bound by `read-cc` survives a subsequent CCR writer,
-although the original unmaterialized reference becomes stale then. The
+`addc`/`subc` may consume the same reference. The machine sequence while the selected
+CCR version is live is `modac 0, 0, <temp>` followed by `and 7, <temp>, <result>`.
+With mask zero, `modac` preserves AC and copies its previous **full AC word** into
+`<temp>`; AC.cc is bits 0–2, and `and` with `0x7` isolates those bits.
+`modac` alone does **not** yield the requested pattern. A word explicitly materialized
+and bound by `read-cc` survives a subsequent CCR writer, although the original
+unmaterialized reference becomes stale then. The
 [i960 CA/CF instruction reference](https://mark-ogden.uk/files/intel/publications/270710-003%20i960%20CA_CF%20Microprocessor%20Users%20Manual-Mar94.pdf)
 describes `modac` as returning the previous full AC in its destination and modifying AC according to
-its mask; a non-modifying mask preserves the carry state. Exact target-specific machine operands
-and the AC.cc mask encoding remain to be pinned down.
+its mask; a zero mask preserves the carry state.
 Materialization reads AC.cc physically but is a value conversion, not a qualifying use of a
 CCR-only producer's result as condition-code state. Even a retained or returned ordinal
 does not make a comparison used only for this conversion valid. Test-if differs because
@@ -436,8 +440,9 @@ initialization sequences remain open.
 - A fault-if inside a selected body does not itself provide the body's exit, regardless of
   assumptions about whether a handler returns. The continuing path requires an explicit transfer;
   intentionally non-resuming source flow needs a separate explicit contract, not an inferred
-  exception. Precise fault-resumption behavior and CCR provenance across a returned fault remain
-  open.
+  exception. A pre-fault CCR reference is live on a resumed path only if its saved
+  state is proven restored with no intervening CCR writer before its next use.
+  Precise fault-resumption behavior beyond that condition remains open.
 - The first `addc`/`subc` in a chain requires a CCR reference established by an explicit i960
   instruction; an assumed zero or the unspecified state at function entry is invalid.
 - Bare `?step` and `(lane 0 ?step)` denote the same `addc`/`subc` destination word. A live
@@ -454,9 +459,8 @@ initialization sequences remain open.
 - Still to settle: body-name placement in forms other than `progn` and the branch-if-specific
   `(body ...)` form, unmatched-body syntax, and future genuinely runtime-selected non-function
   branch targets with their lower-layer representation; body results outside branch-if sequences;
-  conditional-branch heads other than the established equal-condition `be`, other selector
-  spellings, and any general deferred-body form; fault-if record layout and handler/resume
-  details beyond CCR restoration on return, CCR provenance across a returned fault, plus other
-  conditional-consumer details beyond branch-if and the test-if result rule; the remaining
-  lowering contract of `read-cc`, exact target-specific `modac` operands and AC.cc mask
-  encoding; and wide-word assembly from `addc`/`subc` destination words.
+  conditional-branch heads other than established equal-condition `be` and
+  not-equal-condition `bne`, other selector spellings, and any general deferred-body form;
+  fault-if record layout and handler/resume details beyond the path-sensitive CCR
+  restoration condition, plus other conditional-consumer details beyond branch-if and
+  the test-if result rule; and wide-word assembly from `addc`/`subc` destination words.

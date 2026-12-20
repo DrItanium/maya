@@ -179,6 +179,11 @@ evaluation-intent annotation is not required for this rule; every function still
 explicit result declaration. A future declaration of intent and other features are separate
 design topics, with no syntax or semantics chosen here.
 
+Global initializers use an explicitly defined set of compile-time-safe operations.
+Known inputs alone do not make an operation eligible for a global initializer;
+previously accepted views and eligible user-defined calls retain their own requirements.
+The complete set, including which arithmetic operations qualify, remains to be specified.
+
 Known inputs alone do not remove a reached explicit Layer 0 instruction, including `ldconst`,
 register-only arithmetic, loads, or stores. EFA `abase` and `index` computations likewise remain
 runtime work even with known inputs. An ordinary call that cannot be fully evaluated may still
@@ -239,8 +244,9 @@ and a fixed one-register, 32-bit footprint; a function declaring that type and f
 return it in `g0`. It remains valid for the originating unit instance's program-execution
 lifetime and exposes access to the shared binding without re-exporting the global's name.
 Two address values may be tested for equality by location without conversion to ordinals.
-Address equality has its own source head, distinct from Layer 1 Boolean equality; its spelling
-and layer remain open. Address ordering and subtraction are unsupported for now.
+Layer 0 `(address-equal <left> <right>)` yields an ordinary numeric 1/0 word,
+not a Boolean. Higher-layer Boolean use requires explicit conversion.
+Address ordering and subtraction are unsupported for now.
 No designated null address value exists. Despite their equal footprint, address and ordinal
 do not permit bitwise views in either direction without a further contract. Ordinary integer
 and ordinal arithmetic does not accept addresses. Ordinary global references are not storage
@@ -248,8 +254,8 @@ addresses. Address-of for other variable storage, other selector spellings, and 
 `wide-value` remain open. Future address subtraction would require a separate layout, unit, and
 provenance contract.
 
-The lowering of `replace-lane` remains open. The full classification of compile-time-constant
-expressions remains a separate open question, not a literal-only restriction for construction or
+The lowering of `replace-lane` remains open. The complete set and classification of
+compile-time-safe expressions remain open, not a literal-only restriction for construction or
 replacement indices. Wider constructions may be added later; they are not supported by the present
 two-, three-, and four-word rule.
 
@@ -371,9 +377,12 @@ to a word-width type: values of zero or greater are 32-bit ordinal, and negative
 32-bit integer. Integral `-0` is accepted as value zero, defaults to a 32-bit ordinal, and has no
 distinct integral negative-zero value. A different type or width must be explicit where supported;
 an ordinary consumer does not silently widen an unrepresentable literal. Explicitly typed
-integral literals use wrapper forms rather than suffixes; their head and operand grammar
-remain open. The scanner distinguishes floating-point literals from integral literals, regardless
-of sign. An ordinary bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source
+integral literals use `(integral-literal <source-type> <bare-integral-literal>)`, with
+the type first, rather than suffixes or a general ascription. Initial supported types
+are 32-, 64-, 96-, and 128-bit ordinals and a 32-bit integer; concrete type spellings
+and category-changing wrapper behavior remain open. The scanner distinguishes
+floating-point literals from integral literals, regardless of sign. An ordinary
+bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source
 value, not an ordinal or integer. An explicitly selected 32-bit floating-point value
 uses IEEE 754 binary32. Explicitly selected `extended real` uses the Intel 80-bit extended
 floating-point format. A directly final bare floating-point literal retains its binary64
@@ -387,9 +396,10 @@ type as the bare default, not a conversion. A higher-layer `binary32` wrapper ex
 `(binary32 1.5)` to `(float-format binary32 1.5)` before rounding. The higher-layer
 `binary64` and `extended-real` wrappers likewise select their format before rounding;
 `(extended-real 1.5)` expands to `(float-format extended-real 1.5)`. The Layer 0
-extended-real selector is `extended-real`, and the `binary64` selector's spelling
-remains open. Exact higher-layer wrapper placement also remains open. Every `float-format`
-form puts its selector before the decimal literal or designated special-value symbol.
+extended-real selector is `extended-real`; the binary64 selector is `binary64`, as
+in `(float-format binary64 1.5)`. Exact higher-layer wrapper placement remains open.
+Every `float-format` form puts its selector before the decimal literal or
+designated special-value symbol.
 Decimal floating-point literal text rounds directly to the nearest value in its selected
 binary64, binary32, or Intel 80-bit extended format, breaking exact ties toward an even
 significand independently of the runtime rounding mode. Source rounding to another
@@ -397,19 +407,23 @@ explicitly selected format must not double-round through binary64.
 
 An explicit runtime conversion between floating-point formats instead rounds using the
 active i960 AC rounding mode at conversion time. Each directed source/target format
-pair requires its own contract; not all pairs are implicitly supported. Binary32-to-binary64
-is the first directed conversion pair chosen for specification, without treating its
-still-incomplete exceptional-value contract as a blanket authorization to use it.
+pair requires its own contract; not all pairs are implicitly supported. Finite
+binary32-to-binary64 conversion yields the exact numerical value, including for
+subnormals, without newly setting floating-status flags. This source guarantee
+does not imply that one floating instruction implements it when i960 normalizing
+mode is clear and a denormal operand may fault. Lowering remains open.
 This does not settle the `convert` target-type spelling. Lang0 inherits the active AC
 rounding mode at program entry; enabling the floating invalid-operation mask preserves
 that mode. A source operation for changing the rounding mode is deferred.
 A supported floating-format conversion of positive or negative zero preserves its sign;
 a supported conversion of positive or negative infinity yields infinity with the same
-sign in the target format. Quiet-NaN payload conversion remains deferred to
-conversion-specific contracts rather than inheriting the source-symbol or arithmetic
-NaN rules. Finite runtime values too large for the
-destination or rounding from nonzero to zero have deferred result, flag, and fault
-contracts; source-decimal overflow and underflow errors do not apply to conversions.
+sign in the target format. Binary32-to-binary64 conversion of a quiet NaN preserves
+its fraction bits at corresponding significance and appends 29 zero low-order
+fraction bits, retaining its quiet bit and payload. NaN sign and other exceptional
+effects, and other pairs' payload rules, remain open. Finite runtime values
+too large for the destination or rounding from nonzero to zero have deferred
+result, flag, and fault contracts; source-decimal overflow and underflow errors
+do not apply to conversions.
 Target-type spellings and other exceptional cases remain open; `convert` puts its target first.
 
 If the selected-format rounding of a finite decimal would overflow to infinity, the
@@ -578,7 +592,7 @@ bitwise operations and the currently unused `~`, `&`, and `|` connective-constra
 **Direction established for additional Layer 1 Boolean operations:** `logical-not` negates one
 Boolean operand, and `logical-equal` directly compares two Boolean values for equality. Both
 yield Boolean results. Whether `~` can also express negation is a later question, not an
-assigned role for that token. Address equality retains a separate, unnamed source head.
+assigned role for that token. Layer 0 `address-equal` instead yields a numeric word.
 
 **Direction established for higher-layer Boolean connectives:** `logical-all` and `logical-any`
 are the positive-arity conjunction and disjunction forms above Layer 1, respectively. With
@@ -596,7 +610,8 @@ value or an ordinary value, even on fallthrough. A branch-if is invalid as anoth
 operand or a `bind` right-hand side; `(cc (be ...))` is invalid. A higher-layer `if` must construct
 its established result through lower-layer operations rather than borrow a value from a branch-if;
 its `FALSE` fallback remains specific to `if`. `be` is the established source head for the
-equal-condition branch-if; other conditional-branch heads remain open.
+equal-condition branch-if; `bne` is the not-equal-condition branch-if with the
+same explicit `(cc ...)` operand and taken-destination rules. Other heads remain open.
 
 **Direction established for explicit layer-0 branches:** An unconditional `(b [name])` or proven
 `(b ?destination)` is a control-flow terminator at its source location, not a form that normally
@@ -646,12 +661,15 @@ higher-layer `if` requires an explicit numeric-to-Boolean conversion.
 
 **Direction established for AC.cc-pattern materialization:** The `read-cc` head takes exactly one
 explicit `(cc <CCR-value>)` selection, not a raw CCR expression or ambient AC.cc, and yields
-the exact AC.cc pattern as a 32-bit ordinal via the candidate `modac`-plus-mask sequence,
-preserving live AC.cc. It physically reads AC.cc but never counts as a CCR-only producer's
-required meaningful condition-code use, even if its ordinal is read or returned. A compare
-used only for materialization is invalid; a conditional test (including test-if) or a
-carry-dependent operation is a qualifying use. Exact machine operands remain open; this
-is not test-if's 1/0 predicate or a Boolean conversion.
+the exact AC.cc pattern as a 32-bit ordinal via `modac 0, 0, <temp>` followed
+by `and 7, <temp>, <result>`. AC.cc occupies bits 0–2; the zero `modac` mask
+preserves AC while copying its previous full value, and `0x7` isolates the CCR bits.
+The operation preserves live AC.cc. It physically reads AC.cc but never counts as
+a CCR-only producer's required meaningful condition-code use, even if its ordinal
+is read or returned. A compare used only for materialization is invalid; a
+conditional test (including test-if) or a
+carry-dependent operation is a qualifying use. This is not test-if's 1/0 predicate
+or a Boolean conversion.
 
 **Working fault-if boundary:** A fault-if is an effect-only conditional CCR consumer, not a
 predicate materialization. If triggered, it constructs a fault record containing the CCR and exits
@@ -664,9 +682,12 @@ fall-off. A handler might in fact never return, but lang0 cannot know that from 
 use it to waive the exit requirement without additional source-level description. How non-resumption
 might be described in source execution flow is deferred; no such description is established here.
 This does not fix where or whether a handler resumes. Fault-if generation is not forbidden merely
-because its fault edge cannot be modeled as an ordinary in-function branch. Record layout, further
-handler/resume behavior and source-level CCR provenance across a returned fault remain open;
-fault-if produces no CCR value on a non-triggered continuation and no ordinary word result.
+because its fault edge cannot be modeled as an ordinary in-function branch. A pre-fault
+CCR reference remains live on a resumed path only when that path is proven to restore
+its saved CCR state with no intervening CCR writer before the reference's next use.
+The fault record or an uncertain handler return alone cannot prove this. Record layout
+and further handler/resume behavior remain open; fault-if produces no CCR value
+on a non-triggered continuation and no ordinary word result.
 
 **Still to settle:** Which other forms are `void`. `if` is value-producing on normal completion,
 including when a selected branch ends with a `void` effect.

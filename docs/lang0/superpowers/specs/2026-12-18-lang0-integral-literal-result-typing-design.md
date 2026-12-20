@@ -13,9 +13,14 @@ integral value. This does not classify floating-point literals or the result
 of an arithmetic expression by the sign of its computed value. The scanner distinguishes
 floating-point literals from integral literals: a floating-point token has the floating-point
 category, regardless of its sign, not an ordinal or integer category inferred from its value.
-An explicitly typed integral literal uses a wrapper form, not a literal suffix. Its head,
-operand grammar, type-designator spellings, and supported typed-literal categories remain open;
-this choice does not change the defaults or the direct-final bare-literal exception below.
+An explicitly typed integral literal uses
+`(integral-literal <source-type> <bare-integral-literal>)`, with the type before
+the bare literal, rather than a suffix, general ascription, or implicit conversion.
+Initial supported types have defined result footprints: 32-, 64-, 96-, and 128-bit
+ordinals and a 32-bit integer. Narrower types, wider signed integers, and concrete
+type-designator spellings remain open. This does not change the defaults or the
+direct-final bare-literal exception below, or independently decide whether the wrapper
+may change a bare literal's category.
 
 An ordinary bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source value.
 A 32-bit floating-point value uses the IEEE 754 binary32 format when explicitly selected.
@@ -38,8 +43,9 @@ Higher-layer wrappers `binary32`, `binary64`, and `extended-real` expand before
 rounding. `(binary32 1.5)` expands to `(float-format binary32 1.5)`, and
 `(extended-real 1.5)` expands to `(float-format extended-real 1.5)`.
 The `binary64` wrapper selects the bare default format explicitly, not by
-conversion; the binary64 selector spelling and the wrappers' exact higher-layer
-placements remain open. No literal suffix or general type-ascription form is established here.
+conversion; its Layer 0 selector is `binary64`, as in
+`(float-format binary64 1.5)`. The wrappers' exact higher-layer placements remain
+open. No literal suffix or general type-ascription form is established here.
 
 The mathematical value denoted by decimal floating-point literal text is rounded directly
 to the nearest representable value in its selected format: binary64 by default, or
@@ -55,18 +61,23 @@ An explicit runtime conversion between floating-point formats instead rounds usi
 the active i960 AC rounding mode at the time of conversion. This does not change
 source decimal text's round-to-nearest, ties-to-even rule or settle conversion syntax,
 or make all directed format pairs legal: each supported source/target pair requires its
-own conversion contract. Binary32-to-binary64 is the first directed pair chosen for
-specification, but its complete conversion and exceptional-value contract is not yet
-established. That choice does not authorize the pair for arbitrary runtime values or
+own conversion contract. Finite runtime binary32-to-binary64 conversion yields the
+exact numerical value, including subnormals, without newly setting floating-status
+flags. This is a source guarantee, not an assertion that a single floating instruction
+can implement it: on the i960MC, denormal operands may fault with normalizing mode clear.
+Other cases and machine lowering remain open; this does not authorize other pairs or
 settle the target-type spelling. At program entry, lang0 inherits the active AC
 rounding mode rather than resetting it; enabling the floating invalid-operation
 mask preserves that mode. Whether lang0 source can change the rounding mode later
 is deferred. For a supported floating-format conversion of positive or negative zero,
 the destination is zero with the same sign. For a supported conversion of positive
 or negative infinity, the destination is infinity with the same sign in the target format.
-Conversion of a quiet NaN's payload is deferred to the conversion-specific contract;
-neither the canonical source-symbol payload nor arithmetic NaN propagation defines
-it. For finite runtime values that exceed the destination's range or round from
+Binary32-to-binary64 conversion of a quiet NaN preserves the binary32 fraction bits
+at corresponding significance and appends 29 zero low-order fraction bits to form
+the binary64 fraction. This retains the quiet bit and payload rather than substituting
+the designated source NaN. NaN sign and other exceptional effects remain open;
+other directed pairs need their own payload contracts. For finite runtime values that exceed
+the destination's range or round from
 nonzero to zero, results, flags, and faults remain deferred to per-pair or instruction
 contracts. The source errors for finite decimal text do not establish runtime
 conversion outcomes. Other exceptional-value conversion behavior remains open.
@@ -200,8 +211,9 @@ Neither rule defines a source spelling for signaling NaNs.
 
 ## Boundaries
 Ordinal widths of 32, 64, 96, and 128 bits and the 32-bit integer type have established function
-result footprints. Type names, any additional admissible widths, explicit integral-wrapper
-head and operand grammar, and the treatment of unsupported wider values remain open.
+result footprints. Type names, additional admissible widths, category-changing wrapper
+behavior, and the treatment of unsupported wider values remain open. The wrapper uses
+`(integral-literal <source-type> <bare-integral-literal>)` for the types above.
 For floating-point literals, other diagnostics, other special-value spellings, remaining
 exceptional operation behavior, other widths, and explicit precision-change rules beyond
 runtime rounding remain open. The binary32, binary64, and Intel 80-bit extended formats

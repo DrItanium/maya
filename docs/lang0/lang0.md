@@ -93,10 +93,11 @@ other body-bearing forms remains open.
    distinct address source type rather than an ordinal, although each has a one-register, 32-bit
    footprint. Ordinary integer and ordinal arithmetic rejects address operands. Two address
    values may be tested for equality by the location they identify, without ordinal conversion.
-   Address equality uses a head distinct from Layer 1 Boolean equality; its spelling and layer
-   remain open. Ordering and subtraction are unsupported for now. No designated null address
-   exists. Bitwise views between address and ordinal in either direction are unsupported pending a
-   further contract. Address subtraction would need its own layout, unit, and provenance rules;
+   Layer 0 `(address-equal <left> <right>)` yields an ordinary numeric 1/0 word, not a
+   Boolean. Higher-layer Boolean use requires explicit conversion. Ordering and subtraction
+   are unsupported for now. No designated null address exists. Bitwise views between
+   address and ordinal in either direction are unsupported pending a further contract.
+   Address subtraction would need its own layout, unit, and provenance rules;
    equality does not define physical address order.
 
 2. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
@@ -138,9 +139,11 @@ other body-bearing forms remains open.
    named body used only for effects. A directly named taken destination, or a local variable proven
    before execution to name one fixed eligible active body on every reachable taken path, transfers
    to that entrance instead of selecting a deferred arm. A false test does not read a variable-held
-   destination. `be` is the established source head for the equal-condition branch-if; other
-   conditional-branch heads remain open. Genuinely runtime-selected non-function body targets are
-   deferred, including their representation and lower-layer indirect-transfer contract.
+   destination. `be` and `bne` are the established heads for equal- and not-equal-condition
+   branch-ifs; both require an explicit `(cc ...)` operand and one taken destination.
+   Other conditional-branch heads remain open. Genuinely runtime-selected
+   non-function body targets are deferred, including their representation and
+   lower-layer indirect-transfer contract.
 5. **Functions and calls:** Function definitions use the `routine` head. A function's `[name]`
    immediately follows `routine`; its mandatory
    `(result <source-type-or-void> <register-count>)` declaration precedes the parameter list.
@@ -310,10 +313,13 @@ other body-bearing forms remains open.
    integral literal directly final in a function can instead take a compatible type and width
    from its result declaration if its value is representable. This does not convert an already
    typed result or type a literal nested inside a final `bind` or store. Explicitly typed
-   integral literals use a wrapper form, not a suffix; its head, operand grammar, and supported
-   type designators remain open. Floating-point literals are separately recognizable and ordinarily
-   default to IEEE 754 binary64; explicitly selected 32-bit floating-point values use IEEE 754
-   binary32, and explicitly selected `extended real` uses the Intel 80-bit extended format.
+   integral literals use `(integral-literal <source-type> <bare-integral-literal>)`, not a
+   suffix, general ascription, or implicit conversion. Initially supported types have
+   defined result footprints: 32-, 64-, 96-, and 128-bit ordinals and a 32-bit integer.
+   Concrete type-designator spellings and further types remain open. Floating-point
+   literals are separately recognizable and ordinarily default to IEEE 754 binary64;
+   explicitly selected 32-bit floating-point values use IEEE 754 binary32, and explicitly
+   selected `extended real` uses the Intel 80-bit extended format.
    Even a directly final bare floating-point literal keeps its binary64 default rather than
    adopting its function's declared result width. For finite decimal text, the Layer 0 `float-format`
    form chooses binary32, binary64, or extended real before rounding; it is not a
@@ -326,23 +332,27 @@ other body-bearing forms remains open.
    respective formats before source rounding. `(binary32 1.5)` expands to
    `(float-format binary32 1.5)`, and `(extended-real 1.5)` expands to
    `(float-format extended-real 1.5)`. The `binary64` wrapper names the bare default
-   format explicitly; the `binary64` selector spelling and exact higher-layer placement
-   of the wrappers remain open. In every `float-format` use, the selector precedes
-   the decimal literal or designated special-value symbol.
+   format explicitly; its Layer 0 selector is `binary64`, as in
+   `(float-format binary64 1.5)`. Exact higher-layer placement of the wrappers remains
+   open. In every `float-format` use, the selector precedes the decimal literal or
+   designated special-value symbol.
    Decimal floating-point literal text rounds directly to the nearest value in its selected
    format, breaking exact ties toward an even significand, independent of the runtime
    rounding mode; another format must not be double-rounded through binary64. Explicit
    runtime conversions between floating-point formats instead use the active i960 AC
    rounding mode at conversion time. Each directed format pair needs its own
-   conversion contract; binary32-to-binary64 is the first pair chosen for
-   specification, not yet a complete permission for use. This does not approve
+   conversion contract. Finite binary32-to-binary64 conversion yields the exact numerical
+   value, including for subnormals, without newly setting floating-status flags. This
+   source guarantee may require more than one floating instruction: with i960 normalizing
+   mode clear, encountering a denormal operand may fault. This does not approve
    all pairs or fix `convert` target-type spellings. Lang0 inherits the
    active AC rounding mode at program entry and preserves it when enabling the
    floating invalid-operation mask; source-level control of that mode is deferred.
    A supported conversion of zero preserves its sign, and a supported conversion
-   of infinity yields infinity with the same sign in the target format. Quiet-NaN
-   payload conversion remains deferred to conversion-specific contracts, not
-   determined by source symbols or arithmetic NaN propagation. Results, flags, and
+   of infinity yields infinity with the same sign in the target format. Binary32-to-binary64
+   conversion of a quiet NaN retains its 23 fraction bits at corresponding significance,
+   appending 29 zero low-order fraction bits in binary64. NaN sign and other exceptional
+   effects, and other pairs' payload conversions, remain open. Results, flags, and
    faults for finite runtime conversion overflow or nonzero-to-zero underflow are
    deferred; source-decimal errors do not determine them. The target-first `convert`
    form is established, but target-type spellings and other exceptional cases remain open.
@@ -415,16 +425,18 @@ other body-bearing forms remains open.
    representation and lifetime are established, subject to existing exclusions for transient
    machine items.
    Each source-file unit has one instance per program execution for now, not per body entry;
-   remaining declaration grammar, typed-cell operations and startup mechanics, physical
+   remaining declaration grammar, typed-cell creation and startup mechanics, physical
    placement, and cross-unit linkage remain open. `export` belongs to the Layer 0 global
    declaration, not a separate unit-level form. Another unit declares an `import` at
    translation-unit level to refer to an export. The initial unaliased form is
    `(import (from "shared.l0") mutable <source-type> ?*name*)`: the quoted source-file
    path identifies the exporting unit explicitly, rather than searching by global name.
    Imports permit a local alias and explicitly state the source type and `constant` or
-   `mutable` status, both of which must match the export. Path resolution, alias syntax,
-   other import operands and name-collision rules, and cross-unit type-identity mechanics
-   remain open. Revisit path-based unit naming if it causes problems or excessive wordiness.
+   `mutable` status, both of which must match the export. Two imports introducing the
+   same local global name are an error even if they name the same export; no implicit
+   deduplication occurs. Path resolution, alias syntax, other import operands, and
+   cross-unit type-identity mechanics remain open. Revisit path-based unit naming if it
+   causes problems or excessive wordiness.
    An imported global's local name, aliased or unchanged, cannot collide with a same-unit `global`
    declaration; neither shadows the other.
    `bind` may update an explicitly imported mutable global, subject to its declared type, and
@@ -443,10 +455,13 @@ other body-bearing forms remains open.
    Remaining import alias syntax and cross-unit body/function naming remain open. The initial
    global contract assumes single-threaded access; concurrent behavior needs a separate design.
    Layer 0 typed persistent cells have fixed source types and program-execution identity;
-   ordinary mutable global reads and `bind` updates use separate Layer 0 typed-cell read and
-   update source forms, not raw storage operations. The update form is distinct from `bind`.
-   Cell creation, initialization, form spellings, effects, and lowering still need detailed
-   Layer 0 contracts.
+   ordinary mutable global reads and `bind` updates use Layer 0
+   `(read-cell <cell-identifier>)` and `(write-cell <cell-identifier> <value-expression>)`,
+   not raw storage operations. The identifier directly names a logical typed cell,
+   not an arbitrary expression or first-class cell reference. A global binding name
+   may identify that cell. `write-cell` checks the value against the cell's fixed type,
+   updates it, and yields the value written; it is distinct from `bind`.
+   Cell creation, initialization, further effects, and lowering remain open.
    Layer 0 `(address-of-global ?*name*)` takes a direct mutable global-variable token, not an
    arbitrary expression; taking its address requires stable addressable backing throughout that
    unit instance. Constants are not eligible. An imported mutable global is eligible when its
@@ -480,8 +495,10 @@ other body-bearing forms remains open.
    unresolved portions for runtime. This does not remove reached explicit Layer 0 instructions
    or EFA `abase`/`index` runtime computations, even with known inputs. Positions requiring
    compile-time constants still have no runtime fallback. User-defined calls are evaluated
-   automatically when their arguments are known and their reached path is fully eligible and has a
-   determined result. Otherwise ordinary calls retain runtime work, while static-only positions
+   automatically when their arguments are known and their reached path uses only an
+   explicitly defined set of compile-time-safe operations and has a determined result.
+   Known inputs alone do not make every operation eligible. Otherwise ordinary calls retain
+   runtime work, while static-only positions
    remain invalid if unresolved. Partial call-site specialization is a provisional direction under
    item 5, not a settled call or lowering contract. The detailed eligibility and effect contract
    remains open.
@@ -549,16 +566,19 @@ other body-bearing forms remains open.
     constraints remain open.
 10. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, and state at control-flow merges. Specify
-    the target-specific `modac` operands and AC.cc mask for `read-cc`; `lane 1` does not
-    materialize AC.cc. `(read-cc (cc <CCR-value>))` requires an explicit selection of a live
+    other instruction-specific condition-code effects; `lane 1` does not materialize
+    AC.cc. `(read-cc (cc <CCR-value>))` requires an explicit selection of a live
     CCR-valued expression, which need not be a named binding. A raw CCR expression or ambient
     AC.cc is not an operand. The operation preserves live AC.cc for subsequent consumers and
-    yields a 32-bit ordinal through the candidate `modac`-plus-mask sequence, not a Boolean
+    yields a 32-bit ordinal through `modac 0, 0, <temp>` followed by
+    `and 7, <temp>, <result>`, isolating AC.cc bits 0–2, not a Boolean
     or CCR-bits type.
     Materialization physically reads AC.cc but does not satisfy a CCR-only producer's required
     meaningful condition-code use, even if its ordinal is read or returned. A compare used only
     for materialization is invalid; a conditional test (including test-if) or carry-dependent
-    use qualifies. Exact machine operands remain open.
+    use qualifies. After a fault return, a pre-fault CCR reference remains live only
+    on a resumed path proven to restore its saved CCR state with no intervening CCR
+    writer before its next use.
 11. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Warn at the load site when its result is ignored without a direct `discard`. If its
@@ -625,7 +645,8 @@ other body-bearing forms remains open.
     with optional `(declare (register-layout ...))` before the body. `extern-routine` uses
     the same header without a body. Finalize type designators and layout operands, names in
     other body-bearing forms, conditional heads other than
-    equal-condition `be`, remaining operand positions, and which scanner tokens are valid in each
+    equal-condition `be` and not-equal-condition `bne`, remaining operand positions, and
+    which scanner tokens are valid in each
     position. Assign the remaining constructs to language layers and identify the lower-layer
     capabilities they need; other example heads and selectors remain provisional. A general lazy
     ordered-body form is a possible future design, not established by the branch-if-specific

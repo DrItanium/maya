@@ -126,8 +126,10 @@ test, either body-reference alternative transfers exactly as `(b [check])` would
 evaluate the body as an ordinary value or acquire an implicit join. The live CCR-value operand
 appears before the destination. On a false test, branch-if does not read a variable-held destination
 and continues with the next sibling form without producing a CCR value. Variable-held transfers
-require the single-target proof below. `be` is the established head for an equal-condition
-branch-if; other conditional-branch heads remain open. `body` is settled for the inline taken arm.
+require the single-target proof below. `be` and `bne` are established heads for
+equal- and not-equal-condition branch-ifs, respectively; each takes the same
+explicit `(cc ...)` operand and one taken destination. Other heads remain open.
+`body` is settled for the inline taken arm.
 
 An explicit `b` is a control-flow terminator at its source location: after transferring to its
 target, it does not complete there as a value-producing or normally completing `void` form. Later

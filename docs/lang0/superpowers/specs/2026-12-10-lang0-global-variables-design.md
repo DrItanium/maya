@@ -43,8 +43,9 @@ converts the global's value into a multifield. Local `?name`/`$?name` tokens are
 nearest body. Two declarations of the same global in one unit are a source error regardless of their
 qualifiers, positions, or whether any body uses them. An imported global's local name, whether
 aliased or unchanged, must not collide with a `global` declared in that unit: the collision is a
-source error, not shadowing in either direction. Collisions among separate imports and other
-declarations still need rules.
+source error, not shadowing in either direction. Two imports introducing the same local global
+name are a source error even when they identify the same export; no implicit deduplication occurs.
+Other declaration-name interactions remain open.
 
 A global is private to its source-file unit unless its declaration explicitly marks it as
 exported. Another unit may refer to the global only after declaring an `import` at translation-unit
@@ -71,7 +72,7 @@ imported binding's current value. Type aliases are transparent to canonical sour
 matching does not require identical spelling when two names resolve to the same type. Cross-unit
 identity resolution and checking mechanics remain open; an incompatible import is a source error,
 not a conversion or a new binding with independent storage. The import form's language layer,
-alias syntax, remaining operands and name-collision rules remain open.
+alias syntax, remaining operands, and other name-resolution details remain open.
 
 Reads of an imported mutable global observe that exporting unit's shared state for the program
 execution. An importer may `bind` to that explicitly imported mutable global; the update changes
@@ -89,8 +90,10 @@ An initializer may use literals, accepted compile-time expressions, and constant
 translation unit, including ones declared later. It cannot depend on a mutable global merely because
 that global's initializer is constant. Constant-global dependencies must be acyclic, and each
 initializer must be provably reducible to a determined value before execution; a dependency cycle or
-an expression not established as compile-time constant is an error. The full domain and
-classification of compile-time expressions remains a separate open question in the
+an expression not established as compile-time constant is an error. Initializers use an
+explicitly defined set of compile-time-safe operations; known inputs do not make every
+operation eligible. The complete set and classification of compile-time
+expressions remain open in the
 [lang0 contracts](2026-12-03-lang0-contracts.md).
 
 For now, a global initializer may not depend on an imported constant, directly or through a
@@ -143,8 +146,7 @@ exporting source file and repeats its designation and type:
 ```
 
 The example does not fix the filename of the exporting unit above or the base used to
-resolve a path. Import aliases, import collisions, and physical cross-unit linkage
-remain separate questions.
+resolve a path. Import aliases and physical cross-unit linkage remain separate questions.
 
 ## Reading and updating
 Using a constant global yields its declared value on every use. It can supply a
@@ -167,9 +169,14 @@ is a source error even when the proposed value would fit or has the same machine
 This invariant does not constrain the changing types of ordinary unannotated local bindings.
 The same update and type rules apply to `bind` on an explicitly imported mutable global: it
 updates the exporting unit's binding and is visible through every reference to that binding.
-Ordinary global references and `bind` updates use separate Layer 0 typed-cell read and update
-source forms beneath those familiar expressions. The cell update form is distinct from `bind`;
-neither form's spelling or operands are chosen here.
+Ordinary mutable-global references read through Layer 0 `(read-cell <cell-identifier>)`,
+and `bind` updates use `(write-cell <cell-identifier> <value-expression>)` beneath their
+familiar expressions. The identifier directly names the logical cell, not an address
+or arbitrary expression; `?*count*` may identify its mutable global cell in
+`(read-cell ?*count*)` or `(write-cell ?*count* <value-expression>)`. These forms
+do not create first-class cell references. The update checks the value against the
+cell's fixed source type, changes the cell, and yields the value written. It is
+distinct from `bind`, even though `bind` uses it for mutable globals.
 
 An immediate `write-through` through a `bit-view` may also update such a mutable imported binding,
 without retagging its declared type or creating a second imported copy. This update does
@@ -229,8 +236,8 @@ settle other address-based permissions.
 
 Two address-typed values may be compared for equality, testing whether they identify the
 same location without conversion to ordinals or exposing their numeric representation.
-Address equality has its own source head, distinct from Layer 1 Boolean equality; its spelling
-and layer remain open.
+Layer 0 `(address-equal <left> <right>)` yields an ordinary numeric 1/0 word,
+not a Boolean. Higher-layer Boolean use requires explicit conversion.
 Ordering comparisons between addresses are unsupported for now. There is no designated
 null address value. Address-to-ordinal and ordinal-to-address bitwise views are unsupported,
 despite the matching 32-bit footprints; a need for either would require a further contract.
@@ -264,10 +271,11 @@ fixed width alone does not establish their eligibility for persistent storage.
 
 Declaration resolution, mutability, compile-time eligibility, and initializer cycles are checked
 before the invalid source has effects. An undeclared global use or `bind` target, duplicate
-declaration, import/local-global name collision, missing qualifier, type, or initializer, import
-whose explicit source type or constant/mutable designation disagrees with its export, mismatched
-initializer or assignment type, write to a constant global, unsupported initializer, or
-unprovable initializer value is rejected. A source-level machine store through an
+declaration, import/local-global or import/import name collision, missing qualifier,
+type, or initializer, import whose explicit source type or constant/mutable
+designation disagrees with its export, mismatched initializer or assignment type,
+write to a constant global, unsupported initializer, or unprovable initializer
+value is rejected. A source-level machine store through an
 `address-of-global` result to update its binding is also rejected.
 A constant's source-level availability and a mutable global's pre-body readiness do not justify
 fabricated values or hidden execution of a user expression.
@@ -277,12 +285,15 @@ Before global declarations can be implemented, Layer 0 must specify **typed pers
 as the source-level capability for shared mutable state. A cell has a declared source value type
 that remains fixed across updates and one logical identity for its program-execution lifetime.
 Its initial value must be ready before any body in its unit begins running. Layer 0 needs
-explicit contracts for cell creation and initialization, reads, and updates. Cell reads have a
-separate Layer 0 source form; cell updates have another Layer 0 source form distinct from `bind`.
-Their spellings, operand syntax, precise effects, and lowering remain open. Mutable global
-declarations and ordinary global reads and updates use this typed-cell capability, not raw
-storage reservation plus loads and stores as their source-level meaning. A constant global
-need not allocate a runtime cell.
+explicit contracts for cell creation and initialization. Cell reads use
+`(read-cell <cell-identifier>)`; updates use
+`(write-cell <cell-identifier> <value-expression>)`, distinct from `bind`.
+The identifier names a logical cell directly. The read produces its current
+declared-type value; the update checks and writes a value of that type, yielding
+the value written. Cell creation, initialization, further effects, and lowering remain
+open. Mutable global declarations and ordinary global reads and updates use this
+typed-cell capability, not raw storage reservation plus loads and stores as their
+source-level meaning. A constant global need not allocate a runtime cell.
 
 Taking a mutable global's address with Layer 0 `address-of-global` requires stable
 addressable backing for the cell throughout its unit instance. A cell's existence alone does

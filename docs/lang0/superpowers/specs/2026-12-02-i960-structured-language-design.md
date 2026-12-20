@@ -44,9 +44,10 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Higher-layer wrappers `binary32`, `binary64`, and `extended-real` select their
   respective source formats before rounding. `(binary32 1.5)` expands to
   `(float-format binary32 1.5)`, and `(extended-real 1.5)` expands to
-  `(float-format extended-real 1.5)`. The binary64 selector spelling and exact
-  higher-layer placement of these wrappers remain open. In every `float-format`
-  form, the format selector precedes the decimal literal or special-value symbol.
+  `(float-format extended-real 1.5)`. The binary64 selector is `binary64`,
+  as in `(float-format binary64 1.5)`; exact higher-layer placement of the
+  wrappers remains open. In every `float-format` form, the format selector precedes
+  the decimal literal or special-value symbol.
   Explicit binary64 selection for either source kind yields the same value and
   source type as the bare default, not a conversion.
   Decimal literal text rounds directly to the nearest value in that selected format,
@@ -63,9 +64,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   than erase it because its mathematical value is zero. Integral `-0` is accepted as
   ordinal zero without a distinct signed-zero value; a nonzero decimal rounding to
   zero is still a source error.
-  Explicitly typed integral literals use a wrapper rather than a suffix; the
-  wrapper head and operand grammar remain open. Bare integral defaults and
-  direct-final result typing are unaffected.
+  Explicitly typed integral literals use
+  `(integral-literal <source-type> <bare-integral-literal>)`, not a suffix,
+  general ascription, or implicit conversion. Initial supported types are
+  32-, 64-, 96-, and 128-bit ordinals and a 32-bit integer with defined
+  result footprints; concrete type names and category-changing behavior
+  remain open. Bare defaults and direct-final result typing are unaffected.
   Designated source symbols provide explicit positive and negative infinity and
   quiet NaN values in binary32, binary64, and Intel 80-bit extended real. Bare
   `POSITIVE-INFINITY` and `NEGATIVE-INFINITY` denote the respective binary64 values;
@@ -85,16 +89,21 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   value is already rounded to binary64. This does not specify a change to `next-token`
   or the tokenizer. An explicit runtime conversion between floating-point formats
   instead rounds using the active i960 AC rounding mode at conversion time. Each
-  directed source/target format pair needs its own contract. Binary32-to-binary64
-  is the first pair chosen for specification; this does not by itself complete
-  its exceptional-value contract or authorize all directed pairs. Lang0 inherits
+  directed source/target format pair needs its own contract. Finite
+  binary32-to-binary64 conversion yields the exact numerical value, including
+  subnormals, without newly setting floating-status flags. One floating
+  instruction need not implement this guarantee: denormal operands may fault
+  when i960 normalizing mode is clear. Lowering and other cases remain open;
+  other directed pairs are not implicitly authorized. Lang0 inherits
   the active AC rounding mode at program entry, preserving it when enabling the floating
   invalid-operation mask. Whether lang0 source can change that mode later is deferred.
   Supported conversions of zero preserve its sign, and those of infinity preserve
-  its sign and infinity value in the target format. Quiet-NaN payload conversion is
-  deferred to conversion-specific contracts; source-symbol payloads and arithmetic
-  propagation do not settle it. Finite runtime overflow and nonzero-to-zero underflow have
-  deferred result, flag, and fault behavior, distinct from source-decimal errors.
+  its sign and infinity value in the target format. Binary32-to-binary64 conversion
+  of a quiet NaN retains its 23 fraction bits at corresponding significance,
+  appending 29 zero low-order fraction bits in binary64. NaN sign and other
+  exceptional effects, and other pairs' payload rules, remain open.
+  Finite runtime overflow and nonzero-to-zero underflow have deferred result,
+  flag, and fault behavior, distinct from source-decimal errors.
   The explicit conversion is target-first
   `(convert <target-type> <value-expression>)`; target-type spelling and other
   exceptional cases remain open.
@@ -334,7 +343,16 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   type, which precedes the global binding name. The type vocabulary and other declaration
   grammar remain open. Export visibility is marked on that declaration. The separate
   translation-unit `import` head permits a local alias and explicitly states the source type and
-  constant/mutable status, which must match the export; import grammar and layer remain open.
+  constant/mutable status, which must match the export. Two imports introducing the
+  same local global name are an error even if both identify the same export. The
+  unaliased `(import (from "shared.l0") mutable <source-type> ?*count*)` form
+  identifies the exporting source-file unit; path resolution and alias syntax
+  remain open. Ordinary mutable-global reads use Layer 0
+  `(read-cell <cell-identifier>)`, and global `bind` updates use
+  `(write-cell <cell-identifier> <value-expression>)` beneath their familiar
+  syntax. The identifier directly names a logical typed cell, not an address
+  or first-class cell reference. An update checks its value against the cell's
+  fixed type and yields the value written; creation and lowering remain open.
   Layer 0 `(address-of-global ?*name*)` takes a direct mutable global token, not an arbitrary
   expression; address lowering and permissions remain open.
   Declarations can eventually distinguish nonlocal data, constants, and routines, as well as
@@ -393,9 +411,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   runtime computations likewise follow written field order. Eligible known portions of ordinary
   expressions may be evaluated during compilation, leaving unresolved work for runtime. A
   user-defined call with known arguments is evaluated automatically when its reached path is fully
-  evaluable to a determined result without runtime-mandatory operations or observable runtime
-  effects; no separate evaluation-intent annotation is required, but the function's result
-  declaration remains mandatory. Detailed eligibility and a possible future declaration of
+  evaluable to a determined result using eligible operations, without a reached
+  runtime-mandatory operation or observable runtime effect; no separate
+  evaluation-intent annotation is required, but the function's result
+  declaration remains mandatory. Global initializers specifically use an explicitly
+  defined set of compile-time-safe operations; known inputs alone do not make an
+  operation eligible. The complete set and a possible future declaration of
   intent remain separate topics. Specializing eligible known portions of a call with partially
   known arguments is provisional and must be revisited after calls are documented. Reached explicit
   Layer 0 instructions remain runtime operations even with known inputs, as do
