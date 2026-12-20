@@ -26,16 +26,21 @@ fixed return-register footprints:
 
 - A 32-bit integer uses one register, `g0`.
 - A 32-bit ordinal uses one register, `g0`.
+- A 64-bit ordinal uses two registers, `g0`–`g1`.
+- A 96-bit ordinal uses three registers, `g0`–`g2`.
+- A 128-bit ordinal uses four registers, `g0`–`g3`.
 - IEEE 754 binary32 uses one register, `g0`.
 - IEEE 754 binary64 uses two registers, `g0`–`g1`.
 - Intel 80-bit extended real uses three registers, `g0`–`g2`.
 
-Sharing one register does not equate integer, ordinal, and binary32 or allow implicit
-conversion among them. When an extended-real function's final result resides in an
-i960 floating-point register, lowering uses `movre` to transfer its bits into the
-three return registers. The upper 16 bits of the third return register (`g2`) are
-guaranteed to be zero. The remaining bit-to-register mapping and other lowering
-details are not fixed by this return-footprint rule.
+Sharing a register footprint does not equate different source types or allow implicit
+conversion among them. An ordinal produced by two-, three-, or four-field `wide-value`
+construction has respectively 64, 96, or 128 bits and may satisfy a matching declared
+ordinal result type and footprint. This does not assign an ordinal type to unrelated wide loads
+or instruction results. When an extended-real function's final result resides in an i960
+floating-point register, lowering uses `movre` to transfer its bits into the three return
+registers. The upper 16 bits of `g2` are guaranteed zero. Remaining bit-to-register mapping
+and other lowering details are not fixed by this return-footprint rule.
 
 Every function must still explicitly declare both its source result type (or `void`) and its
 fixed return-register footprint. The count is checked against the type's fixed mapping, not

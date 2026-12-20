@@ -147,11 +147,10 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   type's fixed footprint is a source error at the function declaration. A declared Boolean result
   uses one 32-bit return register without equating Boolean with an ordinal or fixing its bit encoding.
   Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`;
-  binary64 uses `g0`–`g1`, and Intel 80-bit extended real is admitted using
-  `g0`–`g2`. If the final extended-real value resides in an FP register,
-  `movre` transfers its bits into the return registers. The upper 16 bits
-  of `g2` are guaranteed zero; remaining bit-placement and lowering
-  details remain open.
+  a 64-bit ordinal and binary64 use `g0`–`g1`; a 96-bit ordinal and Intel 80-bit extended real
+  use `g0`–`g2`; and a 128-bit ordinal uses `g0`–`g3`. If the final extended-real value
+  resides in an FP register, `movre` transfers its bits into the return registers. The upper
+  16 bits of `g2` are guaranteed zero; remaining bit-placement and lowering details remain open.
   Return values always occupy the prefix of `g0` through `g3`: one register uses `g0`, two use
   `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register
   value. A caller must know the count to consume the result; storing data in the caller's stack
@@ -434,14 +433,19 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Runtime-dependent indices are invalid so the compiler can respect the register group's alignment
   and placement constraints. A resolved explicitly imported constant may supply a construction,
   `lane`, or `replace-lane` index when it resolves to the required lane; unresolved imports have
-  no runtime fallback. The word expressions themselves need not be compile-time constants.
-  The compiler generates and executes their runtime code in written field order, even for
-  pure expressions and a field order of 0, 3, 1, 2; static lane indices emit no runtime code.
-  The constructed value is usable wherever a wide value of the same width is accepted, including
-  wide stores; consumers do not distinguish it from a wide value obtained by a load or another
-  instruction. Fixed-width wide values are distinct from general multifields: neither `?words`
-  nor `$?words` converts a wide result into a multifield. A multifield-only consumer must not accept
-  one by changing the variable spelling. Explicit wide-to-multifield conversion is deferred;
+  no runtime fallback. Each word expression must yield a 32-bit integer or ordinal; it need
+  not be compile-time constant. The expression's bits fill its lane without numeric conversion.
+  Construction produces a 64-, 96-, or 128-bit ordinal according to the two, three, or four
+  supplied fields; no signed interpretation is inferred from an integer-valued field.
+  The compiler generates and executes the word expressions' runtime code in written field
+  order, even for pure expressions and a field order of 0, 3, 1, 2; static lane indices emit
+  no runtime code.
+  The constructed value is usable wherever its ordinal source type and width are accepted,
+  including compatible wide stores; its origin alone does not restrict a consumer. This does
+  not assign an ordinal source type to every wide load or instruction result. Fixed-width wide
+  values are distinct from general multifields: neither `?words` nor `$?words` converts a wide
+  result into a multifield. Changing the variable spelling cannot satisfy a multifield-only
+  consumer. Explicit wide-to-multifield conversion is deferred;
   other conversion directions remain open. Construction's lowering remains open; wider values may
   be added in a future extension. A proposed register-group list view with load/store-like element
   access is deferred and is not established by a wide-to-multifield conversion.
@@ -522,8 +526,8 @@ and returns the loaded four-word value as the routine's result.
   in written field order, independent of lane order, including for pure expressions. Its width is
   determined by the number of supplied word fields (currently two, three, or four); explicit
   zero-based indices covering each lane exactly once in any source order, any provably
-  compile-time-constant expression supplying a constructor index, and same-width consumer
-  compatibility are established. Single-lane replacement is also established for those widths and
+  compile-time-constant expression supplying a constructor index, and ordinal-source-type and
+  width compatibility for consumers are established. Single-lane replacement for those widths
   updates an existing wide-value binding rather than making a distinct wide value; it yields the
   updated wide value. Its single zero-based index obeys the constructor's compile-time-constant and
   in-range rules but does not have to cover all lanes. The established `replace-lane` form directly

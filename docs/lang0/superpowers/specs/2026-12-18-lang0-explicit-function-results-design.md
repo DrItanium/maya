@@ -13,7 +13,8 @@ The exact header and external-declaration syntax, type vocabulary, and remaining
 type-to-footprint assignments remain open. A declared Boolean result uses one 32-bit return
 register (`g0`), while Boolean remains distinct from an ordinal and its bit encoding is open.
 Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`; binary64
-uses `g0`–`g1`; and Intel 80-bit extended real is admitted with `g0`–`g2`.
+and 64-bit ordinal results use `g0`–`g1`; Intel 80-bit extended real and 96-bit ordinal
+results use `g0`–`g2`; and 128-bit ordinal results use `g0`–`g3`.
 These types remain distinct despite any shared footprint. If the final extended-real
 result is in an i960 floating-point register, `movre` transfers its bits to `g0`–`g2`
 before return. The upper 16 bits of `g2` are guaranteed zero on an extended-real

@@ -32,12 +32,14 @@ or change the selected deferred body's explicit-exit requirement.
 
 ## Boundaries
 Matching source type identity need not require identical spelling if later alias rules establish
-that two type names denote the same type; no such alias rules are fixed here. Aside from the
-distinct address and Boolean types' fixed one-register, 32-bit footprints, other accepted result
-types, their individual footprint assignments, and other literal typing remain open. A directly
-final bare integral literal may take a compatible type and width from the result declaration
-instead of its ordinary word-width default, without changing its sign-determined ordinal or
-integer category. A final `bind` or store does not pass that context into its operand; see the
+that two type names denote the same type; no such alias rules are fixed here. The fixed
+return footprints for address, Boolean, and admitted numeric types, including 64-, 96-, and
+128-bit ordinals, are specified in the
+[fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
+Other accepted result types, their footprint assignments, and other literal typing remain open.
+A directly final bare integral literal may take a compatible type and width from the result
+declaration instead of its ordinary word-width default, without changing its ordinal or integer
+category. A final `bind` or store does not pass that context into its operand; see the
 [integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 A directly final bare floating-point literal keeps its ordinary 64-bit type instead of
 taking a different width, including Intel 80-bit extended real, from the result declaration.

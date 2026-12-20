@@ -234,8 +234,9 @@ rather than inferred for the whole catalog.
   literal directly final in a function can instead take a compatible declared type and width if
   representable; a final `bind` or store does not pass this context to its operand.
   A declared 32-bit integer, 32-bit ordinal, or binary32 result uses `g0`;
-  binary64 uses `g0`–`g1`; Intel 80-bit extended real is admitted using
-  `g0`–`g2`. Their source types stay distinct despite shared footprints.
+  a 64-bit ordinal or binary64 uses `g0`–`g1`; a 96-bit ordinal or Intel 80-bit extended real
+  uses `g0`–`g2`; and a 128-bit ordinal uses `g0`–`g3`. Their source types stay distinct
+  despite shared footprints.
   If the final extended-real result resides in an FP register, `movre`
   transfers its bits to `g0`–`g2`. The upper 16 bits of `g2` are
   guaranteed zero; remaining bit-placement and lowering details remain open.
@@ -388,15 +389,19 @@ rather than inferred for the whole catalog.
   at compile time may supply an index if it resolves to the required integer lane; runtime-dependent
   indices are invalid. A resolved explicitly imported constant is eligible; an unresolved
   import has no runtime fallback. Fixed indices permit wide register-group placement and
-  alignment; supplied word expressions need not be constants. Their runtime code is generated
-  and executed in written field order, including pure expressions and a field order of 0, 3, 1, 2;
-  compile-time lane indices emit no runtime computation of their own. The result may be supplied to
-  any consumer accepting a wide value of that same width, including a wide store; ordinary `lane`
-  projection selects a word from the result. This does not make `lane` writable or extend the special
-  `addc`/`subc` result projections to ordinary wide groups. A wide value is not a multifield:
-  `?words` and `$?words` name the same binding without converting its value. A multifield-only
-  consumer cannot accept a wide value simply because it is spelled `$?words`. Explicit
-  wide-to-multifield conversion is deferred; other conversion directions are not settled.
+  alignment; supplied word expressions need not be constants. Each expression must yield a
+  32-bit integer or ordinal, whose bit pattern fills its lane without numeric conversion. The
+  result is an ordinal of N × 32 bits: 64, 96, or 128 bits for two, three, or four fields.
+  Its source type is not inferred from a field's signedness; unrelated wide loads or
+  instructions do not acquire an ordinal type merely because they have the same footprint.
+  Runtime word-expression code is generated and executed in written field order, including
+  pure expressions and a field order of 0, 3, 1, 2; compile-time lane indices emit no runtime
+  computation of their own. A compatible consumer, including a wide store, may use the result
+  when it accepts the ordinal source type and width. Ordinary `lane` projects a word from the
+  result, not a writable alias; the special `addc`/`subc` projections remain separate. A wide value
+  is not a multifield: `?words` and `$?words` name the same binding without converting its value.
+  A multifield-only consumer cannot accept a wide value simply because it is spelled `$?words`.
+  Explicit wide-to-multifield conversion is deferred; other conversion directions are not settled.
   Constructor lowering and future wider constructions remain open.
 
 ### `replace-lane` — established wide-value update, open lowering

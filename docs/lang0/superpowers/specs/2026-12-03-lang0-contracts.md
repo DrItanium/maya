@@ -50,8 +50,13 @@ the compiler can respect the wide register group's placement and alignment const
 requirement does not make the supplied word expressions compile-time constants. Their runtime code
 is generated and executed in written field order, including when the lane indices are 0, 3, 1, 2,
 not numerical lane order. A constructed wide value is accepted wherever a wide value of the same
-width is accepted, including as the value operand of a wide store; its origin does not restrict its
-consumers. This does not equate fixed-width wide values with general multifields.
+width and source type is accepted, including as the value operand of a compatible wide store;
+its origin does not restrict its consumers. Each word expression must produce a 32-bit integer
+or 32-bit ordinal. Its bit pattern fills its selected lane without numeric conversion. For N
+fields, `wide-value` produces one ordinal of width N × 32 bits (64, 96, or 128 bits); it does not
+produce a kind-neutral word group or infer a signed type from any field. This does not settle
+the source types produced by unrelated wide loads or instructions, or equate fixed-width wide
+values with general multifields.
 
 **Direction established for wide values and multifields:** A fixed-width wide value is not a
 multifield. `?words` and `$?words` refer to the same binding; neither spelling changes the kind of

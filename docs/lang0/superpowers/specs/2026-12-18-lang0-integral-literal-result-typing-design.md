@@ -192,7 +192,8 @@ source-symbol choice does not require every runtime NaN result to use that bit p
 Neither rule defines a source spelling for signaling NaNs.
 
 ## Boundaries
-The names and other admissible widths of ordinal and integer types, source syntax for explicit
+Ordinal widths of 32, 64, 96, and 128 bits and the 32-bit integer type have established function
+result footprints. Type names, any additional admissible widths, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
 literals, other diagnostics, other special-value spellings, remaining exceptional
 operation behavior, other widths, and explicit precision-change rules beyond runtime

@@ -258,11 +258,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    footprint in `g0`; this does not make Boolean an ordinal or fix its bit encoding. The distinct
    address type also fixes a one-register, 32-bit return footprint in `g0`; equal footprint does not
    make it an ordinal or a Boolean. A declared 32-bit integer, 32-bit ordinal, or binary32
-   result uses `g0`; binary64 uses `g0`–`g1`; and Intel 80-bit extended real is
-   admitted using `g0`–`g2`. When its final result is in an i960 FP register,
-   `movre` transfers the extended-real bits into these return registers. The
-   upper 16 bits of `g2` are guaranteed zero; remaining bit-placement and
-   lowering details remain open. Every reachable normally completing path must
+   result uses `g0`; a 64-bit ordinal or binary64 uses `g0`–`g1`; a 96-bit ordinal or
+   Intel 80-bit extended real uses `g0`–`g2`; and a 128-bit ordinal uses `g0`–`g3`.
+   When an extended-real final result is in an i960 FP register, `movre` transfers its bits
+   into these return registers. The upper 16 bits of `g2` are guaranteed zero; remaining
+   bit-placement and lowering details remain open. Every reachable normally completing path must
    match both the declared source type and footprint: a value path must produce the
    declared source type itself, not merely a different type with the same footprint.
    A value path cannot alternate with `void`.
@@ -442,10 +442,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    or 16. Even a provably constant expression or imported constant cannot supply it.
 9. **Wide-value construction and machine value rules:** Layer 0 `wide-value` constructs a fixed-width
     wide value from `(word <index> <expression>)` fields without first loading it; any consumer
-    accepting that width, including a wide store, may use it regardless of origin. The number of
-    supplied word fields determines the value's width in words; only two, three, or four fields
-    are accepted for construction now, with wider widths possible later. Each field identifies
-    its zero-based lane explicitly, not by its position. For N fields, indices must cover 0 through
+    accepting its ordinal source type and width, including a compatible wide store, may use it
+    regardless of origin. The field count determines the value's width in words. Only two, three,
+    or four fields are accepted now; wider widths remain future work. Each field names its
+    zero-based lane explicitly, not by position. For N fields, indices must cover 0 through
     N−1 exactly once, in any source order. Any provably compile-time-constant expression may supply
     an index when it resolves to the required integer; runtime-dependent indices are invalid to
     respect wide-register alignment. An explicitly imported constant is eligible for construction,
@@ -453,7 +453,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     static proof; unresolved imports have no runtime fallback. Supplied word expressions need not
     be compile-time constants. The compiler generates and executes their runtime code in written
     field order, even for pure expressions and an index order such as 0, 3, 1, 2; indices need no
-    runtime computation. Constructor lowering remains open. Ordinary read-only `lane` accepts a
+    runtime computation. Each word expression must yield a 32-bit integer or ordinal; its bits
+    fill the specified lane without numeric conversion. A constructor with N fields produces an
+    N × 32-bit ordinal: 64, 96, or 128 bits for two, three, or four fields. This result has a
+    definite ordinal source type, not one inferred from the fields or assigned to all wide
+    instruction results. Constructor lowering remains open. Ordinary read-only `lane` accepts a
     wide-value expression, not just a binding. At each static read site, its evaluated operand must
     have one provable supported width N on every reachable path, after its nested effects. Multiple
     possible widths at that read are invalid even if the index fits each; ordinary locals may change
