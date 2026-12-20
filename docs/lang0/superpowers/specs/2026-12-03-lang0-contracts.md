@@ -1015,6 +1015,27 @@ earlier in the sequence move to the stack block. The all-stack diagnostic replac
 warning about an unaligned wide *register* argument in that case. The stack block's separate field
 alignments and padding rules below apply instead; no source-level argument is expanded into words.
 
+**Explicit-layout worked checks:** These are abstract parameter-name-to-starting-register mappings,
+not proposed operands or inner syntax for `(register-layout ...)`. The parameters are listed in
+source order; each width is its register-word footprint, and `@` describes the declared start.
+Only the registers occupied by listed parameters are shown. Unlisted trailing registers are not
+the intentional *intervening* gap in the gap case.
+
+| Parameters in source order | Explicit starts | Occupied registers | Outcome |
+| --- | --- | --- | --- |
+| `?a:3, ?b:1, ?c:4, ?d:4` | `?a @ g0; ?b @ g3; ?c @ g4; ?d @ g8` | `?a g0`–`g2`; `?b g3`; `?c g4`–`g7`; `?d g8`–`g11` | Valid, no gap or alignment warning: the word uses the triple's fourth group slot. |
+| `?a:1, ?b:3, ?c:4, ?d:4` | `?a @ g11; ?b @ g8; ?c @ g4; ?d @ g0` | `?a g11`; `?b g8`–`g10`; `?c g4`–`g7`; `?d g0`–`g3` | Valid, no gap or alignment warning despite reordered register groups. |
+| `?a:1, ?b:3, ?c:1` | `?a @ g0; ?b @ g4; ?c @ g7` | `?a g0`; `?b g4`–`g6`; `?c g7` | Valid; unused `g1`–`g3` is an intentional gap and receives a gap warning. |
+| `?a:1, ?b:2, ?c:1, ?d:4, ?e:4` | `?a @ g0; ?b @ g1; ?c @ g3; ?d @ g4; ?e @ g8` | `?a g0`; `?b g1`–`g2`; `?c g3`; `?d g4`–`g7`; `?e g8`–`g11` | Valid; performance warning for the double starting at odd `g1`, with no gap. |
+| `?a:1, ?b:3, ?c:1` | `?a @ g0; ?c @ g4` | `?a g0`; `?b` unmapped; `?c g4` | Declaration error: missing `?b` mapping, not implicit placement at `g1` or elsewhere. |
+| `?a:3, ?b:2, ?c:1` | `?a @ g4; ?b @ g6; ?c @ g8` | `?a g4`–`g6`; `?b g6`–`g7`; `?c g8` | Declaration error: both wide groups occupy `g6`; neither is shifted. |
+| `?a:1, ?b:3` | `?a @ g0; ?b @ g10` | `?a g0`; `?b g10`–`g12` | Declaration error: the triple extends beyond `g11`, not an all-stack fallback. |
+
+The valid mappings apply unchanged to direct and indirect register-passed calls. Reordering
+register groups does not reorder written argument evaluation or the remaining runtime
+argument-expression code; an invalid mapping is rejected at the function declaration rather
+than repaired at a call site.
+
 **Working stack-block direction:** The caller builds the argument block in parameter order, and
 `g0` points to its 16-byte-aligned base. Each byte argument occupies a 1-byte field, aligned to a
 byte; each short argument occupies a 2-byte field starting on a 2-byte boundary. One-word values
