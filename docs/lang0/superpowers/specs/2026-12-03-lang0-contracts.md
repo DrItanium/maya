@@ -350,6 +350,39 @@ every argument, and this warning never removes argument or body effects. An exte
 without a body is exempt. Subsequent `bind` assignments to the parameter remain subject to their
 own use and type rules; this warning concerns the incoming value.
 
+**Worked unused-result and unread-binding sites:** Each row is a separate eager `progn` used for
+effects; its final empty `(progn)` or `discard` makes the enclosing result `void`. The forms
+`ld`, `ldq`, `st`, `addo`, and `cmpo` are working instruction illustrations rather than a
+complete operand grammar. Assume `<EFA>` is a legal memory operand, `?base` is eligible for
+`abase`, and other named operands have the required values and types. "None" means no
+unused-result or never-read-binding diagnostic for the forms shown, not an exemption from
+unrelated checks. A warned or discarded explicit instruction still executes when reached.
+
+| Case | Ordered effect-only body | Diagnostic site and reason |
+| --- | --- | --- |
+| L1 | `(progn (ld <EFA>) (progn))` | Warn at `ld`: its unbound result is ignored; the memory access remains. |
+| L2 | `(progn (discard (ld <EFA>)))` | None: direct `discard` acknowledges the load result, not its memory effect. |
+| L3 | `(progn (bind ?x (ld <EFA>)) (progn))` | Warn at `bind`, not `ld`: the assigned local value is never read. |
+| L4 | `(progn (discard (bind ?x (ld <EFA>))))` | Warn at `bind`, not `ld`: consuming `bind`'s result does not read `?x`. |
+| L5 | `(progn (bind ?x (ld <EFA>)) (bind ?x 2) (discard ?x))` | Warn only at the first `bind`: the later read uses the replacement value, not the loaded one. |
+| L6 | `(progn (bind $?words (ldq <EFA>)) (discard (lane 2 $?words)))` | None: reading one valid lane reads the bound value and uses the wide load result. |
+| S1 | `(progn (st ?value <EFA>) (progn))` | None: a standalone store needs no result consumer and still performs its memory effect. |
+| S2 | `(progn (bind ?x (st ?value <EFA>)) (progn))` | Warn at `bind`, not `st`: the returned store input is assigned but never read. |
+| A1 | `(progn (addo ?left ?right) (progn))` | Warn at `addo`: all its outputs are ignored; the instruction remains emitted. |
+| A2 | `(progn (discard (addo ?left ?right)))` | None: direct `discard` acknowledges the arithmetic result without removing the instruction. |
+| A3 | `(progn (bind ?x (addo ?left ?right)) (progn))` | Warn at `bind`, not `addo`: the assigned result is unread. |
+| B1 | `(progn (bind ?x 7) (progn))` | Warn at `bind`: the never-read rule also applies to ordinary local literals. |
+| E1 | `(progn (bind ?address (effective-address (abase ?base))) (progn))` | No never-read warning: the existing bound-EFA exception applies. |
+| C1 | `(progn (cmpo ?left ?right) (progn))` | Source error, not an unused-result warning: the CCR-only compare has no meaningful consumer. |
+
+The incoming parameter has a different warning site. With a declared 32-bit ordinal result and
+a parameter `(?p <32-bit-ordinal-type>)`, a body with `(bind ?p 7)` followed by final `?p`
+reads the replacement but never the incoming value: warn at the parameter declaration, not at the
+replacing `bind`. A body ending directly in `?p` reads the incoming value and prevents that
+warning. A bodyless `extern-routine` with the same parameter declaration is exempt.
+These examples do not establish a concrete type-designator spelling or an additional warning
+for a discarded `bind` result; other source errors remain independent.
+
 **Still to settle:** Which other operations are observable in detail (including device accesses),
 and how the compiler represents the necessary dependencies when addresses may alias. Device
 protocols and bus-error behavior are not specified by the unused-load rule.
