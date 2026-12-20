@@ -59,6 +59,31 @@ produce a kind-neutral word group or infer a signed type from any field. This do
 the source types produced by unrelated wide loads or instructions, or equate fixed-width wide
 values with general multifields.
 
+**Worked `wide-value` construction checks:** Each row lists the fields inside one
+`(wide-value ...)` in written order, not a new shorthand source form. Assume `?a`, `?b`, `?c`,
+`?d`, `?high`, and `?low` yield valid 32-bit integer or ordinal words. An imported constant
+`?*slot*` is eligible as an index only when it resolves before the static proof; `?dynamic`
+is runtime-dependent. These checks concern construction, not the source types of unrelated
+wide instructions or the machine sequence used to assemble the result.
+
+| Case | Word fields in written order | Construction check |
+| --- | --- | --- |
+| W1 | `(word 1 ?high) (word 0 ?low)` | Accept: two fields cover lanes 0–1; produce a 64-bit ordinal with `?high` in lane 1 and `?low` in lane 0. |
+| W2 | `(word 2 -1) (word 0 ?a) (word 1 ?b)` | Accept: a 32-bit integer word supplies lane 2's bits; the three-field result is a 96-bit ordinal, not a signed 96-bit value. |
+| W3 | `(word 0 ?a) (word 3 ?d) (word 1 ?b) (word 2 ?c)` | Accept: four fields cover lanes 0–3; produce a 128-bit ordinal. Word expressions execute in written field order 0, 3, 1, 2, not lane order. |
+| W4 | `(word 0 ?a)` | Error: one word field is not a supported construction width. |
+| W5 | `(word 0 ?a) (word 1 ?b) (word 2 ?c) (word 3 ?d) (word 4 ?high)` | Error: five word fields are not supported. |
+| W6 | `(word 0 ?a) (word 0 ?b)` | Error: duplicate lane 0 leaves lane 1 absent; two fields do not imply positional assignment. |
+| W7 | `(word 0 ?a) (word 1 ?b) (word 3 ?c)` | Error: three fields require lanes 0–2; lane 3 is out of range and lane 2 is missing. |
+| W8 | `(word ?dynamic ?a) (word 1 ?b)` with `?dynamic` known only at runtime | Error: even a runtime value of 0 cannot supply a compile-time-constant index. |
+| W9 | `(word ?*slot* ?a) (word 1 ?b)` with imported `?*slot*` resolved to 0 | Accept: the two resolved indices cover 0–1 and produce a 64-bit ordinal. |
+| W10 | As W9, but imported `?*slot*` is unresolved | Error: there is no runtime fallback for a construction index. |
+| W11 | `(word 0 1.5) (word 1 ?b)` | Error: bare `1.5` is binary64, not a 32-bit integer or ordinal word expression. |
+
+The word-expression runtime code for a valid construction follows the written order even when
+those expressions are pure. Static lane indices emit no runtime code; neither the field order
+nor an integer-valued word changes the constructed ordinal source type.
+
 **Direction established for wide values and multifields:** A fixed-width wide value is not a
 multifield. `?words` and `$?words` refer to the same binding; neither spelling changes the kind of
 its current value or performs a conversion. `(bind $?words (ldq ...))` may bind a wide result, but
