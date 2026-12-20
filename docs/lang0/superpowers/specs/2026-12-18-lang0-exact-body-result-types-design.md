@@ -30,6 +30,37 @@ completion, nor can a declared `void` function normally return a value. Paths th
 without normally completing do not supply a result on that edge. This does not add an early return
 or change the selected deferred body's explicit-exit requirement.
 
+## Worked declaration and final-form checks
+Each row gives a result declaration and one reachable final form, not a complete `routine`.
+Type designators in angle brackets are descriptive placeholders, not settled source spellings.
+Assume other header and operand requirements are satisfied. In the store rows, `?word` already
+holds a 32-bit ordinal and `<EFA>` denotes a legal address operand; `st` is working instruction
+notation. A body error below means a normal completion mismatches a valid declaration.
+
+| Result declaration | Final form | Check |
+| --- | --- | --- |
+| `(result <64-bit-ordinal-type> 2)` | `7` | Accept: the directly final bare ordinal can take the declared width; return in `g0`–`g1`. |
+| `(result <64-bit-ordinal-type> 2)` | `(bind ?x 7)` | Body error: `bind` yields a default 32-bit ordinal; the declaration does not type its nested literal. |
+| `(result <32-bit-integer-type> 1)` | `7` | Body error: the directly final nonnegative bare literal remains ordinal, not integer. |
+| `(result <32-bit-integer-type> 1)` | `(integral-literal <32-bit-integer-type> 7)` | Accept: explicit source typing yields the declared integer type in `g0`. |
+| `(result <binary32-type> 1)` | `1.5` | Body error: even directly final, the bare floating literal is binary64. |
+| `(result <binary32-type> 1)` | `(float-format binary32 1.5)` | Accept: explicit source-format selection yields binary32 in `g0`. |
+| `(result <Boolean-type> 1)` | `FALSE` | Accept: Boolean result in `g0`; its 0 bits do not make it ordinal. |
+| `(result <32-bit-ordinal-type> 1)` | `FALSE` | Body error: Boolean and ordinal share a register, not a source type. |
+| `(result void 0)` | `(progn)` | Accept: the empty eager body completes as `void`. |
+| `(result void 0)` | `7` | Body error: the final form produces a value, not `void`. |
+| `(result <32-bit-ordinal-type> 1)` | `(st ?word <EFA>)` | Accept: the store returns its 32-bit ordinal input, not a readback. |
+| `(result void 0)` | `(discard (st ?word <EFA>))` | Accept: the store still executes, but the final `discard` completes as `void`. |
+| `(result <32-bit-ordinal-type> 1)` | `(discard (st ?word <EFA>))` | Body error: the final form completes as `void`, not as the store's value. |
+| `(result <64-bit-ordinal-type> 1)` | `7` | Declaration error: 64-bit ordinal requires two registers, regardless of the final form. |
+| `(result <128-bit-ordinal-type> 4)` | `(wide-value (word 0 1) (word 1 2) (word 2 3) (word 3 4))` | Accept: four word fields construct a 128-bit ordinal returned in `g0`–`g3`. |
+
+A final `if` can itself have mixed reachable results without being invalid at the `if`. If one
+normal path produces a 32-bit ordinal `7` and another produces Boolean `FALSE` (including the
+`if`-specific fallback), neither a declared 32-bit ordinal nor a declared Boolean result accepts
+both paths. The shared one-register footprint does not repair the mismatched path; a transfer
+path that does not normally complete instead supplies no result on that edge.
+
 ## Boundaries
 Type aliases are transparent to canonical source-type identity: different spellings may match
 when they resolve to the same type. Alias declaration and resolution mechanics remain open.
