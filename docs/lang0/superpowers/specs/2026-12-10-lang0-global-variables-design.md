@@ -108,6 +108,43 @@ where its own rules permit it. Exact type matching concerns type identity, not n
 identical type-name spelling if later alias rules establish that two names denote the same type.
 This requirement does not make every value kind eligible for global lifetime.
 
+### Worked same-unit initializer dependency graphs
+Each row is a separate source-file unit. In this table only, `C(a) = b` abbreviates a constant
+global `?*a*` initialized by the value of `?*b*`; `M(m) = a` abbreviates a mutable global
+initialized by `?*a*`. Every declared or imported global has the same admitted 32-bit ordinal type;
+bare `7` and `5` are representable ordinals. `I(ext)` means an explicitly imported constant,
+known to have value `7` at its exporter, not a declaration owned by this unit. An edge `a → b`
+means `a`'s initializer reads `b`, not an assignment or an execution order. The abbreviations
+are graph notation, not new lang0 declaration syntax.
+
+| Case | Declarations in one unit | Dependency edges | Check |
+| --- | --- | --- | --- |
+| G1 | `M(c) = b; C(b) = a; C(a) = 7` | `c → b → a` | Valid: later same-unit constant declarations resolve; all three initial values are `7`. |
+| G2 | `C(a) = 7; C(b) = a; C(c) = a; M(d) = c` | `b → a; c → a; d → c` | Valid: shared constant dependency has no cycle; all four initial values are `7`. |
+| G3 | `C(a) = 7; M(m) = a; C(c) = a` | `m → a; c → a` | Valid: a mutable may be initialized from the constant; it is not a constant dependency for others. |
+| G4 | `C(a) = a` | `a → a` | Source error: a constant initializer depends on itself. |
+| G5 | `C(a) = b; C(b) = a` | `a → b; b → a` | Source error: a two-constant dependency cycle, regardless of declaration order. |
+| G6 | `C(a) = b; C(b) = a; C(ok) = 5; M(m) = ok` | `a → b → a; m → ok` | Source error: the independent valid component does not repair the cycle. |
+| G7 | `M(m) = 7; C(a) = m` | `a → m` | Source error: an initializer cannot depend on a mutable global with a constant initial value. |
+| G8 | `C(a) = 7; M(m) = a; M(n) = m` | `m → a; n → m` | Source error for `n`: the initialized mutable `m` cannot be used as an initializer dependency. |
+| G9 | `I(ext); C(a) = ext` | `a → imported ext` | Source error: an imported constant is not an initializer dependency, even when its value is known. |
+| G10 | `C(a) = missing` | `a → undeclared missing` | Source error: there is no same-unit declaration or permitted import to resolve the name. |
+
+G1 has this concrete working source shape, written in reverse dependency order. The type name
+is a descriptive placeholder rather than a finalized type-designator spelling:
+
+```lisp
+(global mutable <32-bit-ordinal-type> ?*c* ?*b*)
+(global constant <32-bit-ordinal-type> ?*b* ?*a*)
+(global constant <32-bit-ordinal-type> ?*a* 7)
+```
+
+The three initial values are available before a body in this unit begins; `?*c*` may change
+after execution starts. These graphs do not authorize an arbitrary operation merely because
+its inputs are known, introduce runtime initializer order, or require cross-unit cycle checks.
+Each initializer separately needs a determined, compile-time-safe expression of its declared
+source type, even when its same-unit constant dependency graph is acyclic.
+
 An explicit `bit-view` of a compile-time-known value may supply an initializer if the
 view's result has the declared source type. In particular, a known 32-bit ordinal may
 be viewed as binary32 without performing floating-point arithmetic or altering its
