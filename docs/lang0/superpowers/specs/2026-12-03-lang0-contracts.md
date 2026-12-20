@@ -882,6 +882,27 @@ return-register role applies after the call returns. Emit a call-site diagnostic
 all-stack fallback is selected; it is not a source error, and the diagnostic must make clear that
 no arguments remain register-passed.
 
+**Default transport worked placements:** The lists below give parameter widths in source order;
+each entry is one source argument, not a sequence of separate word arguments. The register groups
+shown apply only without `(declare (register-layout ...))`. A `byte` or `short` still uses one
+register when passed by register; `3` and `4` denote three- and four-word values. All placements
+follow the same sequential rule, with no hidden alignment gap or reordering.
+
+| Argument widths in source order | Register words | Default transport | Diagnostic |
+| --- | --- | --- | --- |
+| `1, 3, 1` | 5 | `g0`; `g1`–`g3`; `g4` | Performance warning: triple begins at `g1`, not `g0` or `g4`. |
+| `1, 4` | 5 | `g0`; `g1`–`g4` | Performance warning: quad begins at `g1`; no automatic gap before it. |
+| `4, 4, 4` | 12 | `g0`–`g3`; `g4`–`g7`; `g8`–`g11` | No alignment or fallback diagnostic. |
+| `1, 3, 4, 4` | 12 | `g0`; `g1`–`g3`; `g4`–`g7`; `g8`–`g11` | Performance warning for the triple; exactly 12 words still fit. |
+| `1, 3, 4, 4, 1` | 13 | All arguments in one stack block; `g0` carries its pointer. | Call-site all-stack diagnostic; no register-passed prefix. |
+| `byte, short, 3, 4` | 9 | `g0`; `g1`; `g2`–`g4`; `g5`–`g8` | Performance warnings for the triple and quad; subwords are not packed. |
+
+These register-path warnings do not make a call invalid or force stack transport by themselves.
+In the 13-word case there is no partial register assignment: even arguments that would have fit
+earlier in the sequence move to the stack block. The all-stack diagnostic replaces any hypothetical
+warning about an unaligned wide *register* argument in that case. The stack block's separate field
+alignments and padding rules below apply instead; no source-level argument is expanded into words.
+
 **Working stack-block direction:** The caller builds the argument block in parameter order, and
 `g0` points to its 16-byte-aligned base. Each byte argument occupies a 1-byte field, aligned to a
 byte; each short argument occupies a 2-byte field starting on a 2-byte boundary. One-word values
