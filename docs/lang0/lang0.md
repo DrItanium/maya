@@ -74,6 +74,16 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Immediate write-through through such a view of a mutable ordinal binding likewise
    accepts every pattern, leaves the binding ordinal, and is not floating-point arithmetic.
    Other viewable kinds and source spellings remain open.
+
+   Explicit address-of-global produces a distinct address source type rather than an
+   ordinal, although each has a one-register, 32-bit footprint. Ordinary integer and
+   ordinal arithmetic rejects address operands. Two address values may be tested for
+   equality by the location they identify, without ordinal conversion; ordering and
+   subtraction are unsupported for now. No designated null address exists. Bitwise
+   views between address and ordinal in either direction are unsupported pending a
+   further contract. Address subtraction would need its own layout, unit, and
+   provenance rules; equality does not define physical address order.
+
 2. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
@@ -233,11 +243,13 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `void` declares zero registers. Each admissible source result type determines exactly one
    return-register footprint of one through four; the separately explicit count must match that
    type's fixed mapping, not select a different representation for it. A mismatch is a source
-   error at the function declaration. Every reachable normally completing path must match both
-   the declared source type and footprint: a value path must produce the declared source type
-   itself, not merely a different type with the same footprint. A value path cannot alternate with
-   `void`. A mismatched normal completion is a source error in the function body even if its callers
-   ignore the result; an explicit view or conversion in the source may supply the declared type.
+   error at the function declaration. The distinct address type fixes a one-register, 32-bit
+   return footprint in `g0`; equal footprint does not make it an ordinal. Every reachable
+   normally completing path must match both the declared source type and footprint: a value
+   path must produce the declared source type itself, not merely a different type with the
+   same footprint. A value path cannot alternate with `void`. A mismatched normal completion
+   is a source error in the function body even if its callers ignore the result; an explicit
+   view or conversion in the source may supply the declared type.
    Return registers always use the prefix starting at `g0`: one uses `g0`, two use `g0`–`g1`,
    three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value. Saving
    data in the caller's stack frame does not replace this contract. Matching register counts
@@ -299,7 +311,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    patterns. They denote floating-point values rather than ordinary symbol data;
    their names remain open. Runtime exception behavior beyond the mask rule and other
    precision-conversion rules remain open.
-   The exact declaration grammar, type vocabulary, individual type-to-footprint assignments,
+   The exact declaration grammar, type vocabulary, other individual type-to-footprint assignments,
    type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
    details this mapping rule; the
@@ -356,10 +368,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    address requires stable addressable backing throughout that unit instance. Constants are
    not eligible. An imported mutable global is eligible when its exporting unit provides stable
    addressable backing; its address identifies the same binding, not an imported copy. Its source
-   form, address value's type and return footprint, permissions, and cross-unit lowering
-   remain open. Once the type and footprint are defined, a function may return such an
-   explicitly obtained address. It remains valid for the originating unit instance's
-   program-execution lifetime and exposes shared binding access, not the global's name.
+   form, permissions, and cross-unit lowering remain open. Explicit address-of-global yields a
+   distinct address-typed result with a fixed one-register, 32-bit footprint. A function
+   declaring that type and footprint may return it in `g0`. It remains valid for the
+   originating unit instance's program-execution lifetime and exposes shared binding access,
+   not the global's name. The result may directly supply EFA `abase` without `ldconst`,
+   but cannot supply EFA `index`, whose contribution is a scaled numeric offset.
    The declaration head and qualifier order remain deferred.
    This design does not support runtime-computed initializers.
 
@@ -388,6 +402,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    resolved before execution, or an encoded EFA `offset` or `displacement` when resolved
    before encoding, subject to the field's range and one-encoding-per-site proof. None
    of these positions has a runtime fallback for an unresolved import.
+   EFA `index` scale instead remains a required written literal: only 1, 2, 4, 8,
+   or 16. Even a provably constant expression or imported constant cannot supply it.
 9. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
     value from individual word values without first loading it; any consumer accepting that width,
     including a wide store, may use it regardless of origin. The number of supplied word fields
@@ -396,16 +412,19 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     explicitly, not by its position. For N fields, indices must cover 0 through N−1 exactly once,
     in any source order. Any provably compile-time-constant expression may supply an index when it
     resolves to the required integer; runtime-dependent indices are invalid to respect wide-register
-    alignment. Supplied word values need not be compile-time constants. Specify the constructor's
-    source form and lowering. Ordinary read-only `lane` accepts a wide-value expression, not just a
-    binding. At each static read site, its evaluated operand must have one provable supported width
-    N on every reachable path, after its nested effects. Multiple possible widths at that read are
-    invalid even if the index fits each; ordinary locals may change widths elsewhere, but a
-    parameter declared with a fixed wide width cannot. Its index must be a provably
-    compile-time-constant expression resolving to an integer from 0 through N−1, not a
-    runtime-dependent value. `addc`'s special lane-0 and lane-1 projections remain distinct from a
-    two-word wide group. `addc` and `subc` lane 0 selects a destination word; lane 1 selects an
-    unmaterialized CCR value, so `(cc (lane 1 ?step))` is valid while `(cc ?step)` is not. Each
+    alignment. An explicitly imported constant is eligible for construction, ordinary `lane`,
+    or `replace-lane` indices when resolved to the required integer before the static proof;
+    unresolved imports have no runtime fallback. Supplied word values need not be compile-time
+    constants. Specify the constructor's source form and lowering. Ordinary read-only `lane`
+    accepts a wide-value expression, not just a binding. At each static read site, its evaluated
+    operand must have one provable supported width N on every reachable path, after its nested
+    effects. Multiple possible widths at that read are invalid even if the index fits each;
+    ordinary locals may change widths elsewhere, but a parameter declared with a fixed wide
+    width cannot. Its index must be a provably compile-time-constant expression resolving to
+    an integer from 0 through N−1, not a runtime-dependent value. The special lane-0 and
+    lane-1 projections of `addc` and `subc` remain distinct from a two-word wide group.
+    Both operations' lane 0 selects a destination word; lane 1 selects an unmaterialized CCR
+    value, so `(cc (lane 1 ?step))` is valid while `(cc ?step)` is not. Each
     static `lane` site must prove one interpretation on reachable paths: ordinary wide-group
     selection or an `addc`/`subc` projection. Mixing them is invalid even where both have the
     chosen index: their lane-1 result kinds differ. Different `addc`/`subc` executions remain

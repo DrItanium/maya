@@ -28,6 +28,8 @@ rather than inferred for the whole catalog.
 - **Result:** A usable register-valued result, including when the input was a literal, a classified
   compile-time expression, or a binding whose value is provably constant. This is the explicit way
   to materialize a constant for EFA `abase` or `index`; merely binding a constant does not do so.
+  An explicit address-of-global result already supplies EFA `abase` as a register-valued address
+  without `ldconst`; it is not a constant-valued operand needing this pseudo-instruction.
   An explicitly imported constant is eligible in ordinary code when its value is resolved before
   execution; an unresolved import is not a valid operand and gets no runtime fallback. Global
   initializers remain unable to depend on imported constants.
@@ -45,6 +47,8 @@ rather than inferred for the whole catalog.
   word result, with the physical destination chosen by the compiler; for example `(addi ?index 1)`
   inside an EFA register field. A bare `?index` in an arithmetic operand position supplies its
   current data value without another selector, subject to that instruction's operand constraints.
+  Ordinary integer or ordinal arithmetic does not accept the distinct address source type merely
+  because it has a one-register, 32-bit footprint.
   Written operand effects retain the lang0 left-to-right rule. Like other explicit register-only
   arithmetic instructions, a reached `addi` or `addo` is emitted even when its result is discarded
   and it otherwise has no observable effect. Warn at the static source site for that unused result
@@ -221,14 +225,17 @@ rather than inferred for the whole catalog.
   integer. `-0` has value zero, with no separate integral negative-zero value. A bare integral
   literal directly final in a function can instead take a compatible declared type and width if
   representable; a final `bind` or store does not pass this context to its operand.
+  The address source type from explicit address-of-global has a fixed one-register, 32-bit result
+  footprint. A function declaring that type and footprint may return the address in `g0`,
+  without turning it into an ordinal.
   Final results validate rather than infer the contract. Return values use a fixed prefix: `g0`
   for one register, `g0`–`g1` for two, `g0`–`g2` for three, and `g0`–`g3` for four; `void`
   defines none. Callers use the declaration even for forward, recursive, and external calls.
   Saving data in the caller's stack frame is not a return-register alternative. Equal register
   counts alone do not make source types compatible; callers cannot implicitly reinterpret
-  returned bits. Exact declaration grammar, individual type-to-footprint assignments, type-name
-  identity, other literal typing, cross-unit matching, layout declaration details, and other
-  register preservation remain open. See the
+  returned bits. Exact declaration grammar, other individual type-to-footprint assignments,
+  type-name identity, other literal typing, cross-unit matching, layout declaration details,
+  and other register preservation remain open. See the
   [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
   [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
   [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the
@@ -297,6 +304,20 @@ rather than inferred for the whole catalog.
   fault remain open pending further research. Its non-triggered continuation has no CCR-valued result.
 
 ## Language builtins and selectors
+### Address-of-global — established result, open source shape
+- **Source direction:** Explicitly obtaining the address of a mutable global requires stable
+  backing, including when the global is imported from an exporter providing that backing.
+  It produces a distinct address-typed value, not an ordinal or an EFA item. Its source
+  head and lowering remain open; ordinary global references do not yield addresses.
+- **Result and uses:** The address occupies one 32-bit register and may be returned in `g0`
+  from a function declaring that source type and footprint. It may supply EFA `abase`
+  directly without `ldconst`, but not the numeric `index`. Address equality compares
+  whether two address values identify the same location without ordinal conversion.
+- **Boundaries:** Ordinary integer and ordinal arithmetic, address ordering, address
+  subtraction, and bitwise address/ordinal views in either direction are unsupported for
+  now. There is no designated null address. A future view or `ptrdiff_t`-like operation
+  needs a separate contract; address equality does not expose physical layout.
+
 ### `discard` — explicit layer-0 result discard
 - **Source:** `(discard <value-expression>)`. Evaluate one value-producing operand once and
   preserve its effects, then complete normally as `void`. It does not turn a `void` operand, a
@@ -318,8 +339,9 @@ rather than inferred for the whole catalog.
   from the word's position. For N supplied word fields, the indices must cover 0 through N−1
   exactly once each, but need not occur in numerical source order. Any expression provably constant
   at compile time may supply an index if it resolves to the required integer lane; runtime-dependent
-  indices are invalid. Fixed indices permit wide register-group placement and alignment; the
-  supplied word values need not be constants. The result may be supplied to any consumer
+  indices are invalid. A resolved explicitly imported constant is eligible; an unresolved
+  import has no runtime fallback. Fixed indices permit wide register-group placement and
+  alignment; supplied word values need not be constants. The result may be supplied to any consumer
   accepting a wide value of that same width, including a wide store; ordinary `lane` projection
   selects a word from the result. This does not make `lane` writable or extend the special
   `addc`/`subc` result projections to ordinary wide groups. A wide value is not a multifield:
@@ -349,7 +371,8 @@ rather than inferred for the whole catalog.
   Multiple possible widths at that update are invalid even if the index fits all of them; use
   separate sites with known widths instead. No runtime width tracking is implied. For its
   proven width N, the selected lane must be a zero-based integer from 0 through N−1, supplied by
-  any provably compile-time-constant expression; runtime-dependent indices are invalid. The
+  any provably compile-time-constant expression, including a resolved imported constant;
+  runtime-dependent or unresolved indices are invalid. The
   replacement word need not be constant. Its expression and nested effects complete before the
   target binding is updated, so a read of that binding within the expression sees its value before
   this update.
@@ -401,7 +424,9 @@ rather than inferred for the whole catalog.
   remains relative to each consuming instruction.
 - **Authority:** The EFA draft defines the nine legal field sets, accepted scales, ranges,
   one-encoding-per-instruction-site rule, and zero-field warnings. This entry does not create an
-  `(efa ...)` alias or another address-value selector.
+  `(efa ...)` alias or another address-value selector. An explicit address-of-global
+  result may directly supply `abase`, but not numeric `index`; `index` scale remains a
+  written literal from 1, 2, 4, 8, or 16, not a constant expression or import.
 
 ### `cc` / `lane` — established projections with working spellings
 - `(cc <CCR-value>)` requires a live CCR-valued operand, not an ordinary word or a composite result.
@@ -414,16 +439,18 @@ rather than inferred for the whole catalog.
   this read are invalid even if the index fits each; an ordinary local may change width elsewhere,
   but a parameter's declared fixed wide width cannot. The index must be a provably
   compile-time-constant expression resolving to an integer from 0 through N−1; runtime-dependent
-  indices are invalid. The CCR-state design also gives `addc` and `subc` special lane-0 and lane-1
-  projections, not ordinary two-word wide groups: lane 0 selects a destination word and lane 1
-  selects an unmaterialized, live CCR value. `(cc (lane 1 ?step))` uses it, while `(cc ?step)` is
-  invalid. A separate explicit operation with a live CCR-valued input would materialize AC.cc bits
-  as a 32-bit ordinal while preserving AC.cc; its spelling and lowering remain open. The conversion
-  does not itself count as a CCR-only producer's required meaningful use. Each static
-  `lane` site must prove one interpretation on every reachable path. A mixture with ordinary
-  wide-group selection is invalid even if the chosen index exists in both: their lane-1 results
-  have different kinds. Different `addc`/`subc` executions may still reach one site; lane 1
-  requires live CCR state on every relevant path. No general word lane becomes a writable alias.
+  indices are invalid. A resolved explicitly imported constant may supply the index;
+  an unresolved import has no runtime fallback. The CCR-state design also gives `addc` and `subc`
+  special lane-0 and lane-1 projections, not ordinary two-word wide groups: lane 0 selects a
+  destination word and lane 1 selects an unmaterialized, live CCR value. `(cc (lane 1 ?step))`
+  uses it, while `(cc ?step)` is invalid. A separate explicit operation with a live CCR-valued
+  input would materialize AC.cc bits as a 32-bit ordinal while preserving AC.cc; its spelling
+  and lowering remain open. The conversion does not itself count as a CCR-only producer's
+  required meaningful use. Each static `lane` site must prove one interpretation on every
+  reachable path. A mixture with ordinary wide-group selection is invalid even if the chosen
+  index exists in both: their lane-1 results have different kinds. Different `addc`/`subc`
+  executions may still reach one site; lane 1 requires live CCR state on every relevant path.
+  No general word lane becomes a writable alias.
 
 ### `if`, body-bearing forms, and named-body transfers — working language forms
 - `if` requires a Boolean expression as its condition, not a bare numeric instruction result; an

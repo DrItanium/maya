@@ -9,10 +9,11 @@ Every function explicitly declares one source result type or `void` and a fixed 
 footprint. The declaration is required even when the function's body is available, and it is part
 of the contract exposed for a function whose body is unavailable. A missing result declaration is
 a source error, not a request to infer the programmer's intent from final forms or call sites.
-The exact header and external-declaration syntax, type vocabulary, and individual type-to-footprint
-assignments remain open. A declaration of `void` requires zero return registers. Each admissible
-source result type determines exactly one footprint of one through four registers, and the
-separately explicit count must match it; a mismatch is a source error at the function declaration.
+The exact header and external-declaration syntax, type vocabulary, and other individual
+type-to-footprint assignments remain open. A declaration of `void` requires zero return
+registers. Each admissible source result type determines exactly one footprint of one through
+four registers, and the separately explicit count must match it; a mismatch is a source error
+at the function declaration.
 This fixed-mapping rule is described in the
 [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
 
@@ -43,11 +44,13 @@ function's declared contract. The declaration is not an implicit conversion, a f
 value, or permission to reinterpret bits when a result's type does not match. It does not change
 the separate restrictions against returning EFA items or CCR-only results.
 
-Once its source type and fixed return footprint are defined, an explicitly obtained address of a
-mutable global with stable backing may be returned. It remains valid for the originating unit
-instance's program-execution lifetime and grants access to the shared binding, not a re-export of
-the global's name. The address operation's source form, permissions, and lowering remain open;
-ordinary global references do not themselves yield address values.
+An explicitly obtained address of a mutable global with stable backing has a distinct address
+source type and a fixed one-register, 32-bit return footprint. A function declaring this type
+and footprint may return the address in `g0`; it remains valid for the originating unit
+instance's program-execution lifetime and grants access to the shared binding, not a re-export
+of the global's name. Sharing a register footprint with an ordinal does not equate their types
+or provide a bitwise view in either direction. The address operation's source form, permissions,
+and lowering remain open; ordinary global references do not themselves yield address values.
 
 ## Boundaries
 An external declaration must expose the same source result type (or `void`) and footprint to its

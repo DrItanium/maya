@@ -28,9 +28,11 @@ select the current data value directly; address and lane uses retain their separ
 **Direction established for arithmetic operands:** An occurrence of `?x` in an arithmetic operand
 position supplies its current data value without a separate data-value selector. The receiving
 instruction's kind, width, and literal/register constraints still apply; this rule does not convert
-a CCR value, an EFA item, or a wide value into an ordinary word, or materialize a constant in an
-EFA register field. Other operand positions and any additional selectors remain open. This does
-not reopen `abase`, which already selects address use inside an effective-address form.
+a CCR value, an EFA item, an address-typed value, or a wide value into an ordinary word, or
+materialize a constant in an EFA register field. Ordinary integer and ordinal arithmetic rejects
+address-typed operands; a separate address operation or conversion would need its own contract.
+Other operand positions and any additional selectors remain open. This does not reopen
+`abase`, which already selects address use inside an effective-address form.
 
 **Direction established:** Selecting a lane of a wide value yields that word's value, not an
 updatable view or an alias that can be written through. This does not require a physical register
@@ -107,6 +109,12 @@ changes to other lanes rather than restoring a snapshot from before the expressi
 separate from read-only `lane` projection and does not prescribe physical register allocation or
 an instruction sequence.
 
+An explicitly imported constant may supply a wide-value lane index for construction, ordinary
+`lane`, or `replace-lane` when resolved before the required compile-time proof. It must resolve
+to the required zero-based integer at that static site; an unresolved import has no runtime
+fallback. This does not make EFA `index` scale an expression or allow imported constants in
+global initializers.
+
 **Direction established for non-function body references:** A reference to a named non-function body
 may be held in a local variable but cannot escape the lexical scope that owns the body's name. A
 bind to an outer local, a return, or another propagation that would carry the reference beyond that
@@ -118,12 +126,16 @@ target. This does not restrict eligible first-class function values under their 
 **Direction established for MEM-format arguments:** In an `(effective-address ...)` form,
 `(abase ?x)` already selects `?x`'s current result for use as an address when that result is
 register-valued. An additional `(address-value ?x)` wrapper is not needed there. This is not an
-address-of-storage operation: `?x` need not have an addressable location. An `index` field likewise
-accepts an expression's register-valued result. A constant-valued result requires an explicit
-`ldconst` pseudo-instruction to supply either register field, whether the constant is a literal, a
-folded expression, or the current value of a compile-time-constant binding; naming the constant with
-`bind` does not implicitly materialize it. This does not apply to the scale argument or to the
-special `(abase ip)` mode. The `offset` and `displacement` fields require static constants, but may
+address-of-storage operation: `?x` need not have an addressable location. An explicitly obtained
+address-of-global result supplies `abase` directly with its distinct address type and one-register
+result, without `ldconst`; ordinary global references still do not produce addresses. An `index`
+field accepts a register-valued numeric offset, not an address-typed value. A constant-valued
+result requires an explicit `ldconst` pseudo-instruction to supply either register field, whether
+the constant is a literal, a folded expression, or the current value of a compile-time-constant
+binding; naming the constant with `bind` does not implicitly materialize it. This does not apply
+to the special `(abase ip)` mode. EFA `index` scale remains a required written literal of
+1, 2, 4, 8, or 16, not a constant expression, including an imported constant; it needs no
+`ldconst`. The `offset` and `displacement` fields require static constants, but may
 obtain them from compile-time-constant bindings or eligible calls with known arguments (for example
 `(+ 8 4)`); runtime-dependent expressions are invalid in those fields, and the resolved constant
 must fit the selected field's range. For instance, after `(bind ?p 4096)`, `(displacement ?p)` is
@@ -198,20 +210,27 @@ encode different values.
 or locally bound. An unused EFA binding does not warn; an `ip`-relative zero displacement does not
 warn. The warning does not change the selected mode or make the source invalid.
 
-**Deferred:** No separate address-value selector has a specified use outside EFA at present. A
+**Deferred:** No general address-value selector has a specified use outside EFA at present. A
 future operation that converts a symbol or named body to a machine address would require its own
 rules for resolution, representation, and validity; this discussion does not add one or make a body
-reference a raw address. A future explicit address-of-global operation is intended for mutable
-globals only, requiring stable addressable backing when used; constants are not eligible.
+reference a raw address. The separate explicit address-of-global operation is intended for mutable
+globals only, requiring stable addressable backing when used; constants are not eligible. Its
+source form and lowering remain open, but its result-type and return-footprint rules are established.
 
 An explicitly imported mutable global is also eligible when the exporter supplies stable
 addressable backing: the address identifies that exporting unit's binding, not a copy. Its
-usable source form, address value type and return footprint, permissions, and cross-unit lowering
-remain open. Once its type and footprint are defined, a function may return the explicitly
-obtained address; it remains valid for the originating unit instance's program-execution lifetime
-and exposes shared binding access, not a re-export of the global's name. Ordinary global references
-are not storage addresses. Address-of for other variable storage, other selector spellings, and
-the source spelling and lowering of wide-value construction remain open.
+usable source form, permissions, and cross-unit lowering remain open. The explicit result has a
+distinct address source type, not an ordinal, and a fixed one-register, 32-bit footprint; a
+function declaring that type and footprint may return it in `g0`. It remains valid for the
+originating unit instance's program-execution lifetime and exposes shared binding access, not
+a re-export of the global's name. Two address values may be tested for equality by location
+without conversion to ordinals; address ordering and subtraction are unsupported for now.
+No designated null address value exists. Despite their equal footprint, address and ordinal
+do not permit bitwise views in either direction without a further contract. Ordinary integer
+and ordinal arithmetic does not accept addresses. Ordinary global references are not storage
+addresses. Address-of for other variable storage, other selector spellings, and the source
+spelling and lowering of wide-value construction remain open. Future address subtraction
+would require a separate layout, unit, and provenance contract.
 
 The lowering of `replace-lane` remains open. The full classification of compile-time-constant
 expressions remains a separate open question, not a literal-only restriction for construction or
@@ -442,8 +461,10 @@ one uses `g0`, two use `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`
 Equal register counts alone do not make differing source types compatible: a caller consumes the
 declared type without implicit bit reinterpretation. The caller uses the declaration even for
 forward and recursive calls and when the body is unavailable; saving data to the caller's stack
-frame is not a return-register alternative. Exact declaration syntax, type vocabulary, individual
-type-to-footprint assignments, type-name identity, other literal typing, and cross-unit matching
+frame is not a return-register alternative. The distinct address type fixes one 32-bit register,
+returned in `g0`, when a function returns an explicitly obtained global address. Exact declaration
+syntax, type vocabulary, other individual type-to-footprint assignments, type-name identity,
+other literal typing, and cross-unit matching
 remain open. The fixed placement applies to direct and indirect calls; it does not settle argument
 placement or other register preservation, or alter final-form results and the separate EFA/CCR
 return restrictions. See the
@@ -782,7 +803,7 @@ remaining proof criteria for indirect calls, layout syntax and checking details,
 beyond the fixed footprint and declared source result type remain open. Each admissible source
 result type has exactly one return-register footprint; a declared count inconsistent with that
 type is a source error at the function declaration, not a call-site choice. `void` uses zero
-registers, and a value result uses one through four. The exact mapping for each type remains open;
+registers, and a value result uses one through four. The exact mapping for other types remains open;
 see the [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its

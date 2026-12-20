@@ -157,15 +157,32 @@ layout. Constant globals are not eligible for this operation and need not have s
 An explicitly imported mutable global is also eligible for this address-of operation when its
 exporting unit supplies stable addressable backing. The address identifies the exporting unit's
 binding, not separate storage in the importing unit. Import/export linkage and the address value's
-type, permissions, source form, and lowering remain open. The chosen lifetime is described below;
+permissions, source form, and lowering remain open. The chosen lifetime is described below;
 this does not establish address-of for local bindings or arbitrary variable storage.
 
-Once the address value's source type and fixed return footprint are defined, a function
-may return an explicitly obtained address of a mutable global with stable backing.
-That address remains usable for the originating unit instance's program-execution
-lifetime, subject to its eventual address-value contract. Returning the address
+An explicitly obtained address of a mutable global has a distinct source address type,
+not a 32-bit ordinal. Its fixed result and return footprint is one 32-bit register; a
+function declaring the address type and that footprint may return it in `g0`. It remains
+usable for the originating unit instance's program-execution lifetime. Returning it
 exposes access to that shared binding; it does not re-export its global name, make
 ordinary global references address values, or make local bindings addressable.
+The address type and ordinal type remain distinct even though both fit one register.
+
+The explicit address result may directly supply EFA `abase`, including after being returned
+from a function; no separate `ldconst` is required to provide its register value. EFA `index`
+instead supplies a scaled numeric offset and does not accept an address-typed operand.
+Ordinary integer and ordinal arithmetic does not accept address-typed operands. These
+rules do not prescribe the source form, machine lowering, or address-value permissions
+beyond the operations established here.
+
+Two address-typed values may be compared for equality, testing whether they identify the
+same location without conversion to ordinals or exposing their numeric representation.
+Ordering comparisons between addresses are unsupported for now. There is no designated
+null address value. Address-to-ordinal and ordinal-to-address bitwise views are unsupported,
+despite the matching 32-bit footprints; a need for either would require a further contract.
+Subtracting addresses to obtain a `ptrdiff_t`-like distance is likewise unsupported for
+now, pending a layout, unit, and provenance contract. Source spellings, physical placement,
+linkage, remaining permissions, and future address operations remain open.
 
 Outside global initializers, an explicitly imported constant may supply `ldconst`
 or an encoded EFA `offset` or `displacement` when its value resolves before the

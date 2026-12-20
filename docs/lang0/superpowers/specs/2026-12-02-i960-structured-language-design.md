@@ -147,13 +147,15 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   must yield the declared source result type itself; a different type with the same footprint
   cannot satisfy it without an explicit source view or conversion yielding the declared type.
   Matching return counts alone do not allow implicit bit reinterpretation by callers. Exact
-  result declaration grammar, individual type-to-footprint assignments, type-name identity, and
-  other literal typing remain open. Ordinary bare integral literals default to a word-width
-  type: nonnegative values are 32-bit ordinal and negative values are 32-bit integer. A directly
-  final bare integral literal may instead take a compatible concrete result type and width if
-  representable; this does not type nested literals through `bind` or a store. A directly final
-  floating-point literal instead keeps its 64-bit default; a different declared floating-point
-  width requires an explicit source choice. See the
+  result declaration grammar, other individual type-to-footprint assignments, type-name identity,
+  and other literal typing remain open. An explicitly obtained mutable-global address has a
+  distinct source address type and a fixed one-register, 32-bit footprint in `g0`; its type
+  does not become ordinal just because the footprint is equal. Ordinary bare integral literals
+  default to a word-width type: nonnegative values are 32-bit ordinal and negative values are
+  32-bit integer. A directly final bare integral literal may instead take a compatible concrete
+  result type and width if representable; this does not type nested literals through `bind` or
+  a store. A directly final floating-point literal instead keeps its 64-bit default; a different
+  declared floating-point width requires an explicit source choice. See the
   [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
   [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the
   [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
@@ -396,7 +398,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   once; the fields need not be written in numerical lane order. Any provably compile-time-constant
   expression may supply a lane index if it resolves to that integer lane, not only a literal.
   Runtime-dependent indices are invalid so the compiler can respect the register group's alignment
-  and placement constraints; the word values themselves need not be compile-time constants. The
+  and placement constraints. A resolved explicitly imported constant may supply a construction,
+  `lane`, or `replace-lane` index when it resolves to the required lane; unresolved imports have
+  no runtime fallback. The word values themselves need not be compile-time constants. The
   constructed value is usable wherever a wide value of the same width is accepted, including wide
   stores; consumers do not distinguish it from a wide value obtained by a load or another
   instruction. Fixed-width wide values are distinct from general multifields: neither `?words`

@@ -265,8 +265,9 @@ Returns use the fixed prefix of `g0`–`g3`: one register uses `g0`, two use `g0
 Caller-frame stack storage is not a substitute for this return transport. A shared register count
 is not sufficient to justify different source-type interpretations. Callers use the declared type
 and footprint, without implicit bit reinterpretation, even for forward, recursive, or external
-calls. Result-declaration grammar, individual type-to-footprint assignments, type-name identity,
-other literal typing, and cross-unit matching remain open. The
+calls. The address type's one-register, 32-bit footprint is fixed; other individual
+type-to-footprint assignments, result-declaration grammar, type-name identity, other literal
+typing, and cross-unit matching remain open. The
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) gives
 the focused boundary; see also the
 [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),

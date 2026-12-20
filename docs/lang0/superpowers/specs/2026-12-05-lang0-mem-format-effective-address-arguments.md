@@ -61,17 +61,24 @@ selecting the same mode. Any permutation of an illegal set remains illegal.
   address of any storage holding the result. In the IP-relative mode only, `(abase ip)` instead
   designates the architectural instruction pointer without `ldconst`. This is a position-specific
   use of the bare symbol `ip`, not a rule that bare symbols elsewhere resolve to addresses.
+
+  An explicit address-of-global result has a distinct address source type and supplies a
+  usable register-valued `abase` directly, including when returned by a function. It does
+  not need `ldconst`: the explicit address-of operation supplies the register value under
+  its own still-open lowering. Ordinary global references do not themselves produce addresses.
 - `offset` supplies a **static constant** unsigned byte offset for a MEMA calculation. Its 12-bit
   field accepts integers from **0 through 4095**, inclusive. Any resolved value outside that range
   is a source error, whether written as a literal or obtained from a constant expression or binding.
   A runtime-computed value is not an `offset` field.
-- `index` likewise takes a lang0 expression whose result is a usable register value; the compiler
-  supplies that result in a register for the MEM instruction's index field. A constant-valued index
-  result, including one obtained from a compile-time-constant binding, requires explicit `ldconst`,
-  not implicit register materialization. It also takes a **required, explicitly written scale
-  literal**. Exactly **1, 2, 4, 8, and 16** are accepted; there is no omitted or inferred scale. The
-  scale is a separate constant field and does **not** need `ldconst`. The indexed contribution is
-  the index value multiplied by that factor.
+- `index` takes a lang0 expression whose result is a usable register-valued numeric offset;
+  the compiler supplies it in a register for the MEM instruction's index field. A distinct
+  address-typed value is not a numeric index, even though it fits one register. A constant-valued
+  index result, including one obtained from a compile-time-constant binding, requires explicit
+  `ldconst`, not implicit register materialization. It also takes a **required, explicitly written
+  scale literal**. Exactly **1, 2, 4, 8, and 16** are accepted; there is no omitted or inferred
+  scale. Even a provably compile-time-constant expression or imported constant cannot replace the
+  written literal. The scale is a separate constant field and does **not** need `ldconst`. The
+  indexed contribution is the numeric index value multiplied by that factor.
 - `displacement` supplies a **static constant** signed 32-bit two's-complement integer byte
   displacement for a MEMB calculation: **-2,147,483,648 through 2,147,483,647**, inclusive. A
   runtime-computed value is not a `displacement` field. Its presence requests a mode with a second
@@ -125,8 +132,9 @@ branches may each encode their own constants.
 
 These fields name contributions to the address calculation, not separate memory operations. `abase`
 and `index` accept computed expressions as well as already-bound values, provided the expression
-produces a usable register value; `void`, CCR-only, and constant-valued results do not supply one. A
-binding does not turn its known constant into a register-valued result merely by naming it: after
+produces a usable register value of a kind accepted by that field; `index` excludes address-typed
+values. `void`, CCR-only, and constant-valued results do not supply a register value. A binding
+does not turn its known constant into a register-valued result merely by naming it: after
 `(bind ?p 4096)`, `(abase ?p)` is invalid, whereas `(abase (ldconst ?p))` explicitly requests
 register materialization. An explicit `ldconst` may also materialize a constant produced by a
 compile-time function such as `(+ 8 4)`. When an EFA form is evaluated, its runtime register-field
@@ -306,9 +314,10 @@ requirement does not apply to `offset`, `displacement`, the scale argument, or t
   currently specified outside EFA. Converting a symbol or named body to a machine address, if needed
   later, raises separate resolution and validity questions; it is not implied by EFA or by the
   possibility of a future selector. The
-  [global-variable design](2026-12-10-lang0-global-variables-design.md) intends a future explicit
-  address-of-global operation for mutable globals only, without defining a usable form or
-  extending this EFA contract.
+  [global-variable design](2026-12-10-lang0-global-variables-design.md) establishes a distinct
+  address-typed result for an explicit address-of-global operation on mutable globals with stable
+  backing. Its result supplies `abase` directly, not `index`; its source spelling and lowering
+  remain open. This does not turn an ordinary global reference into an address value.
   Address-of for other variable storage remains open.
 - The detailed eligibility and evaluation rules of compile-time calls, the exact lowering and
   broader operand domain of unary lang0 `ldconst`, and any future syntax for symbolic addresses or

@@ -11,6 +11,10 @@ source result type have the same required return-register count; they cannot sel
 counts as alternative representations of that type. Distinct source types may still have the
 same count without becoming interchangeable.
 
+The distinct address source type produced by explicit address-of-global has a fixed
+one-register, 32-bit return footprint, using `g0`. This does not make it an ordinal even
+when an ordinal also fits one register; the type remains part of the function's declaration.
+
 Every function must still explicitly declare both its source result type (or `void`) and its
 fixed return-register footprint. The count is checked against the type's fixed mapping, not
 inferred from the function body and not freely chosen by the function. A mismatch is a source
@@ -24,13 +28,14 @@ separate rule requiring the same source result type and footprint across possibl
 callees remains in force; it does not infer a common type from equal counts.
 
 ## Boundaries
-The accepted source result types, their individual type-to-footprint assignments, how type names
-establish identity, and the spelling of the explicit declaration remain open. A result type
-without a single defined footprint cannot be admitted to this return contract until its
-representation is specified. Ordinary unannotated locals may still hold values of different
-kinds or widths at different points; this does not make a function's declared result variable
-in width. Every reachable normal completion must yield its function's declared source result
-type (or `void`) and footprint; see the
+Apart from the address type's one-register assignment, the accepted source result types,
+their individual type-to-footprint assignments, how type names establish identity, and
+the spelling of the explicit declaration remain open. A result type without a single
+defined footprint cannot be admitted to this return contract until its representation
+is specified. Ordinary unannotated locals may still hold values of different kinds or widths
+at different points; this does not permit a variable-width declared function result. Every
+reachable normal completion must yield its function's declared source result type (or `void`)
+and footprint; see the
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md). A directly final
 bare integral literal may take a compatible concrete type and width from the result declaration
 instead of its ordinary word-width default, within its sign-determined category; see the

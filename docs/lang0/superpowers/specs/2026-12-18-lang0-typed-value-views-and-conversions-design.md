@@ -46,7 +46,11 @@ This rule concerns fixed-width machine values with a defined bit representation.
 establish that a CCR dependency, an effective-address item, a body or function reference, a
 multifield, or an arbitrary higher-layer object is viewable as raw bits. Nor does it grant a raw
 machine address or an implicit conversion between a fixed-width wide value and a multifield.
-Which additional value kinds have a defined viewable representation remains open.
+The distinct address type returned by explicit address-of-global occupies one 32-bit register,
+but neither an address-to-ordinal nor an ordinal-to-address bitwise view is supported for now.
+Matching footprints do not expose address representation or make arbitrary ordinal bits
+addresses. Either view needs a further contract if a use arises. Which other value kinds
+have a defined viewable representation remains open.
 
 ## Immediate write-through
 A view can also be used for an explicit write-through operation **when its operand denotes a
@@ -144,7 +148,8 @@ with mismatched result declarations valid or introduce callee-specific adapters.
 - Define which other fixed-width types have viewable representations, including bit-pattern
   validity under their target interpretations and exceptional encodings. The 32-bit
   ordinal-to-binary32 case accepts every bit pattern, including signaling NaNs; views
-  preserve bits exactly and do not silently canonicalize them.
+  preserve bits exactly and do not silently canonicalize them. Views in either direction
+  between address and ordinal are not supported under the present contract.
 - Define the operations that may write through a view, their effects and diagnostics, and how they
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.
