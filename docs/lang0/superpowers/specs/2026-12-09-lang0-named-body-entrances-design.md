@@ -188,10 +188,9 @@ it chooses parameter starting registers and may leave intentional gaps. It must 
 register for every parameter; omitting one is a source error at the function declaration, not an
 implicit placement. Distinct parameters must have nonoverlapping register groups, including every
 register in a wide value's consecutive group. An overlap is a declaration error, not a reason to
-repack or shift either parameter. All direct and indirect register-passed calls use that layout,
-not a per-call choice or adapter; functions without one retain sequential placement.
-If a call site supplies a layout for a register-passed call, it must match the callee's declared or
-default layout; a mismatch is a source error at that call site, not an alternative layout.
+repack or shift either parameter. All direct and indirect register-passed calls use that layout;
+calls have no layout annotation or per-call choice or adapter. Functions without a declared layout
+retain sequential placement.
 An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
 otherwise the function declaration is a source error, not an all-stack fallback.
 Register placement does not change source evaluation order. Regardless of the inner layout
@@ -200,8 +199,7 @@ order, not register order. Without a declared layout, if the arguments do not fi
 `g0`–`g11`, all go in a caller-managed stack block, with its pointer passed in `g0` and no
 register-passed prefix.
 A wide value remains one source argument despite its multiword transport. The call site reports
-that all arguments use memory; this diagnostic is not an error. A register-layout annotation on an
-all-stack call is a source error at that call site.
+that all arguments use memory; this diagnostic is not an error.
 The block base passed in `g0` is 16-byte aligned. In parameter order, each byte argument uses a
 1-byte field; each short argument uses a 2-byte field starting on a 2-byte boundary. One-word
 values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and four-word
@@ -215,8 +213,7 @@ Argument transport is part of the function's call contract: its declared registe
 sequential default, or default-only all-stack mode. An external declaration exposes that contract
 when the body is unavailable. An indirect call must have one known compatible transport contract
 across its possible callees before lowering; it does not choose a layout or install an adapter at
-runtime. Inner layout operands, call-site syntax, and how compatibility is established and checked
-remain open.
+runtime. Inner layout operands and how compatibility is established and checked remain open.
 
 An indirect call also requires one statically usable invocation contract across its possible
 retained callees before lowering: parameter count and restrictions, argument transport, source

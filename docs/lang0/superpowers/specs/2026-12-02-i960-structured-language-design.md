@@ -209,10 +209,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   parameters may not occupy the same register, including any register in a wide parameter's
   consecutive group. An overlap is a declaration error; the compiler does not repack or shift
   either parameter. All direct and indirect register-passed calls use that function's layout;
-  calls cannot select another layout or request an adapter. Functions without a declared layout
-  retain sequential placement.
-  A call-site layout for a register-passed call must match the callee's declared or default layout;
-  a mismatch is a source error at that call site.
+  calls have no layout annotation and cannot select another layout or request an adapter.
+  Functions without a declared layout retain sequential placement.
   An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
   otherwise the function declaration is a source error, not an all-stack fallback.
   Regardless of the `register-layout` operands, the compiler lays out remaining runtime
@@ -221,8 +219,7 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller instead puts all
   of them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A
   multiword value still counts as one source argument. A call-site diagnostic reports the all-stack
-  fallback; it is not an error. A register-layout annotation on this all-stack call is a source
-  error at the call site. The block base in `g0` is 16-byte aligned. In parameter order, the
+  fallback; it is not an error. The block base in `g0` is 16-byte aligned. In parameter order, the
   compiler pads as needed: each byte argument uses a 1-byte field; each short argument uses a
   2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
   two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
@@ -236,7 +233,7 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   contract when the body is unavailable, and a callable function value preserves it. An indirect
   call must have one known compatible transport contract across its possible callees before
   lowering; it does not choose a layout or install an adapter at runtime. Inner register-layout
-  operands, call-site syntax, how compatibility is established and checked, and function-value
+  operands, how compatibility is established and checked, and function-value
   representation remain open.
 
   More generally, an indirect call requires one statically usable invocation contract across its

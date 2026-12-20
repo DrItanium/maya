@@ -181,10 +181,9 @@ other body-bearing forms remains open.
    source error at the function declaration, not an implicit placement. Two parameter register
    groups may not overlap, including any consecutive registers occupied by a wide value. An overlap
    is a declaration error; the compiler does not repack or shift either parameter. All direct
-   and indirect register-passed calls use that function's layout; call sites cannot select another
-   layout or request an adapter. Functions without a declared layout retain sequential placement.
-   A call-site layout for a register-passed call must match the callee's declared or default layout;
-   a mismatch is a source error at that call site.
+   and indirect register-passed calls use that function's layout; call sites have no layout
+   annotation, cannot select another layout, and cannot request an adapter. Functions without a
+   declared layout retain sequential placement.
    An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
    otherwise the function declaration is a source error, not an all-stack fallback.
    Regardless of the inner `register-layout` operands, the compiler lays out remaining runtime
@@ -193,8 +192,7 @@ other body-bearing forms remains open.
    argument. Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller uses a
    stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
    cutoff depends on register words, not the number of source arguments. Report the all-stack
-   fallback at the call site; it is not a source error. A register-layout annotation on this
-   all-stack call is instead a source error at the call site. `g0` points to a 16-byte-aligned block.
+   fallback at the call site; it is not a source error. `g0` points to a 16-byte-aligned block.
    Arguments stay in parameter order. A byte argument uses a 1-byte field; a short argument uses
    a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
    two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
@@ -209,8 +207,8 @@ other body-bearing forms remains open.
    contract when the body is unavailable, and a callable function value preserves it. An indirect
    call must have one known compatible transport contract across its possible callees before
    lowering; it does not choose a layout or install an adapter at runtime. Inner layout operands,
-   call-site syntax, how compatibility is established and checked, and the representation of
-   callable values remain open.
+   how compatibility is established and checked, and the representation of callable values remain
+   open.
 
    More generally, an indirect call requires one statically usable invocation contract across its
    possible retained callees: parameter count and restrictions, argument transport, source result

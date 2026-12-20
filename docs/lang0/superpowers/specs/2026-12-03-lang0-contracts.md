@@ -708,9 +708,9 @@ An explicit argument-register layout, when present, is declared in an optional
 list and before body forms. `declare` and its nested `register-layout` head are
 established for this purpose; the register-mapping operands remain open. Omission
 retains the established sequential register placement and default-only all-stack
-fallback. This is the function's contract, not an alternate call-site layout;
-the existing requirement for external declarations to expose the same transport
-contract remains.
+fallback. No call-site layout annotation exists: only the function's contract determines
+transport, without an alternate call-site layout. External declarations must expose the
+same transport contract.
 
 **Direction established:** Lang0 exposes one `call` operation for both a named function and a
 variable holding an eligible callable function value: `(call [function] <arguments>...)` or
@@ -763,12 +763,11 @@ The assigned register groups of distinct parameters must be disjoint, including 
 register occupied by a wide parameter. An overlap is a source error at the function declaration;
 the compiler neither repacks nor shifts an argument to resolve it. Intentional unused gaps remain
 permitted, with the established warning rather than a source error.
-Every register-passed call to that function, direct or indirect, must use the same layout. The
-caller does not choose a new layout per call, and no per-call adapter or specialized entry is
-introduced. Without such a declaration, sequential placement applies. Each one-register argument
-remains independent; wide arguments still occupy consecutive registers within `g0`–`g11`. If a
-register-passed call supplies a layout, it must match the callee's declared layout or sequential
-default; a mismatch is a source error at that call site, not an override.
+Every register-passed call to that function, direct or indirect, must use the same layout. Calls
+have no layout annotation; the caller does not choose a new layout per call, and no per-call adapter
+or specialized entry is introduced. Without such a declaration, sequential placement applies.
+Each one-register argument remains independent; wide arguments still occupy consecutive registers
+within `g0`–`g11`.
 An explicit layout must place every parameter within `g0`–`g11`; if it cannot, the function
 declaration is a source error rather than a request for all-stack fallback. Intentional gaps do not
 extend the available register range.
@@ -781,8 +780,7 @@ sequential default, or default-only all-stack mode. An external declaration expo
 when the body is unavailable; a callable function value preserves it without prescribing a runtime
 representation. An indirect call must have one known compatible transport contract across its
 possible callees before lowering; it does not select a layout or install an adapter at runtime.
-The inner layout operands, remaining call-site syntax, and how transport compatibility is
-established and checked remain open.
+The inner layout operands and how transport compatibility is established and checked remain open.
 
 **Direction established for indirect-call signatures:** An indirect call requires one statically
 usable invocation contract across its possible retained callees before lowering: parameter count
@@ -823,9 +821,7 @@ needed for argument values, not source arguments; misalignment alone does not fo
 fallback. `g0` carries the block pointer on entry to a stack-based call; its separate
 return-register role applies after the call returns. Emit a call-site diagnostic when this
 all-stack fallback is selected; it is not a source error, and the diagnostic must make clear that
-no arguments remain register-passed. A register-layout annotation on an all-stack call is a source
-error at that call site, not a request to use the register path; without it, the fallback remains
-valid with its non-error diagnostic.
+no arguments remain register-passed.
 
 **Working stack-block direction:** The caller builds the argument block in parameter order, and
 `g0` points to its 16-byte-aligned base. Each byte argument occupies a 1-byte field, aligned to a

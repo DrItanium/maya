@@ -124,8 +124,8 @@ rather than inferred for the whole catalog.
   parameter list in the header, before body forms. `declare` and `register-layout`
   are established heads for this optional block; the result-declaration syntax,
   type-restriction grammar and side of the name, and inner register mappings remain open.
-- **Contract:** The optional layout belongs to the function, not a call site. Without it,
-  the default transport rules below apply. An external declaration exposes the same
+- **Contract:** The optional layout belongs to the function; calls have no layout annotation.
+  Without it, the default transport rules below apply. An external declaration exposes the same
   declared result and argument transport contract, though its exact source shape remains open.
 
 ### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
@@ -157,9 +157,8 @@ rather than inferred for the whole catalog.
   occupied by a wide value.
   An overlap is a source error at the function declaration; the compiler does not repack or shift
   either parameter. All direct and indirect register-passed calls follow that layout without a
-  per-call choice or adapter; functions without one retain sequential placement.
-  If a call site supplies a layout for a register-passed call, it must match the callee's declared
-  or default layout; a mismatch is a source error at that call site, not an alternative layout.
+  call-site annotation, per-call choice, or adapter; functions without one retain sequential
+  placement.
   An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
   otherwise the function declaration is a source error, not an all-stack fallback.
   Regardless of the inner `register-layout` operands, the compiler lays out remaining runtime
@@ -168,7 +167,7 @@ rather than inferred for the whole catalog.
   `g0`–`g11`, the caller puts all arguments in a stack block and passes its pointer in `g0`; no
   register-passed argument prefix accompanies it. This concerns machine transport, not expansion
   of one wide value into multiple source arguments. The all-stack call gets a call-site diagnostic,
-  not an error. A register-layout annotation on such a call is a source error at that call site.
+  not an error.
   `g0` points to a 16-byte-aligned block. In parameter order, each byte argument uses a 1-byte
   field, and each short argument uses a 2-byte field starting on a 2-byte boundary.
   One-word values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and
@@ -183,8 +182,8 @@ rather than inferred for the whole catalog.
   contract when the body is unavailable, and a callable function value preserves it without
   requiring a particular runtime representation. An indirect call must have one known compatible
   transport contract across its possible callees before lowering; it does not choose a layout or
-  install an adapter at runtime. Inner layout operands, call-site syntax, and how compatibility is
-  established and checked remain open.
+  install an adapter at runtime. Inner layout operands and how compatibility is established and
+  checked remain open.
 
   More generally, an indirect call requires one statically usable invocation contract across its
   possible retained callees before lowering: parameter count and restrictions, argument transport,
