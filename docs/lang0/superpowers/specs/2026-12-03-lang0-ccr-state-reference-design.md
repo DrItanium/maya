@@ -46,13 +46,17 @@ an operation; the examples below use specified CCR-producing comparisons.
 - A CCR-only instruction must have a meaningful use of its CCR result on **at least one reachable
   path**. A standalone discarded compare is an error; binding it but never consuming its CCR result
   is also an error. Direct nesting or binding may carry the result to a later branch-if, test-if,
-  fault-if, or other defined CCR consumer. A `(cc ...)` projection that is itself discarded does not
-  count as a use. There is no requirement that every path after the producer consume it.
+  fault-if, carry-dependent operation, or other defined conditional consumer. Converting AC.cc into
+  an ordinal through explicit bit-pattern materialization does **not** satisfy this meaningful-use
+  requirement, even if the ordinal is later read. A `(cc ...)` projection that is itself discarded
+  does not count either. There is no requirement that every path after the producer consume it.
 - A CCR reference is not an ordinary return value. A routine cannot return AC.cc contents by ending
   with a CCR-only result or projecting one into its final value position. To return information
   derived from AC.cc, the routine must first obtain an ordinary value through a defined operation,
   such as a test-if instruction's predicate result or a separately specified, explicit AC.cc
-  materialization operation. `lane 1` does not perform that materialization.
+  materialization operation. A CCR-only producer used solely by that materialization remains
+  invalid under the meaningful-use rule above; a qualifying conditional or carry-dependent use
+  must also be reachable. `lane 1` does not perform that materialization.
 - As with existing `bind` rules, a variable's current result can change after rebinding. The
   selector examines that current result; it does not acquire the CCR provenance of an earlier value
   of the same variable.
@@ -345,7 +349,7 @@ two-word wide register group:
 - Lane 1 cannot be used as an ordinary word, an arithmetic operand, or a returned AC.cc pattern;
   it does not denote a second physical destination register or a wide-group word lane.
 
-Materializing the **exact AC.cc condition-code bit pattern** as an ordinary word requires a
+Materializing the **exact AC.cc condition-code bit pattern** as a 32-bit ordinal requires a
 separate explicit operation taking a CCR-valued expression with a live producer on every reaching
 path; a variable binding is not mandatory. It cannot sample ambient AC.cc or revive stale
 provenance. The operation preserves the live AC.cc state, so a following carry-dependent
@@ -359,6 +363,10 @@ subsequent CCR writer, although the original unmaterialized reference would beco
 describes `modac` as returning the previous full AC in its destination and modifying AC according to
 its mask; a non-modifying mask preserves the carry state. Source spelling, exact target-specific
 operands, and the AC.cc mask encoding remain to be pinned down.
+Materialization reads AC.cc physically but is a value conversion, not a qualifying use of a
+CCR-only producer's result as condition-code state. Even a retained or returned ordinal
+does not make a comparison used only for this conversion valid. Test-if differs because
+it tests a particular condition; carry-dependent operations use live CCR state directly.
 
 The mechanisms must not be conflated: `(lane 1 ?step)` selects a CCR-valued component, `(cc ...)`
 selects a live CCR dependency for a consumer, and neither reads AC.cc. A distinct future operation
@@ -401,8 +409,10 @@ materialization operation. Exact carry initialization sequences remain open.
   word; a test-if result is a 1/0 word, not CCR-valued. A composite `addc`/`subc` result requires
   `(cc (lane 1 ?step))`, not `(cc ?step)`. No generic `FALSE` fallback applies.
 - Bare and bound-but-unused CCR-only compares are both invalid. A producer's reference must reach a
-  defined CCR consumer on at least one reachable path, not every path; a routine may return only an
-  ordinary value obtained by a defined conversion, not the CCR reference itself.
+  defined conditional or carry-dependent CCR consumer on at least one reachable path, not every
+  path. Materialization alone does not count, even when its 32-bit ordinal result is used; a routine
+  may return the ordinal, not the CCR reference itself, only if the CCR-only producer also has a
+  qualifying use.
 - Two sibling branch-if tests may explicitly inspect one bound compare's live AC.cc state; a CCR
   writer, call, or unknown clobber between them makes that reference stale.
 - At a named-body entrance, an explicit `(cc ?state)` may depend on different CCR-producing
@@ -428,10 +438,10 @@ materialization operation. Exact carry initialization sequences remain open.
   instruction; an assumed zero or the unspecified state at function entry is invalid.
 - Bare `?step` and `(lane 0 ?step)` denote the same `addc`/`subc` destination word. A live
   `(lane 1 ?step)` denotes the unmaterialized CCR component, not an ordinary bit-pattern word.
-  Materialization needs a separate explicit operation with a live CCR-valued input and must
-  preserve AC.cc. A CCR clobber makes the lane-1 reference stale, whereas a previously materialized
-  ordinary word remains stable. Test-if instead yields only a 1/0 predicate word and does not
-  forward a CCR-valued result.
+  Materialization needs a separate explicit operation with a live CCR-valued input, produces a
+  32-bit ordinal, and must preserve AC.cc. A CCR clobber makes the lane-1 reference stale, whereas
+  a previously materialized ordinal remains stable. Test-if instead yields only a 1/0
+  predicate word and does not forward a CCR-valued result.
 - CCR references are not ordinary `if` Boolean conditions. Test-if produces a separate numeric 1/0
   word; an explicit numeric-to-Boolean conversion supplies a higher-layer `if` condition, with zero
   false and nonzero true. Conversion spelling and Boolean runtime representation remain open; the

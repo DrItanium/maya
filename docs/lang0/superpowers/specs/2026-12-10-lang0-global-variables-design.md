@@ -50,6 +50,12 @@ source type. Importing a constant global does not permit updates. This rule appl
 not to the separate naming and linkage of bodies or functions. Import/export forms, unit
 identification, aliasing, collisions, type checking at imports, and linkage remain open.
 
+For now an importing unit cannot re-export an imported global; another unit imports it
+from its originating exporter instead. Re-exporting a value through an intermediate unit
+is an important future abstraction feature, not permanently forbidden: downstream units
+should eventually be able to import without knowing the value's originating unit. Its
+identity, linkage, and alias rules still require a separate design.
+
 An initializer may use literals, accepted compile-time expressions, and constant globals in the same
 translation unit, including ones declared later. It cannot depend on a mutable global merely because
 that global's initializer is constant. Constant-global dependencies must be acyclic, and each
@@ -69,6 +75,11 @@ exception from the declaration. A source expression may explicitly produce the r
 where its own rules permit it. Exact type matching concerns type identity, not necessarily
 identical type-name spelling if later alias rules establish that two names denote the same type.
 This requirement does not make every value kind eligible for global lifetime.
+
+An explicit bitwise view of a compile-time-known value may supply an initializer if the
+view's result has the declared source type. In particular, a known 32-bit ordinal may
+be viewed as binary32 without performing floating-point arithmetic or altering its
+bits. This does not make an imported constant eligible as an initializer dependency.
 
 An eligible user-defined call with known arguments is evaluated automatically in an
 initializer when its reached path has no runtime-mandatory operations or observable runtime
@@ -116,6 +127,12 @@ This invariant does not constrain the changing types of ordinary unannotated loc
 The same update and type rules apply to `bind` on an explicitly imported mutable global: it
 updates the exporting unit's binding and is visible through every reference to that binding.
 
+An immediate explicit write-through view may also update such a mutable imported binding,
+without retagging its declared type or creating a second imported copy. This update does
+not require address-of-global or stable addressable backing. Write-through through a
+binary32 view of a mutable 32-bit ordinal global accepts any bit pattern, including a
+signaling NaN, and stores the bits as an ordinal without floating-point arithmetic.
+
 A nested function's use of a global in the same unit does not, by itself, capture a parent body's
 activation-local binding. Whether that function may be turned into a first-class value still depends
 on the separate function-value rules.
@@ -136,11 +153,25 @@ define a usable source form or make ordinary global references produce addresses
 mutable global's address requires a stable, addressable location for that binding throughout
 its unit instance; this does not require unaddressed globals to use a particular physical
 layout. Constant globals are not eligible for this operation and need not have storage.
+
 An explicitly imported mutable global is also eligible for this address-of operation when its
 exporting unit supplies stable addressable backing. The address identifies the exporting unit's
 binding, not separate storage in the importing unit. Import/export linkage and the address value's
-type, usable lifetime, permissions, source form, and lowering remain open. This choice does not
-establish address-of for local bindings or arbitrary variable storage.
+type, permissions, source form, and lowering remain open. The chosen lifetime is described below;
+this does not establish address-of for local bindings or arbitrary variable storage.
+
+Once the address value's source type and fixed return footprint are defined, a function
+may return an explicitly obtained address of a mutable global with stable backing.
+That address remains usable for the originating unit instance's program-execution
+lifetime, subject to its eventual address-value contract. Returning the address
+exposes access to that shared binding; it does not re-export its global name, make
+ordinary global references address values, or make local bindings addressable.
+
+Outside global initializers, an explicitly imported constant may supply `ldconst`
+or an encoded EFA `offset` or `displacement` when its value resolves before the
+required compilation/encoding point. Unresolved values have no runtime fallback
+there. The EFA field must also satisfy its existing range and one-encoding-per-site
+proof. These uses do not permit imported-constant initializer dependencies.
 
 ## Supported values and diagnostics
 All defined fixed-width values are eligible for global bindings when their representations and

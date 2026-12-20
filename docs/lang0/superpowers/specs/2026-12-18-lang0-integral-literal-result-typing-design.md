@@ -7,8 +7,9 @@ This design extends the
 ## Numeric literal categories and ordinary defaults
 A bare integral literal with a value of zero or greater has the ordinal category; one with a
 negative value has the integer category. Classification depends on the literal's numeric value,
-not on whether a minus sign appears in its spelling: if accepted as an integral literal, `-0`
-has the value zero and is ordinal. This does not classify floating-point literals or the result
+not on whether a minus sign appears in its spelling: integral `-0` is accepted, has the value
+zero, and is ordinal. It defaults to a 32-bit ordinal, without a distinct signed-zero
+integral value. This does not classify floating-point literals or the result
 of an arithmetic expression by the sign of its computed value. The scanner distinguishes
 floating-point literals from integral literals: a floating-point token has the floating-point
 category, regardless of its sign, not an ordinal or integer category inferred from its value.
@@ -78,8 +79,8 @@ For decimal floating-point literals, `0.0` denotes positive zero and `-0.0` deno
 negative zero in the selected binary32, binary64, or Intel 80-bit extended format.
 The sign of exact-zero decimal text is retained when producing the selected format's
 zero bit pattern; it is not discarded merely because both spellings have mathematical
-value zero. This does not change the integral-literal rule: `-0`, if accepted as an
-integral literal, remains an ordinal. Nor does it permit a nonzero decimal literal
+value zero. This does not change the integral-literal rule: `-0` is accepted as an
+ordinal zero, not a distinct signed-zero value. Nor does it permit a nonzero decimal literal
 to round to a signed zero instead of producing the underflow source error above.
 
 Positive and negative infinity and NaN are available as explicit floating-point source

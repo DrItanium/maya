@@ -99,6 +99,12 @@ particular address or number, provided it resolves to an encodable constant, but
 **symbol declaration, resolution, and relocation syntax are not specified here**. This does not
 make an arbitrary bare symbol an address.
 
+Outside global initializers, an explicitly imported constant may supply an `offset` or
+`displacement` if its value is resolved before instruction encoding. It must satisfy the
+field's numeric range and the same one-encoding-per-instruction-site proof as any other
+constant expression; an unresolved import has no runtime fallback in an encoded field.
+Importing a constant does not authorize using it in a global initializer.
+
 Partial compile-time evaluation of an ordinary expression does not relax the requirement that the
 entire encoded `offset` or `displacement` resolve to one constant before instruction encoding.
 An unresolved remainder cannot be deferred to runtime in these fields. Likewise, `ldconst` still
@@ -136,6 +142,9 @@ pseudo-instruction spelling. Exact lowering and any broader constant or symbolic
 remain separate questions; the
 [instruction and builtin reference](2026-12-10-lang0-instruction-and-builtin-reference.md) collects
 the initial lang0-facing entries.
+
+An explicitly imported constant may supply this operand in ordinary code when its value
+resolves before execution; if unresolved, the operand is invalid rather than runtime work.
 
 An EFA item can be named in a local binding for reuse, for example
 `(bind ?location (effective-address (abase ?pointer) (offset 12)))`. At the bind, `?location`

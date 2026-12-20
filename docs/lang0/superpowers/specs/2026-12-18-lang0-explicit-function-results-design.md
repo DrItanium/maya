@@ -43,6 +43,12 @@ function's declared contract. The declaration is not an implicit conversion, a f
 value, or permission to reinterpret bits when a result's type does not match. It does not change
 the separate restrictions against returning EFA items or CCR-only results.
 
+Once its source type and fixed return footprint are defined, an explicitly obtained address of a
+mutable global with stable backing may be returned. It remains valid for the originating unit
+instance's program-execution lifetime and grants access to the shared binding, not a re-export of
+the global's name. The address operation's source form, permissions, and lowering remain open;
+ordinary global references do not themselves yield address values.
+
 ## Boundaries
 An external declaration must expose the same source result type (or `void`) and footprint to its
 callers as the function's definition. Exact cross-unit matching and linkage remain to be specified.

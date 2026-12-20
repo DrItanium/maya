@@ -68,6 +68,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Address use, CCR dependencies, and lane selection retain their distinct explicit contracts.
    Other operand positions and any additional selectors remain open; see
    [binding versus operand](superpowers/specs/2026-12-03-lang0-contracts.md#1-binding-versus-operand).
+
+   An explicit view of a 32-bit ordinal as binary32 preserves every pattern, including
+   signaling NaNs, without quieting or raising floating invalid-operation behavior.
+   Immediate write-through through such a view of a mutable ordinal binding likewise
+   accepts every pattern, leaves the binding ordinal, and is not floating-point arithmetic.
+   Other viewable kinds and source spellings remain open.
 2. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
@@ -210,6 +216,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    vocabulary remain open. The callee-local parameter binding retains the declaration as an
    invariant: each later `bind` must satisfy its type and any fixed wide width, and `replace-lane`
    preserves that width.
+
+   For a function with an available body, warn at the parameter declaration if its incoming
+   value is never read on any reachable path before overwrite or exit. A read on any reachable
+   path before overwrite prevents that warning; a later read of a replacement value does not.
+   Call arguments still evaluate. External declarations without bodies are exempt.
+
    Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
    floating-point value is not implicitly treated as ordinal bits for bit-oriented use. The
    [typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md)
@@ -232,7 +244,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    alone do not make different source types compatible; callers cannot implicitly reinterpret
    returned bits. An indirect call with multiple possible callees requires the same declared
    source result type (or all `void`) and footprint. Ordinary bare integral literals default to
-   a 32-bit word type: nonnegative values are ordinal and negative values are integer. A bare
+   a 32-bit word type: nonnegative values, including accepted `-0`, are ordinal and negative
+   nonzero values are integer. Integral `-0` has value zero without a distinct negative zero. A bare
    integral literal directly final in a function can instead take a compatible type and width
    from its result declaration if its value is representable. This does not convert an already
    typed result or type a literal nested inside a final `bind` or store. Floating-point literals
@@ -270,8 +283,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    to zero in the selected format is a source error, while exact-zero decimal text
    remains valid in both the default and explicitly selected formats. Decimal
    floating-point `0.0` yields positive zero and `-0.0` yields negative zero
-   in the selected format; exact-zero text retains its sign, unlike the unrelated
-   integral `-0` classification.
+   in the selected format; exact-zero text retains its sign, unlike integral `-0`,
+   which has no distinct signed-zero value.
    Explicit positive and negative infinity values are available for all three formats
    through future designated source symbols rather than finite decimal overflow. Each
    format has a distinct symbol for each infinity sign; neither requires negating the
@@ -325,6 +338,15 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    updates the exporting unit's shared binding rather than a copy. A global initializer may use
    same-unit constant globals but may not depend on imported constants for now, even if their
    values are known; cross-unit initializer dependencies remain a separate future design.
+
+   An initializer may use an explicit bitwise view of a compile-time-known value if the
+   view's result matches the declared type, without making imported constants eligible.
+   Immediate write-through through a view of an imported mutable global likewise updates
+   the shared exporter binding without address-of-global or stable addressable backing.
+   Importers cannot re-export an imported global for now; re-export through an intermediate
+   unit is a required future abstraction feature, so downstream users need not know the
+   originating unit.
+
    Import/export syntax and cross-unit body/function naming remain open. The initial global
    contract assumes single-threaded access; concurrent behavior needs a separate design.
    Layer 0 typed persistent cells have fixed source types and program-execution identity;
@@ -334,7 +356,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    address requires stable addressable backing throughout that unit instance. Constants are
    not eligible. An imported mutable global is eligible when its exporting unit provides stable
    addressable backing; its address identifies the same binding, not an imported copy. Its source
-   form, address value contract, and cross-unit lowering remain open.
+   form, address value's type and return footprint, permissions, and cross-unit lowering
+   remain open. Once the type and footprint are defined, a function may return such an
+   explicitly obtained address. It remains valid for the originating unit instance's
+   program-execution lifetime and exposes shared binding access, not the global's name.
    The declaration head and qualifier order remain deferred.
    This design does not support runtime-computed initializers.
 
@@ -358,6 +383,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    remain invalid if unresolved. Partial call-site specialization is a provisional direction under
    item 5, not a settled call or lowering contract. The detailed eligibility and effect contract
    remains open.
+
+   Outside global initializers, an explicitly imported constant may supply `ldconst` when
+   resolved before execution, or an encoded EFA `offset` or `displacement` when resolved
+   before encoding, subject to the field's range and one-encoding-per-site proof. None
+   of these positions has a runtime fallback for an unresolved import.
 9. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
     value from individual word values without first loading it; any consumer accepting that width,
     including a wide store, may use it regardless of origin. The number of supplied word fields
@@ -409,8 +439,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     a separate explicit AC.cc-pattern materialization form plus target-specific `modac` operands and
     AC.cc mask for that operation; `lane 1` does not materialize AC.cc. Materialization requires
     an explicit live CCR reference, which may be an expression rather than a named binding, and
-    preserves the live AC.cc state for subsequent consumers. The source spelling and exact
-    machine operands remain open.
+    preserves the live AC.cc state for subsequent consumers. The result is a 32-bit ordinal,
+    using the candidate `modac`-plus-mask sequence rather than a Boolean or CCR-bits type.
+    Materialization physically reads AC.cc but does not satisfy a CCR-only producer's required
+    meaningful condition-code use, even if its ordinal is read or returned. A compare used only
+    for materialization is invalid; a conditional test (including test-if) or carry-dependent
+    use qualifies. Source spelling and exact machine operands remain open.
 11. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Warn at the load site when its result is ignored without a direct `discard`. If its
@@ -430,7 +464,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     on any reachable path before overwrite or scope exit prevents that assignment's warning.
     Consuming or discarding `bind`'s yielded result does not read the binding. This does not
     warn on global updates, remove effects, or replace the distinct CCR-only and EFA diagnostics.
-    A consumed CCR result is not unused.
+    Materializing a CCR pattern alone is not a meaningful CCR-only use.
     Identify remaining device, atomic/synchronization, faulting, and assembly effects and how
     potentially aliased operations constrain reordering. Left-to-right source evaluation is
     established; this does not assume generic load/store faults.

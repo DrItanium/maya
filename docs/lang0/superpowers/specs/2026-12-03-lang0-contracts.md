@@ -128,7 +128,9 @@ obtain them from compile-time-constant bindings or eligible calls with known arg
 `(+ 8 4)`); runtime-dependent expressions are invalid in those fields, and the resolved constant
 must fit the selected field's range. For instance, after `(bind ?p 4096)`, `(displacement ?p)` is
 valid but `(offset ?p)` is out of range, while `(abase ?p)` requires `(abase (ldconst ?p))`
-instead. See the
+instead. Outside global initializers, an explicitly imported constant may supply an `offset`
+or `displacement` when resolved before encoding, subject to the same range and
+one-encoding-per-instruction-site proof; unresolved imports have no runtime fallback. See the
 [EFA draft](2026-12-05-lang0-mem-format-effective-address-arguments.md) for field combinations and
 ranges. Earlier illustrative `(address-value ...)` examples do not establish a requirement for that
 selector inside EFA.
@@ -137,8 +139,10 @@ selector inside EFA.
 compile-time-constant source operand and produces a usable register-valued result. A literal, a
 classified compile-time expression, or a binding known to be constant may supply its operand. Unlike
 the assembler pseudo-instruction's `src, dest` operands, lang0 does not expose a destination operand
-here: the compiler chooses the register and lowering sequence. This does not settle the complete
-constant domain, symbol handling, or machine lowering.
+here: the compiler chooses the register and lowering sequence. Outside global initializers, an
+explicitly imported constant is eligible when resolved before execution; an unresolved import
+cannot defer this operand to runtime. This does not settle the complete constant domain, symbol
+handling, or machine lowering.
 
 **Direction established for staged evaluation:** Evaluate eligible known portions of ordinary
 expressions during compilation and leave unresolved portions for runtime, rather than requiring
@@ -199,11 +203,16 @@ future operation that converts a symbol or named body to a machine address would
 rules for resolution, representation, and validity; this discussion does not add one or make a body
 reference a raw address. A future explicit address-of-global operation is intended for mutable
 globals only, requiring stable addressable backing when used; constants are not eligible.
+
 An explicitly imported mutable global is also eligible when the exporter supplies stable
 addressable backing: the address identifies that exporting unit's binding, not a copy. Its
-usable source form, address value contract, and cross-unit lowering remain open, and ordinary
-global references are not storage addresses. Address-of for other variable storage, other selector
-spellings, and the source spelling and lowering of wide-value construction remain open.
+usable source form, address value type and return footprint, permissions, and cross-unit lowering
+remain open. Once its type and footprint are defined, a function may return the explicitly
+obtained address; it remains valid for the originating unit instance's program-execution lifetime
+and exposes shared binding access, not a re-export of the global's name. Ordinary global references
+are not storage addresses. Address-of for other variable storage, other selector spellings, and
+the source spelling and lowering of wide-value construction remain open.
+
 The lowering of `replace-lane` remains open. The full classification of compile-time-constant
 expressions remains a separate open question, not a literal-only restriction for construction or
 replacement indices. Wider constructions may be added later; they are not supported by the present
@@ -289,6 +298,14 @@ not apply to global updates or replace the existing error for an unused CCR-only
 existing no-warning rule for an unused EFA binding remains. A standalone store still has no
 discarded-result warning.
 
+**Direction established for unread incoming parameters:** For a function with an available body,
+warn at a parameter's declaration when its incoming argument value is never read on any reachable
+path before that binding is overwritten or the function exits. A read on any reachable path before
+overwrite prevents this warning; reading only a later assigned value does not. Calls still evaluate
+every argument, and this warning never removes argument or body effects. An external declaration
+without a body is exempt. Subsequent `bind` assignments to the parameter remain subject to their
+own use and type rules; this warning concerns the incoming value.
+
 **Still to settle:** Which other operations are observable in detail (including device accesses),
 and how the compiler represents the necessary dependencies when addresses may alias. Device
 protocols and bus-error behavior are not specified by the unused-load rule.
@@ -309,8 +326,9 @@ routine results or `void` forms.
 
 **Direction established for bare numeric literals:** An ordinary bare integral literal defaults
 to a word-width type: values of zero or greater are 32-bit ordinal, and negative values are
-32-bit integer. A different type or width must be explicit where supported; an ordinary
-consumer does not silently widen an unrepresentable literal. The scanner distinguishes
+32-bit integer. Integral `-0` is accepted as value zero, defaults to a 32-bit ordinal, and has no
+distinct integral negative-zero value. A different type or width must be explicit where supported;
+an ordinary consumer does not silently widen an unrepresentable literal. The scanner distinguishes
 floating-point literals from integral literals, regardless of sign. An ordinary bare
 floating-point literal defaults to a 64-bit IEEE 754 binary64 source value, not an ordinal
 or integer. A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly
@@ -352,9 +370,9 @@ selected format is a source error, for default binary64 as well as explicitly se
 formats. Exact-zero decimal text is not rejected by that rule.
 For decimal floating-point literals, `0.0` gives positive zero and `-0.0` gives
 negative zero in the selected format; the sign of exact-zero text must be preserved.
-Integral `-0`, if accepted, remains ordinal, and a nonzero decimal rounding to zero
-remains an error. Explicit positive and negative infinity source values are available
-for binary32, binary64, and Intel 80-bit extended real through future designated symbol
+Integral `-0` remains ordinal, and a nonzero decimal rounding to zero remains an error.
+Explicit positive and negative infinity source values are available for binary32,
+binary64, and Intel 80-bit extended real through future designated symbol
 spellings, not through overflowing finite decimal text. Each format has a distinct
 designated symbol for each infinity sign; neither sign requires negating the other
 symbol. Explicit NaN source values are also available in each format through future
@@ -552,6 +570,14 @@ explicitly use that original CCR value while live; a later clobber invalidates t
 without changing the already produced 1/0 word. This does not make the word a Boolean: a
 higher-layer `if` requires an explicit numeric-to-Boolean conversion.
 
+**Direction established for AC.cc-pattern materialization:** A separate operation taking an
+explicit live CCR reference yields the exact AC.cc pattern as a 32-bit ordinal via the candidate
+`modac`-plus-mask sequence, preserving live AC.cc. It physically reads AC.cc but never counts as
+a CCR-only producer's required meaningful condition-code use, even if its ordinal is read or
+returned. A compare used only for materialization is invalid; a conditional test (including
+test-if) or a carry-dependent operation is a qualifying use. Source spelling and exact machine
+operands remain open; this is not test-if's 1/0 predicate or a Boolean conversion.
+
 **Working fault-if boundary:** A fault-if is an effect-only conditional CCR consumer, not a
 predicate materialization. If triggered, it constructs a fault record containing the CCR and exits
 the function's normally trackable flow. The record permits a handler to return to the fault point
@@ -745,7 +771,12 @@ locals retain their ability to change kinds and widths, subject to use-site chec
 select compatible operations but does not waive operand-kind checks: a floating-point value cannot
 implicitly be inspected as ordinal bits. The
 [typed-value view/conversion draft](2026-12-18-lang0-typed-value-views-and-conversions-design.md)
-sketches explicit same-width viewing; its source form and supported type kinds remain open. This
+sketches explicit same-width viewing. An ordinal-to-binary32 view accepts all 32-bit patterns,
+including signaling NaNs, and preserves their bits without floating-point invalid-operation
+behavior. Immediate explicit write-through may likewise write any such pattern to a mutable
+32-bit ordinal binding without changing its type or performing floating-point arithmetic.
+An imported mutable global may be updated through this view without requiring addressable backing.
+Source forms and other supported type kinds remain open. This
 does not add CLIPS-style method overloading. Accepted type vocabulary, restriction grammar,
 remaining proof criteria for indirect calls, layout syntax and checking details, and return details
 beyond the fixed footprint and declared source result type remain open. Each admissible source

@@ -36,6 +36,12 @@ numerically converting the floating-point number. This fixes the source floating
 bit formats, not which target types may view extended real or the separate rules for
 exceptional values or precision-changing conversions.
 
+In the other direction, a view of a 32-bit ordinal as binary32 accepts every 32-bit
+pattern, including one encoding a signaling NaN. The view preserves the bits without
+quieting the NaN or triggering a floating invalid-operation flag. Merely reading or
+holding the viewed value is not floating-point arithmetic; an instruction that later
+uses it follows its own operation-time signaling-NaN contract.
+
 This rule concerns fixed-width machine values with a defined bit representation. It does not
 establish that a CCR dependency, an effective-address item, a body or function reference, a
 multifield, or an arbitrary higher-layer object is viewable as raw bits. Nor does it grant a raw
@@ -49,6 +55,15 @@ subsequent reads observe under the original type. It does not retag the original
 the source type declared for a typed parameter. Creating or merely reading the view performs no
 write. Ordinary value-producing operations on the viewed expression do not silently write their
 results back; a write-through operation must make that update explicit.
+
+An explicit write-through through a binary32 view of a mutable 32-bit ordinal binding may
+write any binary32 bit pattern, including one encoding a signaling NaN. The underlying
+binding remains ordinal and contains those exact bits; the write-through does not itself
+perform floating-point arithmetic or quiet the NaN. An explicitly imported mutable global
+may likewise be updated through an immediate writable view: the exporter and importer
+observe the same updated binding. This is a typed-cell update, not the separate
+address-of-global operation, and does not require stable addressable backing. A constant
+global is not a writable-view target.
 
 Write-through is limited to immediate use of the view expression. A view of a temporary expression
 is read-only. A view read may supply a typed value to another expression or to `bind`, but binding
@@ -106,6 +121,11 @@ An explicit write-through is an update at its own source position; a conversion 
 operand. Neither operation implicitly changes the type of an unrelated binding. A viewed or
 converted expression is consumed under its resulting source type, subject to the receiving
 operation's existing restrictions.
+
+A bitwise view of a compile-time-known value may be evaluated in a global initializer when
+its resulting type matches that global's declared type. This adds no implicit view and does
+not permit a dependency on an imported constant in a global initializer.
+
 At function completion, an explicit view or conversion can supply the declared source result
 type; the function boundary never inserts either operation implicitly. See the
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md).
@@ -121,9 +141,10 @@ with mismatched result declarations valid or introduce callee-specific adapters.
 ## Still to settle
 - Choose source forms and type names for views, conversions, and immediate write-through operations.
   These are semantic categories here, not approved operation heads.
-- Define which fixed-width types have viewable representations, including whether every bit pattern
-  can be used under a target interpretation and what happens for exceptional floating-point
-  encodings. Preserve bits exactly when viewing; do not silently canonicalize them.
+- Define which other fixed-width types have viewable representations, including bit-pattern
+  validity under their target interpretations and exceptional encodings. The 32-bit
+  ordinal-to-binary32 case accepts every bit pattern, including signaling NaNs; views
+  preserve bits exactly and do not silently canonicalize them.
 - Define the operations that may write through a view, their effects and diagnostics, and how they
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.

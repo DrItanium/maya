@@ -54,8 +54,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   default. Exact-zero decimal text remains valid.
   Decimal floating-point `0.0` yields positive zero and `-0.0` yields negative zero in
   the selected format; parsing must retain the sign of exact-zero source text rather
-  than erase it because its mathematical value is zero. Integral `-0`, if accepted,
-  remains ordinal, and a nonzero decimal rounding to zero is still a source error.
+  than erase it because its mathematical value is zero. Integral `-0` is accepted as
+  ordinal zero without a distinct signed-zero value; a nonzero decimal rounding to
+  zero is still a source error.
   Future designated source symbols provide explicit positive and negative infinity
   and quiet NaN values in binary32, binary64, and Intel 80-bit extended real. Each
   infinity sign has its own designated symbol in each format; neither requires

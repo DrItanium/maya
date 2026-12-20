@@ -28,6 +28,9 @@ rather than inferred for the whole catalog.
 - **Result:** A usable register-valued result, including when the input was a literal, a classified
   compile-time expression, or a binding whose value is provably constant. This is the explicit way
   to materialize a constant for EFA `abase` or `index`; merely binding a constant does not do so.
+  An explicitly imported constant is eligible in ordinary code when its value is resolved before
+  execution; an unresolved import is not a valid operand and gets no runtime fallback. Global
+  initializers remain unable to depend on imported constants.
 - **Machine relationship:** The assembler pseudo-instruction takes `src, dest` and may lower through
   REG or MEM instructions. Lang0 chooses a destination register and lowering sequence without
   requiring the programmer to write one. Its complete constant domain, symbolic operands, and
@@ -60,6 +63,8 @@ rather than inferred for the whole catalog.
   provenance but **no ordinary word value**. A meaningful CCR consumer must use the result on at
   least one reachable path; a discarded or bound-but-never-consumed CCR-only comparison is invalid.
   `(cc ?comparison)` accepts the bound CCR value while it is live, not a copied register value.
+  Explicit AC.cc-pattern materialization does not satisfy the comparison's meaningful-use rule,
+  even if its resulting ordinal is read: a conditional or carry-dependent use is still needed.
 - **Still open:** Complete operand constraints and exact machine condition-code semantics belong to
   instruction-specific work and the CCR-state design.
 
@@ -192,6 +197,10 @@ rather than inferred for the whole catalog.
   Each parameter explicitly restricts the type it accepts, including the width of an accepted
   fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
   restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.
+  For a function with an available body, warn at the parameter declaration if its incoming value
+  is never read on any reachable path before overwrite or exit. A later read of an overwritten
+  value does not count; argument expressions still execute. External declarations without bodies
+  are exempt.
   Ordinary locals may still change kinds or widths under their use-site checks. A floating-point
   value is not implicitly viewed as ordinal bits for bit-oriented use. The
   [typed-value view/conversion draft](2026-12-18-lang0-typed-value-views-and-conversions-design.md)
@@ -208,8 +217,9 @@ rather than inferred for the whole catalog.
   type itself, not a different type with the same footprint. An explicit source view or conversion
   may yield the required type; otherwise a mismatched completion is a source error in the function
   body even if callers ignore it. Ordinary bare integral literals default to a 32-bit word
-  type: nonnegative values are ordinal and negative values are integer. A bare integral literal
-  directly final in a function can instead take a compatible declared type and width if
+  type: nonnegative values, including accepted `-0`, are ordinal and negative nonzero values are
+  integer. `-0` has value zero, with no separate integral negative-zero value. A bare integral
+  literal directly final in a function can instead take a compatible declared type and width if
   representable; a final `bind` or store does not pass this context to its operand.
   Final results validate rather than infer the contract. Return values use a fixed prefix: `g0`
   for one register, `g0`–`g1` for two, `g0`–`g2` for three, and `g0`–`g3` for four; `void`
@@ -408,7 +418,8 @@ rather than inferred for the whole catalog.
   projections, not ordinary two-word wide groups: lane 0 selects a destination word and lane 1
   selects an unmaterialized, live CCR value. `(cc (lane 1 ?step))` uses it, while `(cc ?step)` is
   invalid. A separate explicit operation with a live CCR-valued input would materialize AC.cc bits
-  as an ordinary word while preserving AC.cc; its spelling and lowering remain open. Each static
+  as a 32-bit ordinal while preserving AC.cc; its spelling and lowering remain open. The conversion
+  does not itself count as a CCR-only producer's required meaningful use. Each static
   `lane` site must prove one interpretation on every reachable path. A mixture with ordinary
   wide-group selection is invalid even if the chosen index exists in both: their lane-1 results
   have different kinds. Different `addc`/`subc` executions may still reach one site; lane 1
