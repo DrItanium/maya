@@ -304,6 +304,22 @@ rather than inferred for the whole catalog.
   fault remain open pending further research. Its non-triggered continuation has no CCR-valued result.
 
 ## Language builtins and selectors
+### `float-format` — Layer 0 floating-point source-format selection
+- Select binary32, binary64, or Intel 80-bit extended real for finite decimal text
+  before rounding, or construct a designated infinity or quiet-NaN source value
+  directly in that format. This is not conversion of an already typed binary64 value.
+- A higher-layer `binary32` wrapper expands `(binary32 1.5)` into
+  `(float-format binary32 1.5)` before rounding. Analogous higher-layer wrappers
+  for other formats are intended; their names and exact layer placements remain open.
+  In every `float-format` use the format selector precedes the decimal literal
+  or designated special-value symbol; other format-selector names remain open.
+- Bare `POSITIVE-INFINITY` and `NEGATIVE-INFINITY` are the designated binary64
+  infinity symbols. Bare `QUIET-NAN` and `QNAN` are equivalent spellings for
+  the same designated binary64 quiet NaN; `float-format` selects their source
+  values in binary32 or extended real before construction.
+- Source-decimal rounding and exceptional-value rules remain those of the
+  [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
+
 ### Address-of-global — established result, open source shape
 - **Source direction:** Explicitly obtaining the address of a mutable global requires stable
   backing, including when the global is imported from an exporter providing that backing.

@@ -37,12 +37,15 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   its sign; its ordinary source default is IEEE 754 binary64, not an ordinal or integer.
   A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly selected.
   Explicitly selected `extended real` uses the Intel 80-bit extended floating-point format.
-  Finite decimal text selects binary32, binary64, or extended real with a dedicated
-  headed form before rounding, not a conversion of a binary64 value. The same form
-  selects a designated infinity or quiet-NaN symbol's source format directly. Its
-  head, operand order, and format names remain open. Explicit binary64 selection
-  for either source kind yields the same value and source type as the bare default,
-  not a conversion.
+  Finite decimal text selects binary32, binary64, or extended real with the Layer 0
+  `float-format` form before rounding, not a conversion of a binary64 value. The same form
+  selects a designated infinity or quiet-NaN symbol's source format directly.
+  A higher-layer wrapper `(binary32 1.5)` expands to `(float-format binary32 1.5)` before
+  rounding; analogous wrappers for other formats are intended. Their names, layers,
+  and other format-selector names remain open. In every `float-format` form, the
+  format selector precedes the decimal literal or special-value symbol.
+  Explicit binary64 selection for either source kind yields the same value and
+  source type as the bare default, not a conversion.
   Decimal literal text rounds directly to the nearest value in that selected format,
   breaking exact ties toward an even significand, regardless of the runtime rounding mode.
   Binary32 and extended-real literals must not be double-rounded through binary64.
@@ -57,19 +60,20 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   than erase it because its mathematical value is zero. Integral `-0` is accepted as
   ordinal zero without a distinct signed-zero value; a nonzero decimal rounding to
   zero is still a source error.
-  Future designated source symbols provide explicit positive and negative infinity
-  and quiet NaN values in binary32, binary64, and Intel 80-bit extended real. Each
-  infinity sign has its own designated symbol in each format; neither requires
-  negating the other symbol. They are not finite decimal literals or ordinary symbol
-  values. Bare infinity and quiet-NaN symbols denote binary64 values; the binary32
-  and extended-real values require explicit source format selection. Their spellings
-  and the headed selector's exact syntax remain open. The NaN symbols do not
-  directly construct signaling NaNs. Source NaNs use the i960 standard quiet-NaN
-  significand `1.1000...00`: binary32 fraction `0x400000`, binary64 fraction
-  `0x8000000000000`, and Intel 80-bit extended real significand
-  `0xc000000000000000` with its explicit integer bit. Exponents are
-  all ones, all fraction bits below the quiet bit are zero, and each source NaN's
-  sign bit is zero. These symbols do not assign other quiet-NaN bit patterns.
+  Designated source symbols provide explicit positive and negative infinity and
+  quiet NaN values in binary32, binary64, and Intel 80-bit extended real. Bare
+  `POSITIVE-INFINITY` and `NEGATIVE-INFINITY` denote the respective binary64 values;
+  neither sign requires negating the other symbol. Bare `QUIET-NAN` and `QNAN` are
+  equivalent spellings for the same designated binary64 quiet NaN. The symbols are
+  not finite decimal literals or ordinary symbol values. Binary32 and extended-real
+  values require explicit `float-format` selection, with the selector before the
+  designated symbol. The NaN symbols do not directly construct signaling NaNs.
+  Source NaNs use the i960 standard quiet-NaN significand `1.1000...00`:
+  binary32 fraction `0x400000`, binary64 fraction `0x8000000000000`, and
+  Intel 80-bit extended real significand `0xc000000000000000` with its explicit
+  integer bit. Exponents are all ones, all fraction bits below the quiet bit are
+  zero, and each source NaN's sign bit is zero. These symbols do not assign other
+  quiet-NaN bit patterns.
   An overflowing finite decimal cannot produce an infinity value.
   The parsing passes need enough decimal-source information even if a scanner token's
   value is already rounded to binary64. This does not specify a change to `next-token`
@@ -273,13 +277,13 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   escape from a value-used body. Variable-held `b` targets and branch-if taken destinations remain
   limited to active bodies. This does not specify a general lazy-body form, an implicit taken-arm
   join, or a new machine-address branch operand.
-- Aside from reserved `TRUE` and `FALSE` and the future designated special-value symbols above,
+- Aside from reserved `TRUE` and `FALSE` and the designated special-value symbols above,
   bare symbols are values distinct from strings: `ready` and `"ready"` have different lexical
   kinds. A symbol in the head position names an operation; an ordinary symbol in an operand
   position is a symbol value, not an implicit label reference. `TRUE` and `FALSE` instead
-  denote Boolean values. Once named, the infinity and NaN symbols will instead denote
-  floating-point values. Variables such as `?name` refer to bindings. No compile-time
-  type checker is required by this structural layer; later passes may apply operand rules.
+  denote Boolean values. The designated infinity and NaN symbols denote floating-point
+  values. Variables such as `?name` refer to bindings. No compile-time type checker
+  is required by this structural layer; later passes may apply operand rules.
 - `?name` and `$?name` refer to the same variable in a context; the `$?` spelling alone does not
   convert its current value into a multifield or change an operand's accepted value kinds.
   `?*name*` and `$?*name*` designate bindings outside the current routine, irrespective of whether

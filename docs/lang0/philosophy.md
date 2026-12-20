@@ -86,7 +86,10 @@ constructs can appeal for missing semantics.
   `integer`, `ordinal`, `real`, `long real`, `extended real`, `byte ordinal`, `byte integer`, 
   `short integer`, `short ordinal`, `quad ordinal`, `long integer`, `long ordinal`, and `triple ordinal`. 
   Not all builtin functions are directly associated with a specific i960 instruction but a large 
-  number of them do.
+  number of them do. Layer 0 includes `float-format`, which selects a primitive floating-point
+  source format before rounding. Higher-layer wrappers can make that selection more concise:
+  `(binary32 1.5)` expands to `(float-format binary32 1.5)`; analogous wrappers for the other
+  formats are intended, with their names and exact higher layers still open.
 - **Layer 1: higher-level type descriptions.** This layer begins the design of types such as
   Boolean, symbol, and string. Binary `logical-and` and `logical-or` belong here; each takes exactly
   two Boolean operands and short-circuits left-to-right. The second operand and its effects do not

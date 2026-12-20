@@ -23,13 +23,19 @@ an ordinal with the same bits. A different floating-point width requires an expl
 source choice where supported. Neither a consuming operation nor a function boundary
 implicitly reinterprets or changes the width of an already typed value.
 
-For finite decimal text, a dedicated headed format-selection form chooses binary32,
-binary64, or extended real before source rounding. The same headed form selects the
-format of a designated infinity or quiet-NaN symbol, constructing that source value
-directly in the chosen format. Explicitly selecting binary64 for either kind of source
-has the same value and source type as its bare binary64 default; no already typed
-binary64 value is converted. The form's head, operand order, and format names remain
-open; no literal suffix or general type-ascription form is established here.
+For finite decimal text, the Layer 0 `float-format` form chooses binary32, binary64,
+or extended real before source rounding. The same form selects the format of a
+designated infinity or quiet-NaN symbol, constructing that source value directly in
+the chosen format. Explicitly selecting binary64 for either kind of source has the
+same value and source type as its bare binary64 default; no already typed binary64
+value is converted. The format selector comes first, followed by the decimal
+literal or designated special-value symbol; no reversed ordering is accepted.
+A higher-layer `binary32` wrapper expands before rounding as
+`(binary32 1.5)` → `(float-format binary32 1.5)`. Analogous higher-layer
+wrappers are intended for the other formats; their spellings and exact layer
+placements remain open. The example gives the binary32 selector and its expansion
+shape; the remaining selector names are open. No literal suffix or general
+type-ascription form is established here.
 
 The mathematical value denoted by decimal floating-point literal text is rounded directly
 to the nearest representable value in its selected format: binary64 by default, or
@@ -84,18 +90,17 @@ ordinal zero, not a distinct signed-zero value. Nor does it permit a nonzero dec
 to round to a signed zero instead of producing the underflow source error above.
 
 Positive and negative infinity and NaN are available as explicit floating-point source
-values in binary32, binary64, and Intel 80-bit extended real. Each format has distinct
-designated symbols for positive and negative infinity; neither sign requires negating
-the other symbol. Their spellings will be chosen later, not taken from finite decimal
-literal text or quoted strings. The designated symbols denote floating-point values
-rather than ordinary symbol data. Bare infinity and quiet-NaN symbols denote binary64
-values; binary32 and extended-real values require explicit format selection, not
-contextual selection by a consumer or function result declaration. The symbol
-spellings remain open; the headed format-selection form above selects their other
-formats. A finite decimal literal that overflows its selected format remains a
-source error; it cannot produce infinity instead. The designated NaN symbols
-produce quiet NaNs only in all three formats; they do not directly construct
-signaling NaNs. Each source NaN uses the i960 standard quiet-NaN significand
+values in binary32, binary64, and Intel 80-bit extended real. Bare
+`POSITIVE-INFINITY` and `NEGATIVE-INFINITY` denote the two distinct binary64 infinities;
+neither sign requires negating the other symbol. Bare `QUIET-NAN` and `QNAN` are
+equivalent spellings for the same designated binary64 quiet NaN. These reserved
+symbols denote floating-point values rather than ordinary symbol data or quoted
+strings. `float-format` with the selector first constructs the corresponding value
+directly in binary32 or extended real; a consumer or result declaration cannot
+select that format implicitly. A finite decimal literal that overflows its selected
+format remains a source error; it cannot produce infinity instead. The designated
+NaN symbols produce quiet NaNs only in all three formats; they do not directly
+construct signaling NaNs. Each source NaN uses the i960 standard quiet-NaN significand
 `1.1000...00`: the quiet fraction bit is one and every lower fraction bit is
 zero. The sign bit is zero in every format. The exact fields are:
 
@@ -132,8 +137,8 @@ A function result declaration does not change its width, even if the numeric val
 could also be represented at the declared precision. For example, a final `1.5` does not
 satisfy a declared 32-bit floating-point result merely because `1.5` is representable there.
 The source must explicitly produce the declared type, including by explicitly selecting
-the 80-bit format for an eligible literal when that is the desired type. The form's
-exact syntax and precision-conversion rules beyond runtime rounding remain open.
+the 80-bit format for an eligible literal when that is the desired type. The remaining
+`float-format` syntax and precision-conversion rules beyond runtime rounding remain open.
 A 64-bit float result declaration may match the bare literal's default type under
 the normal exact-result rule; the result declaration never silently selects
 extended real.
@@ -189,12 +194,12 @@ Neither rule defines a source spelling for signaling NaNs.
 ## Boundaries
 The names and other admissible widths of ordinal and integer types, source syntax for explicit
 literal typing, and the treatment of unsupported wider values remain open. For floating-point
-literals, other diagnostics, the infinity and NaN symbols and other special-value
-spellings, remaining exceptional operation behavior, other widths, and explicit
-precision-change rules beyond runtime rounding remain open. The binary32, binary64, and
-Intel 80-bit extended formats themselves are fixed; this does not settle all operations
-on their values, any runtime overflow or underflow rule, or the representation
-and footprint of extended-real results at function boundaries. Encoded EFA fields
+literals, other diagnostics, other special-value spellings, remaining exceptional
+operation behavior, other widths, and explicit precision-change rules beyond runtime
+rounding remain open. The binary32, binary64, and Intel 80-bit extended formats
+themselves are fixed; this does not settle all operations on their values, any
+runtime overflow or underflow rule, or the representation and footprint of
+extended-real results at function boundaries. Encoded EFA fields
 still use their own numeric range and constant rules; their names `offset` and
 `displacement` do not retag the literal, and an i960 instruction's immediate
 range does not limit all lang0 ordinal literals. No routine-header grammar or new
