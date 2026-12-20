@@ -88,7 +88,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   conversion-specific contracts; source-symbol payloads and arithmetic propagation
   do not settle it. Finite runtime overflow and nonzero-to-zero underflow have
   deferred result, flag, and fault behavior, distinct from source-decimal errors.
-  The explicit conversion head is `convert`; its operand syntax and other
+  The explicit conversion is target-first
+  `(convert <target-type> <value-expression>)`; target-type spelling and other
   exceptional cases remain open.
 - Lang0 execution enables the i960 floating invalid-operation mask (AC bit 26) for
   floating-point arithmetic. An arithmetic floating-point instruction encountering
@@ -262,8 +263,10 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   are binary64 and a 64-bit ordinal. Such views preserve signaling-NaN patterns
   without quieting them or performing floating-point arithmetic. The explicit
   `write-through` head immediately updates a mutable location through its view
-  without changing the binding's original type. Target-type notation, full
-  operand syntax, and other viewable kinds remain open.
+  without changing the binding's original type. `bit-view` and `convert` put
+  the target type before the value expression; `write-through` puts the viewed
+  mutable target before the value and yields the value supplied for writing.
+  Target-type spellings and other viewable kinds remain open.
 - A head is the initial symbol in a form, not an optional body name following it. `progn` is the
   established layer-0 head for an eager ordered body, whether anonymous or named; its optional
   `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings
@@ -336,8 +339,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   consuming site must accept every result that can reach it. A function's normally completing
   paths must still match its declared result type and footprint. An explicit Boolean-to-numeric
   conversion yields a 32-bit ordinal, 0 from `FALSE` and 1 from `TRUE`; neither conversion direction
-  is implicit. The conversion head is `convert`; operand and target-designator syntax
-  and Boolean runtime representation remain open.
+  is implicit. The target-first form is `(convert <target-type> <value-expression>)`;
+  target-type spellings and Boolean runtime representation remain open.
 - A variable reference such as `?x` names a binding visible for its lexical scope, not inherently a
   physical memory slot or register. `bind` creates the binding if needed or changes its current
   value. The compiler may describe that value as data, an address, or the separately accessible
@@ -445,7 +448,7 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   not assign an ordinal source type to every wide load or instruction result. Fixed-width wide
   values are distinct from general multifields: neither `?words` nor `$?words` converts a wide
   result into a multifield. Changing the variable spelling cannot satisfy a multifield-only
-  consumer. Explicit wide-to-multifield conversion is deferred;
+  consumer. Explicit wide-to-multifield and multifield-to-wide-ordinal conversions are deferred;
   other conversion directions remain open. Construction's lowering remains open; wider values may
   be added in a future extension. A proposed register-group list view with load/store-like element
   access is deferred and is not established by a wide-to-multifield conversion.

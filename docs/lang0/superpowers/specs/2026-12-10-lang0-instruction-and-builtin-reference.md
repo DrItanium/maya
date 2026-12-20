@@ -215,8 +215,10 @@ rather than inferred for the whole catalog.
   encode a signaling NaN without triggering floating-point arithmetic or an
   invalid-operation flag. `convert` computes a separate value, while
   `write-through` explicitly changes a mutable location through an immediately
-  used view without retagging it. Full operand syntax and other supported type
-  kinds remain open.
+  used view without retagging it. `bit-view` and `convert` put the target type
+  before their value expression; `write-through` puts the viewed mutable target
+  before the value and yields the value supplied for writing. Type-designator
+  spellings and other supported type kinds remain open.
   Exact CLIPS-inspired restriction grammar, accepted type vocabulary, remaining proof criteria for
   indirect calls, layout declaration details, and result-type grammar remain open. Method
   overloading is not established.
@@ -304,8 +306,8 @@ rather than inferred for the whole catalog.
   already materialized 1/0 word. To use the numeric result as a higher-layer `if` condition, source
   must explicitly convert it to Boolean: zero yields Boolean `FALSE`, and nonzero yields Boolean
   `TRUE`. These are distinct from numeric 0/1 and ordinary symbols. The conversion
-  head is `convert`; its operand and target-designator syntax and Boolean runtime
-  representation remain open, as do final test-if operand spellings and
+  form is `(convert <target-type> <value-expression>)`; target-type spellings and Boolean
+  runtime representation remain open, as do final test-if operand spellings and
   instruction-specific conditions.
 - **Fault-if boundary:** The i960 list also includes `faultno`, `faultg`, and other fault-if CTRL
   instructions that read but do not write AC.cc. Lang0 treats them as effect-only CCR consumers,
@@ -321,15 +323,20 @@ rather than inferred for the whole catalog.
 
 ## Language builtins and selectors
 ### `bit-view`, `convert`, `write-through` — explicit typed-value operations
+- **Source:** `(bit-view <target-type> <value-expression>)` and
+  `(convert <target-type> <value-expression>)` put the target type first;
+  `(write-through (bit-view <target-type> <mutable-location>) <value-expression>)`
+  puts the immediately viewed writable target first.
 - `bit-view` preserves the bits of a value while giving an equal-width target
   interpretation; it never silently converts a numeric value. A view of a mutable
   location can be used immediately by `write-through`, but reading a view never writes.
 - `convert` computes a separate value under an individually supported source/target
   pair's contract. Its head does not make every possible conversion pair legal.
 - `write-through` changes the original mutable location's bits through the view
-  without retagging its binding; it creates no persistent writable alias.
-- Target-type notation, operand order, accepted write operations, and result
-  behavior for `write-through` remain open. See the
+  without retagging its binding; it creates no persistent writable alias and
+  yields the supplied value, not `void` or a readback.
+- Target-type spellings, other accepted write operations, and remaining effect
+  details remain open. See the
   [typed-value design](2026-12-18-lang0-typed-value-views-and-conversions-design.md).
 
 ### `float-format` — Layer 0 floating-point source-format selection
@@ -401,7 +408,8 @@ rather than inferred for the whole catalog.
   result, not a writable alias; the special `addc`/`subc` projections remain separate. A wide value
   is not a multifield: `?words` and `$?words` name the same binding without converting its value.
   A multifield-only consumer cannot accept a wide value simply because it is spelled `$?words`.
-  Explicit wide-to-multifield conversion is deferred; other conversion directions are not settled.
+  Explicit wide-to-multifield and multifield-to-wide-ordinal conversions are deferred;
+  other conversion directions are not settled.
   Constructor lowering and future wider constructions remain open.
 
 ### `replace-lane` — established wide-value update, open lowering
@@ -523,9 +531,10 @@ rather than inferred for the whole catalog.
   `TRUE`, independent of the receiving context. An `if` may have different result types on
   different paths; a use must accept every result that can reach it, and a function's normal
   completions must still match its declared result type and footprint. Neither conversion direction
-  permits implicit numeric/Boolean operand coercion. The conversion head is `convert`;
-  its operand and target-designator syntax, Boolean runtime representation, complete
-  `if` source spelling, and heads of other body-bearing forms remain open.
+  permits implicit numeric/Boolean operand coercion. The target-first form is
+  `(convert <target-type> <value-expression>)`; target-type spellings, Boolean runtime
+  representation, complete `if` source spelling, and heads of other body-bearing forms
+  remain open.
 - `progn` is the established layer-0 head for an eagerly executed ordered body. It owns its bindings
   and may be anonymous or optionally named; when present, `[name]` immediately follows `progn`,
   before the ordered forms. `body` is the established head for a branch-if's inline deferred taken

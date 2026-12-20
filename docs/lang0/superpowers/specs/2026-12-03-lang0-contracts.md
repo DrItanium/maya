@@ -64,9 +64,10 @@ its current value or performs a conversion. `(bind $?words (ldq ...))` may bind 
 the `$?words` spelling does not make it a multifield. A consumer requiring a multifield cannot
 accept that wide value through either spelling without a separately specified explicit conversion.
 Conversely, a multifield does not become a supported-width wide value by changing its variable
-spelling. Explicit wide-to-multifield conversion is deferred; this does not decide other conversion
-directions. If a future explicit value conversion is supported, it uses the `convert` head;
-its operand syntax and contract remain open.
+spelling. Explicit wide-to-multifield and multifield-to-wide-ordinal conversions are both
+deferred; this does not decide other conversion directions. If either is supported later, it
+uses target-first `(convert <target-type> <value-expression>)` under its own contract.
+
 The distinct proposal to view a register group as a list of elements accessible through
 load/store-like operations is deferred; it establishes neither a multifield conversion nor a
 memory-access contract.
@@ -360,6 +361,10 @@ item cannot return that item from the routine. `TRUE` and `FALSE` are reserved f
 distinct Boolean type, not ordinary symbol values. `FALSE` is not a general fallback for missing
 routine results or `void` forms.
 
+**Direction established for `write-through`:** A target-first write through an immediately used
+view of a mutable location yields the value supplied for writing, not `void` or a readback of
+the original location. It does not retag that location or create a persistent writable alias.
+
 **Direction established for bare numeric literals:** An ordinary bare integral literal defaults
 to a word-width type: values of zero or greater are 32-bit ordinal, and negative values are
 32-bit integer. Integral `-0` is accepted as value zero, defaults to a 32-bit ordinal, and has no
@@ -398,7 +403,7 @@ conversion remains deferred to conversion-specific contracts rather than inherit
 the source-symbol or arithmetic NaN rules. Finite runtime values too large for the
 destination or rounding from nonzero to zero have deferred result, flag, and fault
 contracts; source-decimal overflow and underflow errors do not apply to conversions.
-Conversion syntax and other exceptional cases remain open.
+Target-type spellings and other exceptional cases remain open; `convert` puts its target first.
 
 If the selected-format rounding of a finite decimal would overflow to infinity, the
 literal is a source error, not an infinity or an implicitly widened value. A bare
@@ -544,10 +549,11 @@ numeric expression, including a test-if instruction's 1/0 word, is not implicitl
 condition; a Boolean is not implicitly a numeric operand. Machine instructions and core numeric
 operators do not directly emit Boolean values. A CCR-only reference is not a number and cannot be
 converted by this numeric rule; layer-0 branch-if still tests live CCR state through its own
-instruction-specific condition. The conversion head is `convert`; its operand and
-target-designator syntax, Boolean runtime representation, other Boolean-producing
-forms' spellings, and floating-point conversion remain open. This preserves
-the established `if`-specific Boolean `FALSE` result and `void` handling.
+instruction-specific condition. The target-first form is
+`(convert <target-type> <value-expression>)`; target-type spellings, Boolean runtime
+representation, other Boolean-producing forms' spellings, and floating-point conversion
+remain open. This preserves the established `if`-specific Boolean `FALSE` result and
+`void` handling.
 
 **Direction established for Layer 1 Boolean connectives:** `logical-and` and `logical-or`
 each take exactly two Boolean operands. Evaluate the first operand; conjunction yields `FALSE`
@@ -836,8 +842,10 @@ location through an immediately used view without retagging its binding. Equal-w
 integer and ordinal values are viewable in both directions, as are binary64 and a
 64-bit ordinal. A 64-bit ordinal-to-binary64 view accepts every bit pattern,
 including signaling NaNs, without floating-point arithmetic or invalid-operation
-behavior at view time. Operand syntax and other supported type kinds remain open. This
-does not add CLIPS-style method overloading. Accepted type vocabulary, restriction grammar,
+behavior at view time. `bit-view` and `convert` take the target type first; `write-through`
+takes the viewed mutable target before the value and yields the value written. Target-type
+spellings and other supported type kinds remain open. This does not add CLIPS-style method
+overloading. Accepted type vocabulary, restriction grammar,
 remaining proof criteria for indirect calls, layout syntax and checking details, and return details
 beyond the fixed footprint and declared source result type remain open. Each admissible source
 result type has exactly one return-register footprint; a declared count inconsistent with that
@@ -869,7 +877,8 @@ and remaining stack-block details, other register preservation, direct nested ac
 parent locals, proof criteria for indirect calls, function-value lifetime, and details of
 dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
 argument expansion remain separate deferred designs. The typed-value draft sketches viewing
-and conversion; their heads are set, but full operand forms remain open.
+and conversion; their heads and operand orders are set, while target-type spellings and
+remaining accepted operands remain open.
 Target-first source evaluation does not force use of the machine `call` opcode or place the machine
 call before argument computations.
 

@@ -49,21 +49,22 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary symbol
    values. Converting Boolean `FALSE` or `TRUE` to a numeric word also requires an explicit
    conversion, yielding 0 or 1, respectively, as a 32-bit ordinal regardless of the receiving
-   context. The conversion head is `convert`; its operand and target-designator syntax and
-   Boolean runtime representation remain open.
+   context. Conversion uses `(convert <target-type> <value-expression>)`; the target-type
+   spelling and Boolean runtime representation remain open.
    Fixed-width lane groups are distinct from multifields: `?words` and `$?words` name the same
    binding, and neither spelling converts its current value. A multifield-only operand cannot accept
-   a wide value just because its variable is spelled `$?words`; explicit wide-to-multifield
-   conversion is deferred. Layer 1 begins the higher-level descriptions of Boolean, symbol, and
-   string types. Its binary `logical-and` and `logical-or` each take exactly two Boolean operands and
-   short-circuit: evaluate the left operand first, skipping the right operand and its effects if the
-   result is already known. Layer 1 also includes unary Boolean negation and direct equality of two
-   Boolean values; their source spellings remain open. Differently named conjunction and disjunction
-   forms above Layer 1 accept any positive number of Boolean operands and compose the binary
-   operations while preserving left-to-right short-circuiting. With one operand, they evaluate it
-   once and yield its Boolean value; zero operands are invalid at both layers. These operations are
-   distinct from numeric bitwise operations. Whether the currently unused `~` connective-constraint
-   token can denote Boolean negation is a later question; no role for `&` or `|` is assigned here.
+   a wide value just because its variable is spelled `$?words`; explicit wide-to-multifield and
+   multifield-to-wide-ordinal conversions are both deferred. Layer 1 begins the higher-level
+   descriptions of Boolean, symbol, and string types. Its binary `logical-and` and `logical-or`
+   each take exactly two Boolean operands and short-circuit: evaluate the left operand first,
+   skipping the right operand and its effects if the result is already known. Layer 1 also includes
+   unary Boolean negation and direct equality of two Boolean values; their source spellings remain
+   open. Differently named conjunction and disjunction forms above Layer 1 accept any positive
+   number of Boolean operands and compose the binary operations while preserving left-to-right
+   short-circuiting. With one operand, they evaluate it once and yield its Boolean value; zero
+   operands are invalid at both layers. These operations are distinct from numeric bitwise
+   operations. Whether the currently unused `~` connective-constraint token can denote Boolean
+   negation is a later question; no role for `&` or `|` is assigned here.
    The higher-layer conjunction and disjunction names remain open.
 
    An arithmetic operand position uses the current data value of `?x` directly, without a separate
@@ -72,17 +73,18 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Other operand positions and any additional selectors remain open; see
    [binding versus operand](superpowers/specs/2026-12-03-lang0-contracts.md#1-binding-versus-operand).
 
-   The `bit-view` head names explicit, same-width bit-preserving reinterpretation;
-   `convert` instead computes a separate value without mutating the original binding.
-   Equal-width integer and ordinal values, and binary64 and a 64-bit ordinal, may
-   be viewed as each other's bits in either direction. A view of a 32-bit ordinal
-   as binary32 or a 64-bit ordinal as binary64 preserves every pattern, including
-   signaling NaNs, without quieting or raising floating invalid-operation behavior.
+   `(bit-view <target-type> <value-expression>)` names explicit, same-width bit-preserving
+   reinterpretation; `(convert <target-type> <value-expression>)` instead computes a separate
+   value without mutating the original binding. Equal-width integer and ordinal values, and
+   binary64 and a 64-bit ordinal, may be viewed as each other's bits in either direction. A view
+   of a 32-bit ordinal as binary32 or a 64-bit ordinal as binary64 preserves every pattern,
+   including signaling NaNs, without quieting or raising floating invalid-operation behavior.
    Immediate `write-through` through a view of a mutable binding changes its bits
    without changing its original source type; through a binary32 view of a mutable
    ordinal binding it accepts every pattern and is not floating-point arithmetic.
-   The complete operand syntax, type names, other viewable kinds, and remaining
-   conversion-pair contracts remain open.
+   Target-first `(write-through (bit-view <target-type> <mutable-location>) <value-expression>)`
+   yields the supplied value, not a readback. Target-type spellings, other viewable kinds, and
+   remaining conversion-pair contracts remain open.
 
    Layer 0 `address-of-global` explicitly obtains a mutable global's address and produces a
    distinct address source type rather than an ordinal, although each has a one-register, 32-bit
@@ -245,8 +247,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
    floating-point value is not implicitly treated as ordinal bits for bit-oriented use. The
    [typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md)
-   details `bit-view`, `convert`, and `write-through`; their operand syntax and other
-   supported type kinds remain open.
+   details `bit-view`, `convert`, and `write-through`; their operand orders are settled, while
+   type-designator spellings and other supported type kinds remain open.
    This does not introduce method overloading. Every function explicitly declares its source
    result type (or `void`) and fixed zero-to-four-register return footprint, including functions
    with available bodies and functions exposed only by external declarations. An omitted result
@@ -307,8 +309,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    payload conversion remains deferred to conversion-specific contracts, not
    determined by source symbols or arithmetic NaN propagation. Results, flags, and
    faults for finite runtime conversion overflow or nonzero-to-zero underflow are
-   deferred; source-decimal errors do not determine them. The `convert` head is
-   established, but its operand syntax and other exceptional cases remain open.
+   deferred; source-decimal errors do not determine them. The target-first `convert`
+   form is established, but target-type spellings and other exceptional cases remain open.
    A finite decimal literal whose
    selected-format rounding would overflow to infinity is a source error, not
    an infinity or an implicitly widened value. An extended-real literal must be
@@ -492,8 +494,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     post-expression value. This retains nested changes to other lanes rather than restoring an
     earlier snapshot. `lane` remains a read-only projection. Wide values are not multifields, and
     switching between `?name` and `$?name` does not convert either kind of value. Explicit
-    wide-to-multifield conversion is deferred; other conversion directions and contracts,
-    replacement lowering, and exact alignment and register-group constraints remain open.
+    wide-to-multifield and multifield-to-wide-ordinal conversions are deferred; other conversion
+    directions and contracts, replacement lowering, and exact alignment and register-group
+    constraints remain open.
 10. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, and state at control-flow merges. Specify
     a separate explicit AC.cc-pattern materialization form plus target-specific `modac` operands and
