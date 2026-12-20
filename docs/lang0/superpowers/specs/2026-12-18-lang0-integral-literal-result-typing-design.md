@@ -164,8 +164,11 @@ A function result declaration does not change its width, even if the numeric val
 could also be represented at the declared precision. For example, a final `1.5` does not
 satisfy a declared 32-bit floating-point result merely because `1.5` is representable there.
 The source must explicitly produce the declared type, including by explicitly selecting
-the 80-bit format for an eligible literal when that is the desired type. The remaining
-`float-format` syntax and precision-conversion rules beyond runtime rounding remain open.
+the 80-bit format for an eligible literal when that is the desired type. The selector-first
+`float-format` form is settled; the wrappers' exact higher-layer placements remain open.
+Conversion rules for other pairs and exceptional cases beyond the established
+binary32-to-binary64 finite and NaN guarantees remain open.
+
 A 64-bit float result declaration may match the bare literal's default type under
 the normal exact-result rule; the result declaration never silently selects
 extended real.

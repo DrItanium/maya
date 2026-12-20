@@ -83,7 +83,8 @@ rather than inferred for the whole catalog.
   reruns the producer or reads AC.cc into a word. The register-only arithmetic preservation rule
   retains a reached instruction even if its outputs are unused; consuming either component
   prevents the unused-outputs warning. This does not replace its required live input CCR reference.
-- **Still open:** Final source arity and a separate explicit AC.cc-pattern materialization form.
+- **Still open:** Final `addc`/`subc` source arity. The separate `read-cc` form below already
+  specifies explicit AC.cc-pattern materialization.
 
 ### `ld` / `ldq` and `st` / `stq` — MEM instructions; established common operand contracts
 - **Machine:** The i960 list records word and quad load/store instructions as MEM format, with an
@@ -307,7 +308,7 @@ rather than inferred for the whole catalog.
   EFA draft. Whether branch forms accept an EFA at all, and any instruction-specific restrictions,
   remain separate decisions.
 
-### Conditional branches and test-if instructions — CTRL / COBR catalog candidates
+### Conditional branches and test-if — established `be`/`bne`, other heads open
 - The i960 list includes `be`/`bne`/`bg` and other conditional branches in CTRL format,
   and `teste` and other test-if instructions in COBR format. `be` and `bne` are the
   established source heads for equal- and not-equal-condition branch-ifs. Each consumes
@@ -640,18 +641,19 @@ rather than inferred for the whole catalog.
   `progn` produces its value by reaching its final form; there is no early value-completion
   operation for it now.
 - The named-body draft establishes the branch-if's `(body ...)` taken-arm head, where optional
-  `[name]` immediately follows `body` before the ordered forms. It also explores `(b [name])` or
-  `(b ?destination)` as **source-level** transfers. An explicit `b` terminates control flow at its
-  source location; it produces neither an ordinary value nor a normally completing `void` result, so
-  later forms are not reached on that transfer path even if another path can reach them. A form
-  proven unreachable on every valid path currently warns rather than failing solely for deadness;
-  being skipped on only one path does not suffice. A directly named `b` in an already selected arm
-  may exit forward to a visible lexically later eager named `progn` used only for effects. A directly
-  named `b` in an ordinary effect-only eager `progn` may also enter a later eager sibling in the same
-  immediate parent, used only for effects. Both cases require valid bindings on every reaching path,
-  live explicit CCR references, and no escape from a value-used body. Otherwise branches are limited
-  to the current active or an active enclosing body: this includes `(b ?destination)` and a
-  branch-if's directly named or proven variable-held taken destination. A local variable must
+  `[name]` immediately follows `body` before the ordered forms. It also establishes `(b [name])`
+  and `(b ?destination)` as **source-level** transfers. An explicit `b` terminates control flow
+  at its source location; it produces neither an ordinary value nor a normally completing `void`
+  result, so later forms are not reached on that transfer path even if another path can reach
+  them. A form proven unreachable on every valid path currently warns rather than failing solely
+  for deadness; being skipped on only one path does not suffice. A directly named `b` in an
+  already selected arm may exit forward to a visible lexically later eager named `progn` used
+  only for effects. A directly named `b` in an ordinary effect-only eager `progn` may also enter
+  a later eager sibling in the same immediate parent, used only for effects. Both cases require
+  valid bindings on every reaching path, live explicit CCR references, and no escape from a
+  value-used body. Otherwise branches are limited to the current active or an active enclosing
+  body, including `(b ?destination)` and a branch-if's directly named or proven variable-held
+  taken destination. A local variable must
   satisfy the pre-execution single-target proof; a branch-if's taken edge to such a destination
   terminates that path as `b` does, while its false edge continues. These are not automatically
   identical to i960 instruction operands or raw machine addresses, and neither forward case adds a

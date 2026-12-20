@@ -438,8 +438,8 @@ so re-entry executes them again:
 When `bne` is taken, control restarts `[check]`; it does not select an inline taken body. When it is
 not taken, execution continues after the `progn`. The binding of `?i` belongs to the enclosing
 routine, so the update persists across re-entry; any binding owned by `[check]` would instead start
-fresh. This illustration does not fix the result type's spelling or the `bne` source head;
-the equal-condition `be` head is established separately.
+fresh. This illustration does not fix the result type's spelling; `be` and `bne` are both established
+branch-if heads.
 
 The named destination in this illustration could instead be a visible local `?destination` bound to
 `[check]`, provided the single-target proof establishes `[check]` on every path where `bne` is
@@ -681,10 +681,9 @@ not taken, execution reaches its last form and normally completes with the curre
 ```
 
 Each taken edge skips the final `?count` and supplies no result to `?result`. The not-taken
-continuation reaches the bottom of `[retry]`, whose final form supplies the value to `bind`. The
-`bne` spelling remains illustrative; no early breakout form is established. Explicit branches from
-bodies used only for their effects remain permitted when their other target and lifetime rules allow
-them.
+continuation reaches the bottom of `[retry]`, whose final form supplies the value to `bind`.
+No early breakout form is established. Explicit branches from bodies used only for their effects
+remain permitted when their other target and lifetime rules allow them.
 
 ## Boundaries inherited from existing contracts
 - The body remains an ordered sequence: observable effects occur in source order except where
@@ -760,9 +759,9 @@ them.
   shadowing is not permitted. The same body name may be reused in non-overlapping lexical scopes. A
   tagged body name resolves throughout its parent scope without a forward declaration, including
   before its body appears in source; resolution alone does not permit a branch to an ineligible
-  target. What is the exact name position for a routine's implicit body, and what are the other
-  conditional-branch heads? The equal-condition branch-if uses `be`, with its CCR selection before
-  its one taken destination. The lifetime/extent of the translation-unit scope for top-level named
+  target. What is the exact name position for a routine's implicit body, and what are the conditional
+  branch heads beyond `be` and `bne`? Both established heads select a live CCR value before their
+  one taken destination. The lifetime/extent of the translation-unit scope for top-level named
   bodies is deferred; naming across translation units remains open. Directly named and proven
   single-target local-variable alternatives are established; genuinely runtime-selected
   non-function body targets remain deferred.

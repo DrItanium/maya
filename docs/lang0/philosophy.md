@@ -3,8 +3,8 @@
 Status: Design philosophy for evaluating lang0 proposals, not a complete grammar or an
 implementation specification. The examples below illustrate existing directions; `progn` is the
 settled layer-0 head for an eager ordered body, and `body` is the settled head specifically for a
-branch-if's inline deferred taken arm. Both place an optional name immediately after the head; other
-spellings remain provisional.
+branch-if's inline deferred taken arm. Both place an optional name immediately after the head;
+spellings not established in the focused drafts remain provisional.
 
 ## Intent
 
@@ -87,19 +87,19 @@ constructs can appeal for missing semantics.
   `short integer`, `short ordinal`, `quad ordinal`, `long integer`, `long ordinal`, and `triple ordinal`. 
   Not all builtin functions are directly associated with a specific i960 instruction but a large 
   number of them do. Layer 0 includes `float-format`, which selects a primitive floating-point
-  source format before rounding. Higher-layer wrappers can make that selection more concise:
-  `(binary32 1.5)` expands to `(float-format binary32 1.5)`; analogous wrappers for the other
-  formats are intended, with their names and exact higher layers still open.
+  source format before rounding. Higher-layer wrappers `binary32`, `binary64`, and `extended-real`
+  make that selection more concise: `(binary32 1.5)` expands to `(float-format binary32 1.5)`.
+  Their exact higher-layer placements remain open.
 - **Layer 1: higher-level type descriptions.** This layer begins the design of types such as
   Boolean, symbol, and string. Binary `logical-and` and `logical-or` belong here; each takes exactly
   two Boolean operands and short-circuits left-to-right. The second operand and its effects do not
-  execute once the result is known. Unary Boolean negation and equality of two Boolean values also
-  belong here; their source spellings are open. This describes source behavior, not a new machine
-  instruction or an assigned use of the currently unused connective-constraint tokens. Whether
-  `~` can express Boolean negation remains a later question.
+  execute once the result is known. Unary `logical-not` and direct Boolean equality
+  `logical-equal` also belong here. This describes source behavior, not a new machine instruction or
+  an assigned use of the currently unused connective-constraint tokens. Whether `~` can also express
+  Boolean negation remains a later question.
 - **Other higher-layer constructs:** These express more convenient constructs using lower-layer
-  capabilities. Differently named Boolean conjunction and disjunction forms above Layer 1 accept
-  any positive number of operands by composing the binary operations, preserving left-to-right
+  capabilities. `logical-all` and `logical-any` above Layer 1 accept any positive number of Boolean
+  operands by composing binary conjunction and disjunction, preserving left-to-right
   short-circuiting; a single operand is evaluated once and returned. Functions, for example, are
   higher-layer syntactic sugar rather than an unexplained compiler-level primitive. The precise
   placement of these variadic forms, `if`, and functions, the full Layer 1 type contracts, the

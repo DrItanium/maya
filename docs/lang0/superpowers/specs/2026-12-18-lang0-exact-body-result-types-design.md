@@ -31,12 +31,16 @@ without normally completing do not supply a result on that edge. This does not a
 or change the selected deferred body's explicit-exit requirement.
 
 ## Boundaries
-Matching source type identity need not require identical spelling if later alias rules establish
-that two type names denote the same type; no such alias rules are fixed here. The fixed
-return footprints for address, Boolean, and admitted numeric types, including 64-, 96-, and
-128-bit ordinals, are specified in the
+Type aliases are transparent to canonical source-type identity: different spellings may match
+when they resolve to the same type. Alias declaration and resolution mechanics remain open.
+
+The fixed return footprints for address, Boolean, eligible first-class function values, and
+admitted numeric types, including 64-, 96-, and 128-bit ordinals, are specified in the
 [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
-Other accepted result types, their footprint assignments, and other literal typing remain open.
+An eligible first-class function value may be returned in `g0` as an opaque one-register value;
+a nested function needing parent-local captures is not eligible for this yet. Other accepted
+result types, their footprint assignments, and other literal typing remain open.
+
 A directly final bare integral literal may take a compatible type and width from the result
 declaration instead of its ordinary word-width default, without changing its ordinal or integer
 category. A final `bind` or store does not pass that context into its operand; see the

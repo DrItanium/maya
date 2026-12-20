@@ -604,8 +604,12 @@ and returns the loaded four-word value as the routine's result.
   after variable names, and optional layout mappings identify variables by name.
   Specify type-designator grammar and inner register mappings. The value-then-address
   store order is also settled.
-- How are nonlocal bindings declared and resolved across a unit versus external linkage? How should
-  the earlier `$?*…*` direct-register idea relate to the discussion's multifield-global convention?
+- Layer 0 `global` declares source-file-unit bindings; `$?*name*` and `?*name*` denote the same
+  binding, not direct register access or an implicit address. An explicit `import` names the
+  exporting unit, while `address-of-global` explicitly obtains a mutable global's address.
+  Other nonlocal declaration kinds, import alias syntax, path resolution, cross-unit identity and
+  linkage mechanics, and any separate macro-expansion feature remain to be specified. The older
+  `cortex/ideas.l0` variable conventions do not override these settled global rules.
 - Which [operand uses](2026-12-03-lang0-contracts.md#1-binding-versus-operand) still need a separate
   selector? `abase` selects an address value inside an effective address, and `lane` selects a
   word value. Neither operation obtains the address of a variable's storage.

@@ -202,8 +202,9 @@ with mismatched result declarations valid or introduce callee-specific adapters.
   other quiet-NaN payload conversions, and possible machine faults or other effects.
 - Decide whether lang0 source can change the inherited AC rounding mode, and if so how;
   no such source operation is established here.
-- Leave **narrowing and widening conversion rules** for future design, including how to describe
-  precision changes beyond the runtime rounding-mode rule, truncation, extension, and the effects
-  of differing source and target widths.
+- Define **remaining narrowing and widening conversion rules** beyond the established
+  binary32-to-binary64 finite and NaN guarantees. Other pairs still need precision-change,
+  truncation, extension, and exceptional-effect contracts; this does not settle the remaining
+  behavior or lowering of binary32-to-binary64 conversion.
 - Decide whether any first-class or escaping typed-alias operation is wanted in a separate design;
   immediate writable views do not establish one.

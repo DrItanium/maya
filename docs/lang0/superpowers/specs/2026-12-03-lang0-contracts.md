@@ -525,11 +525,12 @@ binary64 uses `g0`–`g1`, and Intel 80-bit extended real is admitted using
 `g0`–`g2`. When the final extended-real result is in an FP register, `movre`
 transfers its bits into the return registers. The upper 16 bits of `g2` are
 guaranteed zero; remaining bit-placement and lowering details remain open.
-Exact declaration syntax, type vocabulary, remaining individual
-type-to-footprint assignments, alias resolution, other literal typing, and
-cross-unit identity-resolution and linkage mechanics remain open. Function declarations
-across units match resolved canonical source-type identities, not textual spellings:
-different spellings resolving to one type may match, but the same spelling resolving
+Type-designator grammar, inner register-layout operands, remaining declaration details,
+type vocabulary, remaining individual type-to-footprint assignments, alias resolution,
+other literal typing, and cross-unit identity-resolution and linkage mechanics remain open.
+
+Function declarations across units match resolved canonical source-type identities, not textual
+spellings: different spellings resolving to one type may match, but the same spelling resolving
 to distinct types or equal register footprints does not suffice. The fixed placement applies
 to direct and indirect calls; it does not settle argument placement or other register
 preservation, or alter final-form results and the separate EFA/CCR return
@@ -724,9 +725,13 @@ implicit label references; `TRUE` and `FALSE` are reserved Boolean values.
 left-to-right effect ordering, evaluate the value operand's effects before the address operand's
 effects, then perform the store.
 
-**Still to settle:** Reconcile the remaining variable conventions with the earlier `cortex/ideas.l0`
-sketch, which uses `$?` for macro expansion, `$?*…*` for direct register access, and `?*…*` for
-addresses.
+The earlier `cortex/ideas.l0` sketch uses `$?` for macro expansion, `$?*…*` for direct register
+access, and `?*…*` for addresses; those are not the current variable conventions. `$?*name*`
+and `?*name*` name the same global binding, not a physical register or an implicit address.
+Layer 0 `address-of-global` explicitly obtains an eligible mutable global's address.
+
+**Still to settle:** Any separate macro-expansion feature and remaining nonlocal declaration,
+import-alias, path-resolution, cross-unit identity, and linkage mechanics.
 
 ## 5. Function-call source shape
 **Direction established for function definitions:** `routine` is the function-definition
