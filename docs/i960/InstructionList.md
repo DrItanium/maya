@@ -50,7 +50,7 @@ The following is the list of i960 instructions sorted by opcode.
 | 0x82   |   MEM            | stob       | src,      dst           | 17-139 | Core | No | No |
 | 0x84   |   MEM            | bx         | targ                    | 17-16 | Core | No | No |
 | 0x85   |   MEM            | balx       | targ,     dst           | 17-18 | Core | No | No |
-| 0x86   |   MEM            | calix      | targ                    | 17-29 | Core | No | No |
+| 0x86   |   MEM            | callx      | targ                    | 17-29 | Core | No | No |
 | 0x88   |   MEM            | ldos       | src,      dst           | 17-75 | Core | No | No |
 | 0x8A   |   MEM            | stos       | src,      dst           | 17-139 | Core | No | No |
 | 0x8C   |   MEM            | lda        | src       dst           | 17-77 | Core | No | No |
