@@ -89,6 +89,31 @@ both: lane 1 of the latter yields a CCR value rather than a word.
 Different `addc`/`subc` executions may reach one site if its special projection is valid on each
 path, including lane 1's CCR-liveness proof.
 
+**Worked ordinary `lane` read checks:** Each row concerns one static read unless it explicitly
+names separate sites. `<three-word-wide-value>` describes an already valid ordinary wide-group
+value, not a new source form. Assume word fields and other operands are valid,
+each described path reaches the read, and an `addc` result has a valid live input CCR dependency.
+The check concerns the read site; independent binding diagnostics and other operation contracts
+still apply.
+
+| Case | Operand and index at the read | Check |
+| --- | --- | --- |
+| L1 | `(lane 1 (wide-value (word 1 ?high) (word 0 ?low)))` | Accept: the direct expression has width two; lane 1 selects the word supplied by `?high`, not the second field's position. |
+| L2 | `?words` holds a two-word ordinary group on either reaching path; `(lane 1 ?words)` | Accept: producers may differ, but the width and ordinary-group interpretation agree at this site. |
+| L3 | `?words` holds a two-word ordinary group on one path and a three-word ordinary group on another; `(lane 1 ?words)` | Error at `lane`: index 1 fits both, but this site has no single provable width. |
+| L4 | One `(lane 1 ?words)` site follows a two-word assignment; another follows a three-word reassignment | Accept at both separate sites if each has one proven width; the local need not retain one width for its lifetime. |
+| L5 | `?words` holds two words before `(lane 2 (progn (bind ?words <three-word-wide-value>) ?words))` | Accept: the nested update finishes before the operand is read, leaving a known three-word group at this site. |
+| L6 | `?words` has proven width two; `(lane 2 ?words)` | Error at `lane`: valid indices are 0 and 1. |
+| L7 | `?words` has proven width two; `(lane ?index ?words)` with runtime-dependent `?index` | Error at `lane`: an eventual in-range runtime value is not a provable compile-time-constant index. |
+| L8 | `?words` has proven width two; `(lane ?*slot* ?words)` with imported constant `?*slot*` resolved to 1 | Accept: the imported constant resolves before the static index proof. |
+| L9 | As L8, but imported `?*slot*` is unresolved | Error at `lane`: the index has no runtime fallback. |
+| L10 | `?mixed` may hold a two-word ordinary group or an `addc` result; `(lane 0 ?mixed)` | Error at `lane`: even though both projections yield a word, this site mixes ordinary-group and `addc` interpretations. |
+
+The width check applies after evaluating the operand and its nested effects, not to an earlier
+snapshot of a mutable local. The special `addc`/`subc` interpretation has its separate component
+and live-CCR rules; these rows neither turn it into an ordinary two-word group nor define a
+runtime width or kind dispatch for `lane`.
+
 **Direction established:** `(replace-lane ?target <lane-index> <word-expression>)` replaces one
 selected word lane of an existing two-, three-, or four-word wide value held in a binding. It
 updates that binding's current wide value rather than producing a distinct wide value, preserving
