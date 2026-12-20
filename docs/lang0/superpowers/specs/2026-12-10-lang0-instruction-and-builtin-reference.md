@@ -112,8 +112,9 @@ rather than inferred for the whole catalog.
   complete as `void`, without changing the store's own result or effect; the existing final empty
   eager `(progn)` remains another way to complete without a routine result.
 - **Still open:** Complete load/store instruction inventory, final individual source shapes,
-  width-specific constraints, and lowering details. Older `(address-value ...)` examples predate the
-  EFA rule.
+  width-specific constraints, and lowering details. A source-level machine store through an
+  `address-of-global` result cannot update that global for now; use typed-cell operations.
+  Older `(address-value ...)` examples predate the EFA rule.
 
 ### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
 - **Source:** `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target

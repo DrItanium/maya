@@ -225,14 +225,15 @@ return-footprint rules are established.
 
 An explicitly imported mutable global is also eligible when the exporter supplies stable
 addressable backing: the address identifies that exporting unit's binding, not a copy. Its
-permissions and cross-unit lowering remain open. The explicit result has a
-distinct address source type, not an ordinal, and a fixed one-register, 32-bit footprint; a
-function declaring that type and footprint may return it in `g0`. It remains valid for the
-originating unit instance's program-execution lifetime and exposes shared binding access, not
-a re-export of the global's name. Two address values may be tested for equality by location
-without conversion to ordinals. Address equality has its own source head, distinct from Layer 1
-Boolean equality; its spelling and layer remain open. Address ordering and subtraction are
-unsupported for now.
+remaining permissions and cross-unit lowering remain open. A source-level machine store through
+an `address-of-global` result cannot update that global for now; typed-cell operations must
+perform the update. The explicit result has a distinct address source type, not an ordinal,
+and a fixed one-register, 32-bit footprint; a function declaring that type and footprint may
+return it in `g0`. It remains valid for the originating unit instance's program-execution
+lifetime and exposes access to the shared binding without re-exporting the global's name.
+Two address values may be tested for equality by location without conversion to ordinals.
+Address equality has its own source head, distinct from Layer 1 Boolean equality; its spelling
+and layer remain open. Address ordering and subtraction are unsupported for now.
 No designated null address value exists. Despite their equal footprint, address and ordinal
 do not permit bitwise views in either direction without a further contract. Ordinary integer
 and ordinal arithmetic does not accept addresses. Ordinary global references are not storage

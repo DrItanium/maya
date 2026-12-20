@@ -374,7 +374,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Another unit declares an `import` at translation-unit level to refer to an export. Imports
    permit a local alias and explicitly state the source type and `constant` or `mutable` status,
    both of which must match the export. Their exact grammar, alias spelling, exporter
-   identification, local-name collision rules, and cross-unit type-identity mechanics remain open.
+   identification, other name-collision rules, and cross-unit type-identity mechanics remain open.
+   An imported global's local name, aliased or unchanged, cannot collide with a same-unit `global`
+   declaration; neither shadows the other.
    `bind` may update an explicitly imported mutable global, subject to its declared type, and
    updates the exporting unit's shared binding rather than a copy. A global initializer may use
    same-unit constant globals but may not depend on imported constants for now, even if their
@@ -391,20 +393,25 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Remaining import/export syntax and cross-unit body/function naming remain open. The initial
    global contract assumes single-threaded access; concurrent behavior needs a separate design.
    Layer 0 typed persistent cells have fixed source types and program-execution identity;
-   ordinary mutable global reads and updates use those cells, not raw storage operations.
-   Cell creation, initialization, reads, and updates still need detailed Layer 0 contracts.
+   ordinary mutable global reads and `bind` updates use separate Layer 0 typed-cell read and
+   update source forms, not raw storage operations. The update form is distinct from `bind`.
+   Cell creation, initialization, form spellings, effects, and lowering still need detailed
+   Layer 0 contracts.
    Layer 0 `(address-of-global ?*name*)` takes a direct mutable global-variable token, not an
    arbitrary expression; taking its address requires stable addressable backing throughout that
    unit instance. Constants are not eligible. An imported mutable global is eligible when its
    exporting unit provides stable addressable backing; its address identifies the same binding,
-   not an imported copy. Its permissions and cross-unit lowering remain open. The operation
+   not an imported copy. Its remaining permissions and cross-unit lowering remain open. A
+   source-level machine store through this address cannot update that global for now, even when
+   its value matches the global's declared type; use typed-cell operations instead. The operation
    yields a distinct address-typed result with a fixed one-register, 32-bit footprint. A function
    declaring that type and footprint may return it in `g0`. It remains valid for the originating
    unit instance's program-execution lifetime and exposes shared binding access, not the global's
    name. The result may directly supply EFA `abase` without `ldconst`, but cannot supply EFA
    `index`, whose contribution is a scaled numeric offset.
    The global type vocabulary, remaining declaration grammar, and address lowering remain open.
-   This design does not support runtime-computed initializers.
+   This design does not support runtime-computed initializers. Wide values' global representation
+   and lifetime are deferred, not granted merely by their fixed width.
 
 ### Machine-facing semantics
 
