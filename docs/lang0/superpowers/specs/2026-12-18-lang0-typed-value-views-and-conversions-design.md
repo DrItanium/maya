@@ -57,6 +57,8 @@ This rule concerns fixed-width machine values with a defined bit representation.
 establish that a CCR dependency, an effective-address item, a body or function reference, a
 multifield, or an arbitrary higher-layer object is viewable as raw bits. Nor does it grant a raw
 machine address or an implicit conversion between a fixed-width wide value and a multifield.
+Explicit conversion from a wide value into a multifield is deferred; this does not decide
+other conversion directions or authorize them without individual contracts.
 The distinct address type returned by explicit address-of-global occupies one 32-bit register,
 but neither an address-to-ordinal nor an ordinal-to-address bitwise view is supported for now.
 Matching footprints do not expose address representation or make arbitrary ordinal bits

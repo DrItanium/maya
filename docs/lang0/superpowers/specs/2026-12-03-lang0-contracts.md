@@ -37,19 +37,21 @@ Other operand positions and any additional selectors remain open. This does not 
 
 **Direction established:** Selecting a lane of a wide value yields that word's value, not an
 updatable view or an alias that can be written through. This does not require a physical register
-copy. Layer 0 can also construct a fixed-width wide value from individual word values without first
-performing a wide load. The number of supplied word fields determines the constructed value's width
-in words; width is not a separate choice independent of those fields. Construction currently accepts
+copy. Layer 0 `wide-value` constructs a fixed-width wide value from `(word <index> <expression>)`
+fields without first performing a wide load. For example, `(wide-value (word 1 ?high) (word 0 ?low))`
+supplies a two-word value. The number of supplied word fields determines the constructed value's
+width in words; width is not a separate choice independent of those fields. Construction accepts
 only two, three, or four word fields. Each supplied word explicitly identifies its zero-based lane;
 its lane is not inferred from its position among the supplied words. For N supplied word fields,
 the indices must be exactly 0 through N−1, each appearing once; they need not appear in numerical
 order. Any provably compile-time-constant expression may supply an index if it resolves to the
 required integer lane; literal spelling is not required. Runtime-dependent indices are invalid so
 the compiler can respect the wide register group's placement and alignment constraints. This
-requirement does not make the supplied word values compile-time constants. A constructed wide value
-is accepted wherever a wide value of the same width is accepted, including as the value operand of
-a wide store; its origin does not restrict its consumers. This does not equate fixed-width wide
-values with general multifields.
+requirement does not make the supplied word expressions compile-time constants. Their runtime code
+is generated and executed in written field order, including when the lane indices are 0, 3, 1, 2,
+not numerical lane order. A constructed wide value is accepted wherever a wide value of the same
+width is accepted, including as the value operand of a wide store; its origin does not restrict its
+consumers. This does not equate fixed-width wide values with general multifields.
 
 **Direction established for wide values and multifields:** A fixed-width wide value is not a
 multifield. `?words` and `$?words` refer to the same binding; neither spelling changes the kind of
@@ -57,8 +59,9 @@ its current value or performs a conversion. `(bind $?words (ldq ...))` may bind 
 the `$?words` spelling does not make it a multifield. A consumer requiring a multifield cannot
 accept that wide value through either spelling without a separately specified explicit conversion.
 Conversely, a multifield does not become a supported-width wide value by changing its variable
-spelling. Whether those conversions exist, and their operand syntax and contracts, remain open;
-an eventual explicit value conversion would use the `convert` head.
+spelling. Explicit wide-to-multifield conversion is deferred; this does not decide other conversion
+directions. If a future explicit value conversion is supported, it uses the `convert` head;
+its operand syntax and contract remain open.
 The distinct proposal to view a register group as a list of elements accessible through
 load/store-like operations is deferred; it establishes neither a multifield conversion nor a
 memory-access contract.
@@ -215,13 +218,13 @@ warn. The warning does not change the selected mode or make the source invalid.
 **Deferred:** No general address-value selector has a specified use outside EFA at present. A
 future operation that converts a symbol or named body to a machine address would require its own
 rules for resolution, representation, and validity; this discussion does not add one or make a body
-reference a raw address. The separate explicit address-of-global operation is intended for mutable
-globals only, requiring stable addressable backing when used; constants are not eligible. Its
-source form and lowering remain open, but its result-type and return-footprint rules are established.
+reference a raw address. Layer 0 `address-of-global` explicitly obtains a mutable global's address,
+requiring stable addressable backing when used; constants are not eligible. Its operand syntax and
+lowering remain open, but its result-type and return-footprint rules are established.
 
 An explicitly imported mutable global is also eligible when the exporter supplies stable
 addressable backing: the address identifies that exporting unit's binding, not a copy. Its
-usable source form, permissions, and cross-unit lowering remain open. The explicit result has a
+operand syntax, permissions, and cross-unit lowering remain open. The explicit result has a
 distinct address source type, not an ordinal, and a fixed one-register, 32-bit footprint; a
 function declaring that type and footprint may return it in `g0`. It remains valid for the
 originating unit instance's program-execution lifetime and exposes shared binding access, not
@@ -230,9 +233,9 @@ without conversion to ordinals; address ordering and subtraction are unsupported
 No designated null address value exists. Despite their equal footprint, address and ordinal
 do not permit bitwise views in either direction without a further contract. Ordinary integer
 and ordinal arithmetic does not accept addresses. Ordinary global references are not storage
-addresses. Address-of for other variable storage, other selector spellings, and the source
-spelling and lowering of wide-value construction remain open. Future address subtraction
-would require a separate layout, unit, and provenance contract.
+addresses. Address-of for other variable storage, other selector spellings, and the lowering of
+`wide-value` remain open. Future address subtraction would require a separate layout, unit, and
+provenance contract.
 
 The lowering of `replace-lane` remains open. The full classification of compile-time-constant
 expressions remains a separate open question, not a literal-only restriction for construction or
@@ -247,7 +250,10 @@ operation's own effect. An interpreter and a native compiler must agree. General
 semantic ordering rule, not a required i960 instruction schedule; the compiler may rearrange pure
 computations without changing the observable effect order. Call arguments are an exception: the
 compiler lays out remaining runtime argument-expression code in written expression order, not
-register order, even with explicit placement. EFA fields are another deliberate exception:
+register order, even with explicit placement. `wide-value` fields are another exception:
+the compiler generates and executes runtime code for their word expressions in written field
+order, even for pure expressions, independently of numerical lane order. Compile-time lane
+indices emit no runtime computation of their own. EFA fields are another deliberate exception:
 the compiler emits runtime computations for `abase` and `index` expressions in written field order,
 including pure computations and those with known inputs, so their source order also controls code
 generation. Eligible known portions of ordinary expressions may be evaluated during compilation,

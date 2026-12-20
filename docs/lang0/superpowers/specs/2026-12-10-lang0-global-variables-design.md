@@ -1,6 +1,7 @@
 # lang0 global variables — discussion design
 Status: Agreed source-level direction for discussion, not an approved grammar or implementation
-specification. Declaration spellings below are illustrative. This design extends the
+specification. The `global` declaration head is settled; other declaration details below are
+illustrative. This design extends the
 [lang0 contracts](2026-12-03-lang0-contracts.md),
 [structured-language draft](2026-12-02-i960-structured-language-design.md), and
 [named-body draft](2026-12-09-lang0-named-body-entrances-design.md).
@@ -22,14 +23,15 @@ references or requiring a mutable global initialized from a constant to use a pa
 layout.
 
 ## Declaration and resolution
-A global declaration occurs at translation-unit level, outside all executable bodies. It names a
-`?*name*` binding, explicitly designates that binding **constant** or **mutable**, declares its
-source value type, and supplies an initializer that must be a compile-time-constant expression.
-Neither the designation nor the type is inferred from the initializer's spelling or value; a
-mutable global initialized to `42` remains mutable with its declared type. Both constant and
-mutable globals require a declared type. An omitted designation, type, or initializer is invalid
-in this initial design. The declaration head and qualifier order are deliberately deferred;
-type vocabulary and the remaining declaration grammar within a source file remain open.
+A `global` declaration occurs at translation-unit level, outside all executable bodies. Its
+language layer remains open. It names a `?*name*` binding, explicitly designates that binding
+**constant** or **mutable**, declares its source value type, and supplies an initializer that must
+be a compile-time-constant expression. Neither the designation nor the type is inferred from the
+initializer's spelling or value; a mutable global initialized to `42` remains mutable with its
+declared type. Both constant and mutable globals require a declared type. An omitted designation,
+type, or initializer is invalid in this initial design. Qualifier/type order and other operand
+positions remain deferred; type vocabulary and the remaining declaration grammar within a source
+file remain open.
 
 Within that unit, the declared name resolves in every body, including nested bodies, regardless of
 whether its use precedes the declaration in source order. `$?*name*` denotes the same binding as
@@ -147,17 +149,17 @@ The existing `ldconst` rule still applies where an operand requires a register-v
 known constant: a constant global's value does not implicitly materialize a register for an EFA
 `abase` or `index`. Conversely, a mutable global is not an acceptable compile-time-constant input
 merely because it started with a known value. Global name and global value are distinct from an
-address of any storage chosen by an implementation. Lang0 is intended to provide a separate,
-explicit address-of-global operation for mutable globals only, but this draft does not yet
-define a usable source form or make ordinary global references produce addresses. Taking a
-mutable global's address requires a stable, addressable location for that binding throughout
-its unit instance; this does not require unaddressed globals to use a particular physical
-layout. Constant globals are not eligible for this operation and need not have storage.
+address of any storage chosen by an implementation. The separate Layer 0 `address-of-global`
+operation obtains a mutable global's address, but its operand syntax and lowering remain open.
+Ordinary global references do not produce addresses. Taking a mutable global's address requires a
+stable, addressable location for that binding throughout its unit instance; this does not require
+unaddressed globals to use a particular physical layout. Constant globals are not eligible for
+this operation and need not have storage.
 
 An explicitly imported mutable global is also eligible for this address-of operation when its
 exporting unit supplies stable addressable backing. The address identifies the exporting unit's
 binding, not separate storage in the importing unit. Import/export linkage and the address value's
-permissions, source form, and lowering remain open. The chosen lifetime is described below;
+permissions, operand syntax, and lowering remain open. The chosen lifetime is described below;
 this does not establish address-of for local bindings or arbitrary variable storage.
 
 An explicitly obtained address of a mutable global has a distinct source address type,
@@ -172,7 +174,7 @@ The explicit address result may directly supply EFA `abase`, including after bei
 from a function; no separate `ldconst` is required to provide its register value. EFA `index`
 instead supplies a scaled numeric offset and does not accept an address-typed operand.
 Ordinary integer and ordinal arithmetic does not accept address-typed operands. These
-rules do not prescribe the source form, machine lowering, or address-value permissions
+rules do not prescribe the operand syntax, machine lowering, or address-value permissions
 beyond the operations established here.
 
 Two address-typed values may be compared for equality, testing whether they identify the
@@ -223,7 +225,7 @@ precise effects, and lowering remain open. Mutable global declarations and ordin
 reads and updates use this typed-cell capability, not raw storage reservation plus loads and
 stores as their source-level meaning. A constant global need not allocate a runtime cell.
 
-Taking a mutable global's address, once its separate operation is defined, requires stable
+Taking a mutable global's address with Layer 0 `address-of-global` requires stable
 addressable backing for the cell throughout its unit instance. A cell's existence alone does
 not produce an address value, and its ordinary reads and updates do not imply one. The
 compiler/interpreter may implement cells using storage directives such as `space` or `word`

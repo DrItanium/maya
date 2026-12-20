@@ -53,9 +53,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Boolean runtime representation remain open.
    Fixed-width lane groups are distinct from multifields: `?words` and `$?words` name the same
    binding, and neither spelling converts its current value. A multifield-only operand cannot accept
-   a wide value just because its variable is spelled `$?words`; an explicit conversion would need
-   its own contract. Layer 1 begins the higher-level descriptions of Boolean, symbol, and string
-   types. Its binary `logical-and` and `logical-or` each take exactly two Boolean operands and
+   a wide value just because its variable is spelled `$?words`; explicit wide-to-multifield
+   conversion is deferred. Layer 1 begins the higher-level descriptions of Boolean, symbol, and
+   string types. Its binary `logical-and` and `logical-or` each take exactly two Boolean operands and
    short-circuit: evaluate the left operand first, skipping the right operand and its effects if the
    result is already known. Layer 1 also includes unary Boolean negation and direct equality of two
    Boolean values; their source spellings remain open. Differently named conjunction and disjunction
@@ -84,11 +84,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    The complete operand syntax, type names, other viewable kinds, and remaining
    conversion-pair contracts remain open.
 
-   Explicit address-of-global produces a distinct address source type rather than an
-   ordinal, although each has a one-register, 32-bit footprint. Ordinary integer and
-   ordinal arithmetic rejects address operands. Two address values may be tested for
-   equality by the location they identify, without ordinal conversion; ordering and
-   subtraction are unsupported for now. No designated null address exists. Bitwise
+   Layer 0 `address-of-global` explicitly obtains a mutable global's address and produces a
+   distinct address source type rather than an ordinal, although each has a one-register, 32-bit
+   footprint. Ordinary integer and ordinal arithmetic rejects address operands. Two address
+   values may be tested for equality by the location they identify, without ordinal conversion;
+   ordering and subtraction are unsupported for now. No designated null address exists. Bitwise
    views between address and ordinal in either direction are unsupported pending a
    further contract. Address subtraction would need its own layout, unit, and
    provenance rules; equality does not define physical address order.
@@ -359,12 +359,13 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    of the translation-unit scope for top-level named bodies is deferred, not settled by lexical name
    resolution. The
    [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md)
-   identifies each source file as a translation unit. Each global declaration explicitly
-   designates constant or mutable, declares a source type, and supplies a compile-time initializer
-   whose result has that type. Mutable global updates preserve the declared type; neither
-   initialization nor update inserts an implicit view or conversion. All defined fixed-width
-   values are eligible when their global representation and lifetime are established, subject
-   to existing exclusions for transient machine items.
+   identifies each source file as a translation unit. `global` is the translation-unit declaration
+   head; its language layer remains open. Each declaration explicitly designates constant or
+   mutable, declares a source type, and supplies a compile-time initializer whose result has that
+   type. Mutable global updates preserve the declared type; neither initialization nor update
+   inserts an implicit view or conversion. All defined fixed-width values are eligible when their
+   global representation and lifetime are established, subject to existing exclusions for transient
+   machine items.
    Each source-file unit has one instance per program execution for now, not per body entry;
    exact declaration grammar, typed-cell operations and startup mechanics, physical placement,
    and cross-unit linkage remain open. Globals are private to their source-file unit unless
@@ -387,17 +388,17 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Layer 0 typed persistent cells have fixed source types and program-execution identity;
    ordinary mutable global reads and updates use those cells, not raw storage operations.
    Cell creation, initialization, reads, and updates still need detailed Layer 0 contracts.
-   The planned explicit address-of-global operation is for mutable globals only; taking an
-   address requires stable addressable backing throughout that unit instance. Constants are
-   not eligible. An imported mutable global is eligible when its exporting unit provides stable
-   addressable backing; its address identifies the same binding, not an imported copy. Its source
-   form, permissions, and cross-unit lowering remain open. Explicit address-of-global yields a
-   distinct address-typed result with a fixed one-register, 32-bit footprint. A function
-   declaring that type and footprint may return it in `g0`. It remains valid for the
-   originating unit instance's program-execution lifetime and exposes shared binding access,
-   not the global's name. The result may directly supply EFA `abase` without `ldconst`,
-   but cannot supply EFA `index`, whose contribution is a scaled numeric offset.
-   The declaration head and qualifier order remain deferred.
+   Layer 0 `address-of-global` is for mutable globals only; taking an address requires stable
+   addressable backing throughout that unit instance. Constants are not eligible. An imported
+   mutable global is eligible when its exporting unit provides stable addressable backing; its
+   address identifies the same binding, not an imported copy. Its operand syntax, permissions,
+   and cross-unit lowering remain open. `address-of-global` yields a distinct address-typed result
+   with a fixed one-register, 32-bit footprint. A function declaring that type and footprint may
+   return it in `g0`. It remains valid for the originating unit instance's program-execution
+   lifetime and exposes shared binding access, not the global's name. The result may directly
+   supply EFA `abase` without `ldconst`, but cannot supply EFA `index`, whose contribution is a
+   scaled numeric offset.
+   The declaration's qualifier/type order and other grammar remain deferred.
    This design does not support runtime-computed initializers.
 
 ### Machine-facing semantics
@@ -408,8 +409,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    catalog.
 8. **Constants, symbols, and relocations:** Define the remaining compile-time eligibility rules,
    the full `ldconst` constant domain and lowering contract, symbol/address resolution,
-   relocations, and the form and contract of the intended explicit address-of-global operation
-   for mutable globals. Address-of for other variable storage remains open. The established MEM
+   relocations, and the operand syntax and lowering of Layer 0 `address-of-global` for mutable
+   globals. Address-of for other variable storage remains open. The established MEM
    effective-address modes and field ranges do not settle these questions. The direction is staged
    evaluation: evaluate eligible known portions of ordinary expressions at compile time, leaving
    unresolved portions for runtime. This does not remove reached explicit Layer 0 instructions or
@@ -427,31 +428,32 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    of these positions has a runtime fallback for an unresolved import.
    EFA `index` scale instead remains a required written literal: only 1, 2, 4, 8,
    or 16. Even a provably constant expression or imported constant cannot supply it.
-9. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
-    value from individual word values without first loading it; any consumer accepting that width,
-    including a wide store, may use it regardless of origin. The number of supplied word fields
-    determines the value's width in words; only two, three, or four fields are accepted for
-    construction now, with wider widths possible later. Each field identifies its zero-based lane
-    explicitly, not by its position. For N fields, indices must cover 0 through N−1 exactly once,
-    in any source order. Any provably compile-time-constant expression may supply an index when it
-    resolves to the required integer; runtime-dependent indices are invalid to respect wide-register
-    alignment. An explicitly imported constant is eligible for construction, ordinary `lane`,
-    or `replace-lane` indices when resolved to the required integer before the static proof;
-    unresolved imports have no runtime fallback. Supplied word values need not be compile-time
-    constants. Specify the constructor's source form and lowering. Ordinary read-only `lane`
-    accepts a wide-value expression, not just a binding. At each static read site, its evaluated
-    operand must have one provable supported width N on every reachable path, after its nested
-    effects. Multiple possible widths at that read are invalid even if the index fits each;
-    ordinary locals may change widths elsewhere, but a parameter declared with a fixed wide
-    width cannot. Its index must be a provably compile-time-constant expression resolving to
-    an integer from 0 through N−1, not a runtime-dependent value. The special lane-0 and
-    lane-1 projections of `addc` and `subc` remain distinct from a two-word wide group.
-    Both operations' lane 0 selects a destination word; lane 1 selects an unmaterialized CCR
-    value, so `(cc (lane 1 ?step))` is valid while `(cc ?step)` is not. Each
-    static `lane` site must prove one interpretation on reachable paths: ordinary wide-group
-    selection or an `addc`/`subc` projection. Mixing them is invalid even where both have the
-    chosen index: their lane-1 result kinds differ. Different `addc`/`subc` executions remain
-    possible; lane 1 requires live CCR on each relevant path. The established replacement form is
+9. **Wide-value construction and machine value rules:** Layer 0 `wide-value` constructs a fixed-width
+    wide value from `(word <index> <expression>)` fields without first loading it; any consumer
+    accepting that width, including a wide store, may use it regardless of origin. The number of
+    supplied word fields determines the value's width in words; only two, three, or four fields
+    are accepted for construction now, with wider widths possible later. Each field identifies
+    its zero-based lane explicitly, not by its position. For N fields, indices must cover 0 through
+    N−1 exactly once, in any source order. Any provably compile-time-constant expression may supply
+    an index when it resolves to the required integer; runtime-dependent indices are invalid to
+    respect wide-register alignment. An explicitly imported constant is eligible for construction,
+    ordinary `lane`, or `replace-lane` indices when resolved to the required integer before the
+    static proof; unresolved imports have no runtime fallback. Supplied word expressions need not
+    be compile-time constants. The compiler generates and executes their runtime code in written
+    field order, even for pure expressions and an index order such as 0, 3, 1, 2; indices need no
+    runtime computation. Constructor lowering remains open. Ordinary read-only `lane` accepts a
+    wide-value expression, not just a binding. At each static read site, its evaluated operand must
+    have one provable supported width N on every reachable path, after its nested effects. Multiple
+    possible widths at that read are invalid even if the index fits each; ordinary locals may change
+    widths elsewhere, but a parameter declared with a fixed wide width cannot. Its index must be a
+    provably compile-time-constant expression resolving to an integer from 0 through N−1, not a
+    runtime-dependent value. The special lane-0 and lane-1 projections of `addc` and `subc` remain
+    distinct from a two-word wide group. Both operations' lane 0 selects a destination word; lane 1
+    selects an unmaterialized CCR value, so `(cc (lane 1 ?step))` is valid while `(cc ?step)` is not.
+    Each static `lane` site must prove one interpretation on reachable paths: ordinary wide-group
+    selection or an `addc`/`subc` projection. Mixing them is invalid even where both have the chosen
+    index: their lane-1 result kinds differ. Different `addc`/`subc` executions remain possible;
+    lane 1 requires live CCR on each relevant path. The established replacement form is
     `(replace-lane ?target <lane-index> <word-expression>)`. It selects one lane of an existing
     two-, three-, or four-word wide value held in a binding. It updates that binding's current wide
     value, preserving its width and other lanes rather than producing a distinct wide value, and
@@ -473,9 +475,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     this update. If the expression also updates that binding, the outer replacement applies to its
     post-expression value. This retains nested changes to other lanes rather than restoring an
     earlier snapshot. `lane` remains a read-only projection. Wide values are not multifields, and
-    switching between `?name` and `$?name` does not convert either kind of value. Specify whether
-    explicit conversions exist and their contracts, replacement lowering, and exact alignment and
-    register-group constraints for each operation.
+    switching between `?name` and `$?name` does not convert either kind of value. Explicit
+    wide-to-multifield conversion is deferred; other conversion directions and contracts,
+    replacement lowering, and exact alignment and register-group constraints remain open.
 10. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, and state at control-flow merges. Specify
     a separate explicit AC.cc-pattern materialization form plus target-specific `modac` operands and

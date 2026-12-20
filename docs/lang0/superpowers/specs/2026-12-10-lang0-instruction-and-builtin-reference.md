@@ -346,11 +346,12 @@ rather than inferred for the whole catalog.
 - Source-decimal rounding and exceptional-value rules remain those of the
   [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
-### Address-of-global — established result, open source shape
+### `address-of-global` — Layer 0 head, open operand syntax and lowering
 - **Source direction:** Explicitly obtaining the address of a mutable global requires stable
   backing, including when the global is imported from an exporter providing that backing.
-  It produces a distinct address-typed value, not an ordinal or an EFA item. Its source
-  head and lowering remain open; ordinary global references do not yield addresses.
+  It produces a distinct address-typed value, not an ordinal or an EFA item. The head is
+  `address-of-global`; its operand syntax and lowering remain open. Ordinary global
+  references do not yield addresses.
 - **Result and uses:** The address occupies one 32-bit register and may be returned in `g0`
   from a function declaring that source type and footprint. It may supply EFA `abase`
   directly without `ldconst`, but not the numeric `index`. Address equality compares
@@ -373,8 +374,10 @@ rather than inferred for the whole catalog.
 - **Details:** See the
   [explicit result-discard design](2026-12-18-lang0-explicit-result-discard-design.md).
 
-### Fixed-width wide-value construction — established capability, open source shape
-- Layer 0 can construct a fixed-width wide value from individual word values without first loading
+### `wide-value` — Layer 0 fixed-width wide-value construction, open lowering
+- **Source:** `(wide-value (word <index> <expression>) ...)`, with two, three, or four
+  `word` fields; `(wide-value (word 1 ?high) (word 0 ?low))` is a two-word example.
+  Layer 0 constructs a fixed-width wide value from individual word values without first loading
   it from memory. The number of supplied word fields determines the result's width in words; no
   independent width choice is needed. Construction currently accepts only two, three, or four word
   fields. Each supplied word identifies its zero-based lane explicitly; the lane is not inferred
@@ -383,14 +386,16 @@ rather than inferred for the whole catalog.
   at compile time may supply an index if it resolves to the required integer lane; runtime-dependent
   indices are invalid. A resolved explicitly imported constant is eligible; an unresolved
   import has no runtime fallback. Fixed indices permit wide register-group placement and
-  alignment; supplied word values need not be constants. The result may be supplied to any consumer
-  accepting a wide value of that same width, including a wide store; ordinary `lane` projection
-  selects a word from the result. This does not make `lane` writable or extend the special
+  alignment; supplied word expressions need not be constants. Their runtime code is generated
+  and executed in written field order, including pure expressions and a field order of 0, 3, 1, 2;
+  compile-time lane indices emit no runtime computation of their own. The result may be supplied to
+  any consumer accepting a wide value of that same width, including a wide store; ordinary `lane`
+  projection selects a word from the result. This does not make `lane` writable or extend the special
   `addc`/`subc` result projections to ordinary wide groups. A wide value is not a multifield:
   `?words` and `$?words` name the same binding without converting its value. A multifield-only
-  consumer cannot accept a wide value simply because it is spelled `$?words`. The constructor's
-  source spelling, lowering, future wider constructions, and any explicit wide-to-multifield
-  conversion remain open.
+  consumer cannot accept a wide value simply because it is spelled `$?words`. Explicit
+  wide-to-multifield conversion is deferred; other conversion directions are not settled.
+  Constructor lowering and future wider constructions remain open.
 
 ### `replace-lane` — established wide-value update, open lowering
 - **Source:** `(replace-lane ?target <lane-index> <word-expression>)` replaces one word lane of an

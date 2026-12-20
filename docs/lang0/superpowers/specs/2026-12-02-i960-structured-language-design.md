@@ -301,11 +301,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
 - `?name` and `$?name` refer to the same variable in a context; the `$?` spelling alone does not
   convert its current value into a multifield or change an operand's accepted value kinds.
   `?*name*` and `$?*name*` designate bindings outside the current routine, irrespective of whether
-  the corresponding i960 physical registers are called “global.” Declarations can eventually
-  distinguish nonlocal data, constants, and routines, as well as linkage. The same variable token
-  can occur in two roles: a target of `bind` defines or updates the variable, while an occurrence
-  as an expression operand uses its current value. Later parsing passes identify the role from the
-  enclosing form and position, not from a different token kind.
+  the corresponding i960 physical registers are called “global.” The translation-unit declaration
+  head for globals is `global`; its language layer and remaining declaration grammar are open.
+  Declarations can eventually distinguish nonlocal data, constants, and routines, as well as
+  linkage. The same variable token can occur in two roles: a target of `bind` defines or updates
+  the variable, while an occurrence as an expression operand uses its current value. Later parsing
+  passes identify the role from the enclosing form and position, not from a different token kind.
 - A variable first introduced by `bind` belongs to the nearest enclosing body-bearing form, not
   necessarily the operation containing that `bind`. It can be used by later expressions within that
   body, including outside the nested operation, but its name does not escape that body's lexical
@@ -350,21 +351,24 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   including nested child effects before the enclosing operation's own effect. This fixes
   interpreter/compiler behavior but does not generally prescribe the final instruction schedule;
   pure work may be rearranged without changing observable effects, except where call argument code
-  has the written-order layout rule above. Eligible known portions of ordinary expressions may be
-  evaluated during compilation, leaving unresolved work for runtime. A user-defined call with known
-  arguments is evaluated automatically when its reached path is fully evaluable to a determined
-  result without runtime-mandatory operations or observable runtime effects; no separate
-  evaluation-intent annotation is required, but the function's result declaration remains
-  mandatory. Detailed eligibility and a possible future declaration of intent remain separate
-  topics. Specializing eligible known portions of a call with partially known arguments is
-  provisional and must be revisited after calls are documented.
-  Reached explicit Layer 0 instructions remain
-  runtime operations even with known inputs, as do EFA `abase` and `index` computations in written
-  field order. An explicit register-only arithmetic instruction still runs when its outputs are
-  discarded. Warn at its source site if it has no other required effect, rather than silently
-  removing it; consuming CCR provenance counts as using an output. If its result is assigned to a
-  local and that assigned value is never read on any reachable path before overwrite or scope exit,
-  warn at the `bind` instead. This applies even when a later value of the variable is read; a path
+  has the written-order layout rule above. Layer 0 `wide-value` also requires the runtime code for
+  its word expressions to be generated and executed in written field order, even when pure and
+  irrespective of lane order; compile-time indices emit no runtime code. EFA `abase` and `index`
+  runtime computations likewise follow written field order. Eligible known portions of ordinary
+  expressions may be evaluated during compilation, leaving unresolved work for runtime. A
+  user-defined call with known arguments is evaluated automatically when its reached path is fully
+  evaluable to a determined result without runtime-mandatory operations or observable runtime
+  effects; no separate evaluation-intent annotation is required, but the function's result
+  declaration remains mandatory. Detailed eligibility and a possible future declaration of
+  intent remain separate topics. Specializing eligible known portions of a call with partially
+  known arguments is provisional and must be revisited after calls are documented. Reached explicit
+  Layer 0 instructions remain runtime operations even with known inputs, as do
+  EFA `abase` and `index` computations in written field order. An explicit register-only arithmetic
+  instruction still runs when its outputs are discarded. Warn at its source site if it has no
+  other required effect, rather than silently removing it; consuming CCR provenance counts as using
+  an output. If its result is assigned to a local and that assigned value is never read on any
+  reachable path before overwrite or scope exit, warn at the `bind` instead. This applies even
+  when a later value of the variable is read; a path
   that reads the earlier value prevents its warning. A separately consumed `bind` result still uses
   the arithmetic output. The never-read-local warning also applies to ordinary values assigned
   by local `bind` from other producers, including literals and calls; it does not extend to globals
@@ -412,8 +416,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   word or an `addc` projection. Mixing them is invalid even if both yield a word at the selected
   index. Different `addc` executions may reach a site; lane 1 still requires live CCR state on every
   relevant path. CLIPS's `nth$` is one-based and returns `nil` for index zero; retaining that name
-  with zero-based indexing would be misleading. Layer 0
-  can construct a fixed-width wide value from individual words without first loading from memory.
+  with zero-based indexing would be misleading. Layer 0 `wide-value` constructs a fixed-width wide
+  value from `(word <index> <expression>)` fields without first loading from memory. For example,
+  `(wide-value (word 1 ?high) (word 0 ?low))` supplies the two lanes in reverse order.
   Its word-field count determines its width in words, not a separately chosen width. Currently
   only two, three, or four word fields are accepted for construction. Each word
   identifies its zero-based lane explicitly instead of acquiring a lane from its position in the
@@ -423,15 +428,17 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Runtime-dependent indices are invalid so the compiler can respect the register group's alignment
   and placement constraints. A resolved explicitly imported constant may supply a construction,
   `lane`, or `replace-lane` index when it resolves to the required lane; unresolved imports have
-  no runtime fallback. The word values themselves need not be compile-time constants. The
-  constructed value is usable wherever a wide value of the same width is accepted, including wide
-  stores; consumers do not distinguish it from a wide value obtained by a load or another
+  no runtime fallback. The word expressions themselves need not be compile-time constants.
+  The compiler generates and executes their runtime code in written field order, even for
+  pure expressions and a field order of 0, 3, 1, 2; static lane indices emit no runtime code.
+  The constructed value is usable wherever a wide value of the same width is accepted, including
+  wide stores; consumers do not distinguish it from a wide value obtained by a load or another
   instruction. Fixed-width wide values are distinct from general multifields: neither `?words`
   nor `$?words` converts a wide result into a multifield. A multifield-only consumer must not accept
-  one by changing the variable spelling. Whether an explicit conversion exists and its contract
-  remain open. Construction's source spelling and lowering remain open; wider values may be added
-  in a future extension. A proposed register-group list view with load/store-like element access
-  is deferred and is not established by a wide-to-multifield conversion.
+  one by changing the variable spelling. Explicit wide-to-multifield conversion is deferred;
+  other conversion directions remain open. Construction's lowering remains open; wider values may
+  be added in a future extension. A proposed register-group list view with load/store-like element
+  access is deferred and is not established by a wide-to-multifield conversion.
 - Layer 0 uses `(replace-lane ?target <lane-index> <word-expression>)` to replace one selected word
   lane of an existing two-, three-, or four-word wide value held in a binding. It updates that
   binding's current wide value rather than producing a distinct wide value, retaining its width and
@@ -504,8 +511,10 @@ and returns the loaded four-word value as the routine's result.
   other heads are body-bearing remains open beyond `progn` and the branch-if-specific `body`; `bind`
   updates an existing outer name rather than shadowing it, and an explicit shadowing mechanism is
   deferred unless a use case requires one.
-- What source form should construct a fixed-width wide value from individual words? Construction,
-  width determined by the number of supplied word fields (currently two, three, or four), explicit
+- How should Layer 0 `wide-value` lower to machine operations? Construction uses
+  `(word <index> <expression>)` fields, with word-expression runtime code emitted and executed
+  in written field order, independent of lane order, including for pure expressions. Its width is
+  determined by the number of supplied word fields (currently two, three, or four); explicit
   zero-based indices covering each lane exactly once in any source order, any provably
   compile-time-constant expression supplying a constructor index, and same-width consumer
   compatibility are established. Single-lane replacement is also established for those widths and
@@ -513,8 +522,8 @@ and returns the loaded four-word value as the routine's result.
   updated wide value. Its single zero-based index obeys the constructor's compile-time-constant and
   in-range rules but does not have to cover all lanes. The established `replace-lane` form directly
   targets an existing body-local wide-value binding rather than a global or an arbitrary wide-value
-  expression; `lane` itself only reads a word value. Constructor spelling and lowering, replacement
-  lowering, and future wider widths remain open.
+  expression; `lane` itself only reads a word value. Constructor lowering, replacement lowering,
+  and future wider widths remain open.
 - How are the settled left-to-right effect dependencies represented during lowering, including
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
 - Which routine-defining form should source use? `routine` in the examples is a placeholder; the

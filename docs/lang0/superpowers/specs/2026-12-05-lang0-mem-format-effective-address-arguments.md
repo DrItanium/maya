@@ -316,8 +316,9 @@ requirement does not apply to `offset`, `displacement`, the scale argument, or t
   possibility of a future selector. The
   [global-variable design](2026-12-10-lang0-global-variables-design.md) establishes a distinct
   address-typed result for an explicit address-of-global operation on mutable globals with stable
-  backing. Its result supplies `abase` directly, not `index`; its source spelling and lowering
-  remain open. This does not turn an ordinary global reference into an address value.
+  backing. Layer 0 `address-of-global` supplies `abase` directly, not `index`; its operand
+  syntax and lowering remain open. This does not turn an ordinary global reference into an address
+  value.
   Address-of for other variable storage remains open.
 - The detailed eligibility and evaluation rules of compile-time calls, the exact lowering and
   broader operand domain of unary lang0 `ldconst`, and any future syntax for symbolic addresses or
