@@ -7,6 +7,9 @@ This document records how selected i960 instructions and lang0-specific operator
 lang0**. The hand-maintained [i960 instruction list](../../../i960/InstructionList.md) supplies
 machine format, assembly operands, and pseudo-instruction background; it does not by itself define a
 lang0 form or make every listed instruction available as a builtin. The
+[machine-instruction status inventory](2026-12-20-lang0-machine-instruction-status-inventory.md)
+groups that list by machine attributes and distinguishes catalog-only instructions from those
+already discussed in source-level contracts or mentioned as lowering. The
 [lang0 contracts](2026-12-03-lang0-contracts.md),
 [EFA draft](2026-12-05-lang0-mem-format-effective-address-arguments.md),
 [CCR-state design](2026-12-03-lang0-ccr-state-reference-design.md), and
