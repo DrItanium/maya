@@ -88,7 +88,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   conversion-specific contracts; source-symbol payloads and arithmetic propagation
   do not settle it. Finite runtime overflow and nonzero-to-zero underflow have
   deferred result, flag, and fault behavior, distinct from source-decimal errors.
-  Conversion source forms and other exceptional cases remain open.
+  The explicit conversion head is `convert`; its operand syntax and other
+  exceptional cases remain open.
 - Lang0 execution enables the i960 floating invalid-operation mask (AC bit 26) for
   floating-point arithmetic. An arithmetic floating-point instruction encountering
   a signaling NaN operand quiets it and sets the floating invalid-operation flag under
@@ -145,6 +146,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   footprint of one through four registers. A separately declared count that does not match the
   type's fixed footprint is a source error at the function declaration. A declared Boolean result
   uses one 32-bit return register without equating Boolean with an ordinal or fixing its bit encoding.
+  Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`;
+  binary64 uses `g0`–`g1`, and Intel 80-bit extended real is admitted using
+  `g0`–`g2`. If the final extended-real value resides in an FP register,
+  `movre` transfers its bits into the return registers. The upper 16 bits
+  of `g2` are guaranteed zero; remaining bit-placement and lowering
+  details remain open.
   Return values always occupy the prefix of `g0` through `g3`: one register uses `g0`, two use
   `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register
   value. A caller must know the count to consume the result; storing data in the caller's stack
@@ -152,11 +159,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   must yield the declared source result type itself; a different type with the same footprint
   cannot satisfy it without an explicit source view or conversion yielding the declared type.
   Matching return counts alone do not allow implicit bit reinterpretation by callers. Exact
-  result declaration grammar, other individual type-to-footprint assignments, type-name identity,
-  and other literal typing remain open. An explicitly obtained mutable-global address has a
-  distinct source address type and a fixed one-register, 32-bit footprint in `g0`; its type
-  does not become ordinal just because the footprint is equal. Ordinary bare integral literals
-  default to a word-width type: nonnegative values are 32-bit ordinal and negative values are
+  result declaration grammar, remaining individual type-to-footprint assignments,
+  type-name identity, and other literal typing remain open. An explicitly obtained
+  mutable-global address has a distinct source address type and a fixed one-register,
+  32-bit footprint in `g0`; its type does not become ordinal just because the
+  footprint is equal. Ordinary bare integral literals default to a word-width
+  type: nonnegative values are 32-bit ordinal and negative values are
   32-bit integer. A directly final bare integral literal may instead take a compatible concrete
   result type and width if representable; this does not type nested literals through `bind` or
   a store. A directly final floating-point literal instead keeps its 64-bit default; a different
@@ -250,7 +258,13 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   not introduced. The declaration stays invariant for the callee's parameter binding: later `bind`
   updates must meet the same type and fixed width. Ordinary locals may still change kinds or widths.
   A floating-point value is not implicitly interpreted as ordinal bits for bit-oriented use;
-  explicit reinterpretation needs its own contract.
+  explicit reinterpretation uses `bit-view` with a same-width target type.
+  Equal-width integer and ordinal values are viewable as each other's bits, as
+  are binary64 and a 64-bit ordinal. Such views preserve signaling-NaN patterns
+  without quieting them or performing floating-point arithmetic. The explicit
+  `write-through` head immediately updates a mutable location through its view
+  without changing the binding's original type. Target-type notation, full
+  operand syntax, and other viewable kinds remain open.
 - A head is the initial symbol in a form, not an optional body name following it. `progn` is the
   established layer-0 head for an eager ordered body, whether anonymous or named; its optional
   `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings
@@ -316,7 +330,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   consuming site must accept every result that can reach it. A function's normally completing
   paths must still match its declared result type and footprint. An explicit Boolean-to-numeric
   conversion yields a 32-bit ordinal, 0 from `FALSE` and 1 from `TRUE`; neither conversion direction
-  is implicit. The conversion forms and Boolean runtime representation remain open.
+  is implicit. The conversion head is `convert`; operand and target-designator syntax
+  and Boolean runtime representation remain open.
 - A variable reference such as `?x` names a binding visible for its lexical scope, not inherently a
   physical memory slot or register. `bind` creates the binding if needed or changes its current
   value. The compiler may describe that value as data, an address, or the separately accessible

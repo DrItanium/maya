@@ -208,7 +208,14 @@ rather than inferred for the whole catalog.
   Ordinary locals may still change kinds or widths under their use-site checks. A floating-point
   value is not implicitly viewed as ordinal bits for bit-oriented use. The
   [typed-value view/conversion draft](2026-12-18-lang0-typed-value-views-and-conversions-design.md)
-  sketches explicit same-width viewing; its source form and supported type kinds remain open.
+  establishes the `bit-view`, `convert`, and `write-through` heads. A `bit-view`
+  preserves same-width bits; equal-width integer/ordinal and binary64/64-bit-ordinal
+  pairs are permitted in both directions. A 64-bit ordinal viewed as binary64 may
+  encode a signaling NaN without triggering floating-point arithmetic or an
+  invalid-operation flag. `convert` computes a separate value, while
+  `write-through` explicitly changes a mutable location through an immediately
+  used view without retagging it. Full operand syntax and other supported type
+  kinds remain open.
   Exact CLIPS-inspired restriction grammar, accepted type vocabulary, remaining proof criteria for
   indirect calls, layout declaration details, and result-type grammar remain open. Method
   overloading is not established.
@@ -225,6 +232,12 @@ rather than inferred for the whole catalog.
   integer. `-0` has value zero, with no separate integral negative-zero value. A bare integral
   literal directly final in a function can instead take a compatible declared type and width if
   representable; a final `bind` or store does not pass this context to its operand.
+  A declared 32-bit integer, 32-bit ordinal, or binary32 result uses `g0`;
+  binary64 uses `g0`–`g1`; Intel 80-bit extended real is admitted using
+  `g0`–`g2`. Their source types stay distinct despite shared footprints.
+  If the final extended-real result resides in an FP register, `movre`
+  transfers its bits to `g0`–`g2`. The upper 16 bits of `g2` are
+  guaranteed zero; remaining bit-placement and lowering details remain open.
   The address source type from explicit address-of-global has a fixed one-register, 32-bit result
   footprint. A function declaring that type and footprint may return the address in `g0`,
   without turning it into an ordinal.
@@ -233,7 +246,7 @@ rather than inferred for the whole catalog.
   defines none. Callers use the declaration even for forward, recursive, and external calls.
   Saving data in the caller's stack frame is not a return-register alternative. Equal register
   counts alone do not make source types compatible; callers cannot implicitly reinterpret
-  returned bits. Exact declaration grammar, other individual type-to-footprint assignments,
+  returned bits. Exact declaration grammar, remaining individual type-to-footprint assignments,
   type-name identity, other literal typing, cross-unit matching, layout declaration details,
   and other register preservation remain open. See the
   [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
@@ -288,9 +301,10 @@ rather than inferred for the whole catalog.
   the original CCR value while live; a later clobber invalidates that original reference, not the
   already materialized 1/0 word. To use the numeric result as a higher-layer `if` condition, source
   must explicitly convert it to Boolean: zero yields Boolean `FALSE`, and nonzero yields Boolean
-  `TRUE`. These are distinct from numeric 0/1 and ordinary symbols. The conversion form and Boolean
-  runtime representation remain open, as do final test-if operand spellings and instruction-specific
-  conditions.
+  `TRUE`. These are distinct from numeric 0/1 and ordinary symbols. The conversion
+  head is `convert`; its operand and target-designator syntax and Boolean runtime
+  representation remain open, as do final test-if operand spellings and
+  instruction-specific conditions.
 - **Fault-if boundary:** The i960 list also includes `faultno`, `faultg`, and other fault-if CTRL
   instructions that read but do not write AC.cc. Lang0 treats them as effect-only CCR consumers,
   without an ordinary word result. A triggered fault constructs a fault record including the CCR and
@@ -304,6 +318,18 @@ rather than inferred for the whole catalog.
   fault remain open pending further research. Its non-triggered continuation has no CCR-valued result.
 
 ## Language builtins and selectors
+### `bit-view`, `convert`, `write-through` — explicit typed-value operations
+- `bit-view` preserves the bits of a value while giving an equal-width target
+  interpretation; it never silently converts a numeric value. A view of a mutable
+  location can be used immediately by `write-through`, but reading a view never writes.
+- `convert` computes a separate value under an individually supported source/target
+  pair's contract. Its head does not make every possible conversion pair legal.
+- `write-through` changes the original mutable location's bits through the view
+  without retagging its binding; it creates no persistent writable alias.
+- Target-type notation, operand order, accepted write operations, and result
+  behavior for `write-through` remain open. See the
+  [typed-value design](2026-12-18-lang0-typed-value-views-and-conversions-design.md).
+
 ### `float-format` — Layer 0 floating-point source-format selection
 - Select binary32, binary64, or Intel 80-bit extended real for finite decimal text
   before rounding, or construct a designated infinity or quiet-NaN source value
@@ -485,9 +511,9 @@ rather than inferred for the whole catalog.
   `TRUE`, independent of the receiving context. An `if` may have different result types on
   different paths; a use must accept every result that can reach it, and a function's normal
   completions must still match its declared result type and footprint. Neither conversion direction
-  permits implicit numeric/Boolean operand coercion. The conversion forms, Boolean runtime
-  representation, complete `if` source spelling, and heads of other body-bearing forms remain
-  open.
+  permits implicit numeric/Boolean operand coercion. The conversion head is `convert`;
+  its operand and target-designator syntax, Boolean runtime representation, complete
+  `if` source spelling, and heads of other body-bearing forms remain open.
 - `progn` is the established layer-0 head for an eagerly executed ordered body. It owns its bindings
   and may be anonymous or optionally named; when present, `[name]` immediately follows `progn`,
   before the ordered forms. `body` is the established head for a branch-if's inline deferred taken

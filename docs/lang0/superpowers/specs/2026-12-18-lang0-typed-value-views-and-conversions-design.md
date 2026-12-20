@@ -1,7 +1,7 @@
 # Lang0 typed-value views and conversions — working design
 Status: Working source-language design for discussion, not approved grammar or a complete
-instruction catalog. The distinction between viewing and converting, equal-width viewing, and
-immediate-use write-through reflect the current discussion; the open questions below remain open.
+instruction catalog. `bit-view`, `convert`, and `write-through` are established heads; their
+complete operand syntax and the other open questions below remain open.
 
 ## Purpose and existing boundaries
 An i960 general-purpose register can hold the bits of a floating-point value, an integer, or an
@@ -14,14 +14,15 @@ of a floating-point value for bit-oriented use and distinguish numeric words fro
 The [lang0 philosophy](../../philosophy.md) favors an explicit choice at the point of use without
 requiring programmers to prescribe machine-register allocation. This draft distinguishes an
 explicit **view** of existing bits from an explicit **conversion** that computes a new value. It
-does not change the established numeric-to-Boolean and Boolean-to-numeric conversion results or
-their still-open source spellings.
+does not change the established numeric-to-Boolean and Boolean-to-numeric conversion results;
+their target-designator syntax and language layer remain open.
 
 ## Value interpretation and viewing
 A typed machine value has a source-level interpretation and a bit width. Its physical placement,
 including whether it resides in a general-purpose register, does not silently change that
 interpretation. An operation requiring an ordinal must not consume a floating-point value merely
-because both could occupy the same register. An explicit view makes the reinterpretation visible.
+because both could occupy the same register. The `bit-view` head makes an explicit
+same-width reinterpretation visible; its target-type notation and operand order remain open.
 
 A **view** evaluates its operand once and presents its existing bits as an expression of a chosen
 target type. The source and target types must have the **same bit width**. Viewing neither changes
@@ -42,6 +43,16 @@ quieting the NaN or triggering a floating invalid-operation flag. Merely reading
 holding the viewed value is not floating-point arithmetic; an instruction that later
 uses it follows its own operation-time signaling-NaN contract.
 
+Equal-width integer and ordinal values may be `bit-view`ed as each other in either
+direction. The operation preserves every bit and changes only its source
+interpretation, without numeric conversion or a change to the original binding.
+Binary64 and a 64-bit ordinal may likewise be viewed as each other's bits in
+either direction. Every 64-bit ordinal pattern is accepted when viewed as binary64,
+including patterns encoding signaling NaNs; the view itself neither quiets a NaN
+nor raises the floating invalid-operation flag. Later floating-point operations
+retain their own exceptional-value contracts. These permissions do not establish
+views between values of different widths.
+
 This rule concerns fixed-width machine values with a defined bit representation. It does not
 establish that a CCR dependency, an effective-address item, a body or function reference, a
 multifield, or an arbitrary higher-layer object is viewable as raw bits. Nor does it grant a raw
@@ -53,7 +64,7 @@ addresses. Either view needs a further contract if a use arises. Which other val
 have a defined viewable representation remains open.
 
 ## Immediate write-through
-A view can also be used for an explicit write-through operation **when its operand denotes a
+A view can also be used by the `write-through` head **when its operand denotes a
 mutable binding or storage location**. The operation changes that original location's bits, which
 subsequent reads observe under the original type. It does not retag the original binding or change
 the source type declared for a typed parameter. Creating or merely reading the view performs no
@@ -80,10 +91,10 @@ register or an addressable slot for every local binding. A view of a value loade
 not automatically a writable view of the memory from which it was loaded: the operand must itself
 identify a mutable location under its own access contract. This draft does not add an
 address-of-binding operation or change `replace-lane`'s existing direct-binding target rule. The
-source spelling and precise accepted operations for write-through need their own definition.
+precise operand syntax, accepted updates, and result contract of `write-through` remain open.
 
 ## Conversion
-A **convert** evaluates its operand once and computes a separate value of a chosen target type.
+The `convert` head evaluates its operand once and computes a separate value of a chosen target type.
 It transforms the represented value rather than preserving its bit pattern as a new interpretation.
 For example, converting a representable floating-point value of 1 to an ordinal would yield the
 ordinal 1, whereas viewing its bits as an ordinal would preserve the floating-point encoding.
@@ -100,7 +111,7 @@ active i960 AC rounding mode at conversion time. This differs from finite decima
 text, which rounds directly to its selected format using round-to-nearest, ties-to-even
 regardless of that mode. Each directed floating-format source/target pair needs its
 own contract before it is supported; this draft does not authorize all pairs or fix
-their source spelling or conversions with other types. Lang0 inherits the active AC
+their target-type notation or conversions with other types. Lang0 inherits the active AC
 rounding mode at program entry rather than resetting it; enabling the floating
 invalid-operation mask preserves that mode. A lang0 source operation for changing
 the rounding mode is deferred, not prohibited. A supported floating-format
@@ -116,8 +127,8 @@ them. Other exceptional-value conversion behavior remains open.
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
 `TRUE`; the reverse conversion maps `FALSE` to 0 and `TRUE` to 1 as a 32-bit ordinal, regardless
 of the receiving context. Those results are instances of value transformation, not permission to
-reinterpret arbitrary Boolean bits as a machine word. This draft does not fix their syntax,
-Boolean representation, or language layer.
+reinterpret arbitrary Boolean bits as a machine word. The conversion head is `convert`;
+its operand and target-designator syntax, Boolean representation, and language layer remain open.
 
 ## Expression order and call boundaries
 Viewing and converting retain the source-order effects of their operands, each evaluated once.
@@ -143,13 +154,14 @@ with mismatched result declarations valid or introduce callee-specific adapters.
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
 ## Still to settle
-- Choose source forms and type names for views, conversions, and immediate write-through operations.
-  These are semantic categories here, not approved operation heads.
+- Define full operand forms and type names for `bit-view`, `convert`, and `write-through`.
+  Their heads are established, but illustrative operand order is not approved grammar.
 - Define which other fixed-width types have viewable representations, including bit-pattern
   validity under their target interpretations and exceptional encodings. The 32-bit
-  ordinal-to-binary32 case accepts every bit pattern, including signaling NaNs; views
-  preserve bits exactly and do not silently canonicalize them. Views in either direction
-  between address and ordinal are not supported under the present contract.
+  ordinal-to-binary32 and 64-bit ordinal-to-binary64 cases accept every bit pattern,
+  including signaling NaNs; views preserve bits exactly and do not silently canonicalize
+  them. Equal-width integer/ordinal views are also permitted in both directions.
+  Views between address and ordinal are not supported under the present contract.
 - Define the operations that may write through a view, their effects and diagnostics, and how they
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.

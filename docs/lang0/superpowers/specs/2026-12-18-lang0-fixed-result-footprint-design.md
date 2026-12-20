@@ -1,5 +1,6 @@
 # Lang0 fixed result footprints — working design
-Status: Agreed source-level direction for discussion, not a mapping table or declaration grammar.
+Status: Agreed source-level direction for discussion, not a complete type mapping or
+declaration grammar.
 This design extends the
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) and
 [lang0 contracts](2026-12-03-lang0-contracts.md).
@@ -20,6 +21,22 @@ This makes Boolean admissible as a declared function result without equating it 
 ordinal or prescribing the bit encoding of `TRUE` and `FALSE`. Normal completions must
 still yield a Boolean value, not merely a different one-register source type.
 
+The following numeric source types are admitted as declared function results with
+fixed return-register footprints:
+
+- A 32-bit integer uses one register, `g0`.
+- A 32-bit ordinal uses one register, `g0`.
+- IEEE 754 binary32 uses one register, `g0`.
+- IEEE 754 binary64 uses two registers, `g0`–`g1`.
+- Intel 80-bit extended real uses three registers, `g0`–`g2`.
+
+Sharing one register does not equate integer, ordinal, and binary32 or allow implicit
+conversion among them. When an extended-real function's final result resides in an
+i960 floating-point register, lowering uses `movre` to transfer its bits into the
+three return registers. The upper 16 bits of the third return register (`g2`) are
+guaranteed to be zero. The remaining bit-to-register mapping and other lowering
+details are not fixed by this return-footprint rule.
+
 Every function must still explicitly declare both its source result type (or `void`) and its
 fixed return-register footprint. The count is checked against the type's fixed mapping, not
 inferred from the function body and not freely chosen by the function. A mismatch is a source
@@ -33,11 +50,13 @@ separate rule requiring the same source result type and footprint across possibl
 callees remains in force; it does not infer a common type from equal counts.
 
 ## Boundaries
-Apart from the address and Boolean types' one-register assignments, the other accepted source
-result types, their individual type-to-footprint assignments, how type names establish identity,
-and the spelling of the explicit declaration remain open. A result type without a single
-defined footprint cannot be admitted to this return contract until its representation
-is specified. Ordinary unannotated locals may still hold values of different kinds or widths
+Apart from the address, Boolean, and numeric types assigned above, other accepted source
+result types and their individual type-to-footprint assignments remain open. How type names
+establish identity, extended-real representation details beyond the `movre` transfer
+and zeroed upper half of `g2`, and the spelling of the explicit declaration also
+remain open. A result type without a single defined footprint cannot be admitted
+to this return contract until its representation is specified.
+Ordinary unannotated locals may still hold values of different kinds or widths
 at different points; this does not permit a variable-width declared function result. Every
 reachable normal completion must yield its function's declared source result type (or `void`)
 and footprint; see the

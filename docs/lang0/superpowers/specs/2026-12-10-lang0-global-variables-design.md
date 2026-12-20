@@ -76,7 +76,7 @@ where its own rules permit it. Exact type matching concerns type identity, not n
 identical type-name spelling if later alias rules establish that two names denote the same type.
 This requirement does not make every value kind eligible for global lifetime.
 
-An explicit bitwise view of a compile-time-known value may supply an initializer if the
+An explicit `bit-view` of a compile-time-known value may supply an initializer if the
 view's result has the declared source type. In particular, a known 32-bit ordinal may
 be viewed as binary32 without performing floating-point arithmetic or altering its
 bits. This does not make an imported constant eligible as an initializer dependency.
@@ -127,7 +127,7 @@ This invariant does not constrain the changing types of ordinary unannotated loc
 The same update and type rules apply to `bind` on an explicitly imported mutable global: it
 updates the exporting unit's binding and is visible through every reference to that binding.
 
-An immediate explicit write-through view may also update such a mutable imported binding,
+An immediate `write-through` through a `bit-view` may also update such a mutable imported binding,
 without retagging its declared type or creating a second imported copy. This update does
 not require address-of-global or stable addressable backing. Write-through through a
 binary32 view of a mutable 32-bit ordinal global accepts any bit pattern, including a

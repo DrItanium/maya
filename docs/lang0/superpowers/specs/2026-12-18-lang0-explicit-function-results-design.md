@@ -9,9 +9,15 @@ Every function explicitly declares one source result type or `void` and a fixed 
 footprint. The declaration is required even when the function's body is available, and it is part
 of the contract exposed for a function whose body is unavailable. A missing result declaration is
 a source error, not a request to infer the programmer's intent from final forms or call sites.
-The exact header and external-declaration syntax, type vocabulary, and other individual
+The exact header and external-declaration syntax, type vocabulary, and remaining individual
 type-to-footprint assignments remain open. A declared Boolean result uses one 32-bit return
 register (`g0`), while Boolean remains distinct from an ordinal and its bit encoding is open.
+Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`; binary64
+uses `g0`–`g1`; and Intel 80-bit extended real is admitted with `g0`–`g2`.
+These types remain distinct despite any shared footprint. If the final extended-real
+result is in an i960 floating-point register, `movre` transfers its bits to `g0`–`g2`
+before return. The upper 16 bits of `g2` are guaranteed zero on an extended-real
+return; the remaining bit-to-register mapping and other lowering details remain open.
 A declaration of `void` requires zero return registers. Each admissible source result type
 determines exactly one footprint of one through four registers, and the separately explicit count
 must match it; a mismatch is a source error at the function declaration.

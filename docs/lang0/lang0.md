@@ -49,7 +49,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary symbol
    values. Converting Boolean `FALSE` or `TRUE` to a numeric word also requires an explicit
    conversion, yielding 0 or 1, respectively, as a 32-bit ordinal regardless of the receiving
-   context. The conversion forms' spellings and Boolean runtime representation remain open.
+   context. The conversion head is `convert`; its operand and target-designator syntax and
+   Boolean runtime representation remain open.
    Fixed-width lane groups are distinct from multifields: `?words` and `$?words` name the same
    binding, and neither spelling converts its current value. A multifield-only operand cannot accept
    a wide value just because its variable is spelled `$?words`; an explicit conversion would need
@@ -71,11 +72,17 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Other operand positions and any additional selectors remain open; see
    [binding versus operand](superpowers/specs/2026-12-03-lang0-contracts.md#1-binding-versus-operand).
 
-   An explicit view of a 32-bit ordinal as binary32 preserves every pattern, including
+   The `bit-view` head names explicit, same-width bit-preserving reinterpretation;
+   `convert` instead computes a separate value without mutating the original binding.
+   Equal-width integer and ordinal values, and binary64 and a 64-bit ordinal, may
+   be viewed as each other's bits in either direction. A view of a 32-bit ordinal
+   as binary32 or a 64-bit ordinal as binary64 preserves every pattern, including
    signaling NaNs, without quieting or raising floating invalid-operation behavior.
-   Immediate write-through through such a view of a mutable ordinal binding likewise
-   accepts every pattern, leaves the binding ordinal, and is not floating-point arithmetic.
-   Other viewable kinds and source spellings remain open.
+   Immediate `write-through` through a view of a mutable binding changes its bits
+   without changing its original source type; through a binary32 view of a mutable
+   ordinal binding it accepts every pattern and is not floating-point arithmetic.
+   The complete operand syntax, type names, other viewable kinds, and remaining
+   conversion-pair contracts remain open.
 
    Explicit address-of-global produces a distinct address source type rather than an
    ordinal, although each has a one-register, 32-bit footprint. Ordinary integer and
@@ -237,7 +244,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Ordinary unannotated locals retain their existing width flexibility and use-site checks. A
    floating-point value is not implicitly treated as ordinal bits for bit-oriented use. The
    [typed-value view/conversion draft](superpowers/specs/2026-12-18-lang0-typed-value-views-and-conversions-design.md)
-   sketches explicit same-width viewing; its source form and supported type kinds remain open.
+   details `bit-view`, `convert`, and `write-through`; their operand syntax and other
+   supported type kinds remain open.
    This does not introduce method overloading. Every function explicitly declares its source
    result type (or `void`) and fixed zero-to-four-register return footprint, including functions
    with available bodies and functions exposed only by external declarations. An omitted result
@@ -248,9 +256,15 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    error at the function declaration. A declared Boolean result has a one-register, 32-bit return
    footprint in `g0`; this does not make Boolean an ordinal or fix its bit encoding. The distinct
    address type also fixes a one-register, 32-bit return footprint in `g0`; equal footprint does not
-   make it an ordinal or a Boolean. Every reachable normally completing path must match both the
-   declared source type and footprint: a value path must produce the declared source type itself,
-   not merely a different type with the same footprint. A value path cannot alternate with `void`.
+   make it an ordinal or a Boolean. A declared 32-bit integer, 32-bit ordinal, or binary32
+   result uses `g0`; binary64 uses `g0`–`g1`; and Intel 80-bit extended real is
+   admitted using `g0`–`g2`. When its final result is in an i960 FP register,
+   `movre` transfers the extended-real bits into these return registers. The
+   upper 16 bits of `g2` are guaranteed zero; remaining bit-placement and
+   lowering details remain open. Every reachable normally completing path must
+   match both the declared source type and footprint: a value path must produce the
+   declared source type itself, not merely a different type with the same footprint.
+   A value path cannot alternate with `void`.
    A mismatched normal completion is a source error in the function body even if its callers ignore
    the result; an explicit view or conversion in the source may supply the declared type.
    Return registers always use the prefix starting at `g0`: one uses `g0`, two use `g0`–`g1`,
@@ -292,8 +306,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    payload conversion remains deferred to conversion-specific contracts, not
    determined by source symbols or arithmetic NaN propagation. Results, flags, and
    faults for finite runtime conversion overflow or nonzero-to-zero underflow are
-   deferred; source-decimal errors do not determine them. Conversion source forms
-   and other exceptional cases remain open. A finite decimal literal whose
+   deferred; source-decimal errors do not determine them. The `convert` head is
+   established, but its operand syntax and other exceptional cases remain open.
+   A finite decimal literal whose
    selected-format rounding would overflow to infinity is a source error, not
    an infinity or an implicitly widened value. An extended-real literal must be
    selected as such before rounding; a conversion cannot rescue an overflowing
@@ -319,7 +334,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    patterns. They denote floating-point values rather than ordinary symbol data.
    Runtime exception behavior beyond the mask rule and other precision-conversion rules
    remain open.
-   The exact declaration grammar, type vocabulary, other individual type-to-footprint assignments,
+   The exact declaration grammar, type vocabulary, remaining type-to-footprint assignments,
    type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
    details this mapping rule; the

@@ -198,9 +198,11 @@ literals, other diagnostics, other special-value spellings, remaining exceptiona
 operation behavior, other widths, and explicit precision-change rules beyond runtime
 rounding remain open. The binary32, binary64, and Intel 80-bit extended formats
 themselves are fixed; this does not settle all operations on their values, any
-runtime overflow or underflow rule, or the representation and footprint of
-extended-real results at function boundaries. Encoded EFA fields
-still use their own numeric range and constant rules; their names `offset` and
-`displacement` do not retag the literal, and an i960 instruction's immediate
-range does not limit all lang0 ordinal literals. No routine-header grammar or new
-literal suffix is established here.
+runtime overflow or underflow rule, or the remaining representation of extended-real
+results within their established `g0`–`g2` return footprint. If the final result is
+in an FP register, `movre` transfers its bits to those registers; the upper 16 bits
+of `g2` are guaranteed zero. Encoded EFA fields still use their own numeric
+range and constant rules; their names `offset` and `displacement` do not retag
+the literal, and an i960 instruction's immediate range does not limit all
+lang0 ordinal literals. No routine-header grammar or new literal suffix is
+established here.

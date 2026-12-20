@@ -57,7 +57,8 @@ its current value or performs a conversion. `(bind $?words (ldq ...))` may bind 
 the `$?words` spelling does not make it a multifield. A consumer requiring a multifield cannot
 accept that wide value through either spelling without a separately specified explicit conversion.
 Conversely, a multifield does not become a supported-width wide value by changing its variable
-spelling. Whether explicit conversions exist, and their source forms and contracts, remain open.
+spelling. Whether those conversions exist, and their operand syntax and contracts, remain open;
+an eventual explicit value conversion would use the `convert` head.
 The distinct proposal to view a register group as a list of elements accessible through
 load/store-like operations is deferred; it establishes neither a multifield conversion nor a
 memory-access contract.
@@ -469,10 +470,17 @@ forward and recursive calls and when the body is unavailable; saving data to the
 frame is not a return-register alternative. The distinct address type fixes one 32-bit register,
 returned in `g0`, when a function returns an explicitly obtained global address. A declared Boolean
 result also uses one 32-bit register (`g0`), without becoming ordinal or fixing its bit encoding.
-Exact declaration syntax, type vocabulary, other individual type-to-footprint assignments,
-type-name identity, other literal typing, and cross-unit matching remain open. The fixed placement
-applies to direct and indirect calls; it does not settle argument placement or other register
-preservation, or alter final-form results and the separate EFA/CCR return restrictions. See the
+Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`;
+binary64 uses `g0`–`g1`, and Intel 80-bit extended real is admitted using
+`g0`–`g2`. When the final extended-real result is in an FP register, `movre`
+transfers its bits into the return registers. The upper 16 bits of `g2` are
+guaranteed zero; remaining bit-placement and lowering details remain open.
+Exact declaration syntax, type vocabulary, remaining individual
+type-to-footprint assignments, type-name identity, other literal typing, and
+cross-unit matching remain open. The fixed placement applies to direct and
+indirect calls; it does not settle argument placement or other register
+preservation, or alter final-form results and the separate EFA/CCR return
+restrictions. See the
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
@@ -521,8 +529,9 @@ numeric expression, including a test-if instruction's 1/0 word, is not implicitl
 condition; a Boolean is not implicitly a numeric operand. Machine instructions and core numeric
 operators do not directly emit Boolean values. A CCR-only reference is not a number and cannot be
 converted by this numeric rule; layer-0 branch-if still tests live CCR state through its own
-instruction-specific condition. The conversions' source spellings, Boolean runtime representation,
-other Boolean-producing forms' spellings, and floating-point conversion remain open. This preserves
+instruction-specific condition. The conversion head is `convert`; its operand and
+target-designator syntax, Boolean runtime representation, other Boolean-producing
+forms' spellings, and floating-point conversion remain open. This preserves
 the established `if`-specific Boolean `FALSE` result and `void` handling.
 
 **Direction established for Layer 1 Boolean connectives:** `logical-and` and `logical-or`
@@ -806,7 +815,13 @@ including signaling NaNs, and preserves their bits without floating-point invali
 behavior. Immediate explicit write-through may likewise write any such pattern to a mutable
 32-bit ordinal binding without changing its type or performing floating-point arithmetic.
 An imported mutable global may be updated through this view without requiring addressable backing.
-Source forms and other supported type kinds remain open. This
+The heads are `bit-view`, `convert`, and `write-through`: the first preserves
+same-width bits, the second computes a new value, and the third updates a mutable
+location through an immediately used view without retagging its binding. Equal-width
+integer and ordinal values are viewable in both directions, as are binary64 and a
+64-bit ordinal. A 64-bit ordinal-to-binary64 view accepts every bit pattern,
+including signaling NaNs, without floating-point arithmetic or invalid-operation
+behavior at view time. Operand syntax and other supported type kinds remain open. This
 does not add CLIPS-style method overloading. Accepted type vocabulary, restriction grammar,
 remaining proof criteria for indirect calls, layout syntax and checking details, and return details
 beyond the fixed footprint and declared source result type remain open. Each admissible source
@@ -839,7 +854,7 @@ and remaining stack-block details, other register preservation, direct nested ac
 parent locals, proof criteria for indirect calls, function-value lifetime, and details of
 dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
 argument expansion remain separate deferred designs. The typed-value draft sketches viewing
-and conversion without settling their source forms.
+and conversion; their heads are set, but full operand forms remain open.
 Target-first source evaluation does not force use of the machine `call` opcode or place the machine
 call before argument computations.
 
