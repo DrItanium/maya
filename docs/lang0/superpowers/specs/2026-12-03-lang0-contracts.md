@@ -919,6 +919,40 @@ misalignment is a new source error. Padding contents are unspecified by default:
 not initialize padding, and callee parameter access reads only the corresponding argument field.
 This does not specify an optional padding-initialization mechanism.
 
+**Worked all-stack field offsets:** In the two sequences below, each entry is one argument in
+parameter order. `byte` and `short` occupy one register word apiece when testing the cutoff;
+`1` through `4` denote values of that many register words. Each sequence needs 13 register
+words and has no declared register layout, so every argument uses the stack block and `g0`
+carries its pointer. Starts, occupied bytes, and padding are offsets from that block's
+16-byte-aligned base; `—` means no padding before the field.
+
+For the `1, 3, 4, 4, 1` sequence from the default transport placements above:
+
+| Argument | Padding before (byte offsets) | Field start | Occupied byte offsets |
+| --- | --- | --- | --- |
+| 1 (`1`) | — | 0 | 0–3 |
+| 2 (`3`) | 4–15 | 16 | 16–27 |
+| 3 (`4`) | 28–31 | 32 | 32–47 |
+| 4 (`4`) | — | 48 | 48–63 |
+| 5 (`1`) | — | 64 | 64–67 |
+
+For a `byte, short, byte, 2, 3, 4, 1` sequence:
+
+| Argument | Padding before (byte offsets) | Field start | Occupied byte offsets |
+| --- | --- | --- | --- |
+| 1 (`byte`) | — | 0 | 0 |
+| 2 (`short`) | 1 | 2 | 2–3 |
+| 3 (`byte`) | — | 4 | 4 |
+| 4 (`2`) | 5–7 | 8 | 8–15 |
+| 5 (`3`) | — | 16 | 16–27 |
+| 6 (`4`) | 28–31 | 32 | 32–47 |
+| 7 (`1`) | — | 48 | 48–51 |
+
+The first byte and short in the second sequence occupy separate fields within the same
+four-byte memory region, not one packed register argument; byte offset 1 is padding.
+These examples specify only field positions and intervening padding, not a final block size,
+tail-padding rule, or initialized padding contents.
+
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
 type of argument value it accepts after its variable name; the compiler/interpreter does not infer
 the entire call contract solely from uses within the body or from call sites. If it accepts a
