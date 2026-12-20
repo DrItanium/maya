@@ -53,8 +53,9 @@ forms, with or without an optional name: it performs no body-form effects and co
 `void`, not with an ordinary value or `FALSE`. Its name still identifies an entrance but does not
 make an otherwise ineligible transfer valid. In contrast, `(body)` and `(body [name])` are invalid:
 every reachable path through a selected deferred body must explicitly transfer control before its
-end. An implicit routine body should follow the same naming principle if it can be named, but the
-placement of its optional name relative to a routine's name and parameters is not specified here.
+end. A function uses `routine [name]` with its required result declaration before the parameter
+list. Whether its implicit body has a separate optional entrance name, and where that name would
+appear, is not specified here.
 
 An eager `progn` reaches a normal exit by executing through its bottom, even after one or more
 self-back-edges. Its final form supplies its result under that form's existing contract: a
@@ -91,10 +92,12 @@ source declaration. Sharing variable-like scope boundaries does **not** give bod
 mutability of variables: `(bind [check] ...)` is not a way to redirect `[check]` to another body. A
 local variable may hold a reference to a named body without changing the body's fixed identity.
 
-The same `INSTANCE_NAME` convention is proposed for function names: a function can be understood as
-a named body with parameters and invocation/return behavior layered on top. This does not yet equate
-branching to a body's entrance with calling a function; a call may need its own activation and
-return path. The exact routine header and remaining invocation semantics remain open.
+The same `INSTANCE_NAME` convention is established for function names: a function can be understood
+as a named body with parameters and invocation/return behavior layered on top. Its `routine` head
+immediately precedes `[name]`, followed by the mandatory result declaration, the typed parameter
+list, and any optional `(declare (register-layout ...))` block before body forms. This does not equate
+branching to a body's entrance with calling a function; the inner header grammar and remaining
+invocation semantics remain open.
 
 `[check]` is not a symbol value, a `?check` binding, a CLIPS instance created at runtime, or
 necessarily a materialized address. The CLIPS scanner already emits an `INSTANCE_NAME` token
@@ -180,20 +183,20 @@ not mandatory. An unaligned wide argument is valid but receives a performance wa
 in `g0`, a triple can use `g1`–`g3` rather than being silently moved to `g4`–`g6`. A later
 one-register argument may still occupy an otherwise unused alignment gap, including an aligned
 triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
-An optional explicit layout belongs to the function's call contract: it chooses parameter starting
-registers and may leave intentional gaps. It must name a starting register for every parameter;
-omitting one is a source error at the function declaration, not an implicit placement. Distinct
-parameters must have nonoverlapping register groups, including every register in a wide value's
-consecutive group. An overlap is a source error at the function declaration, not a reason to
+An optional `(declare (register-layout ...))` header block belongs to the function's call contract:
+it chooses parameter starting registers and may leave intentional gaps. It must name a starting
+register for every parameter; omitting one is a source error at the function declaration, not an
+implicit placement. Distinct parameters must have nonoverlapping register groups, including every
+register in a wide value's consecutive group. An overlap is a declaration error, not a reason to
 repack or shift either parameter. All direct and indirect register-passed calls use that layout,
 not a per-call choice or adapter; functions without one retain sequential placement.
 If a call site supplies a layout for a register-passed call, it must match the callee's declared or
 default layout; a mismatch is a source error at that call site, not an alternative layout.
 An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
 otherwise the function declaration is a source error, not an all-stack fallback.
-Register placement does not change source evaluation order. Regardless of the eventual layout
-declaration syntax, the compiler lays out remaining runtime argument-expression code in written
-expression order, not register order. Without a declared layout, if the arguments do not fit in
+Register placement does not change source evaluation order. Regardless of the inner layout
+operands, the compiler lays out remaining runtime argument-expression code in written expression
+order, not register order. Without a declared layout, if the arguments do not fit in
 `g0`–`g11`, all go in a caller-managed stack block, with its pointer passed in `g0` and no
 register-passed prefix.
 A wide value remains one source argument despite its multiword transport. The call site reports
@@ -212,7 +215,7 @@ Argument transport is part of the function's call contract: its declared registe
 sequential default, or default-only all-stack mode. An external declaration exposes that contract
 when the body is unavailable. An indirect call must have one known compatible transport contract
 across its possible callees before lowering; it does not choose a layout or install an adapter at
-runtime. Layout declaration and call-site syntax and how compatibility is established and checked
+runtime. Inner layout operands, call-site syntax, and how compatibility is established and checked
 remain open.
 
 An indirect call also requires one statically usable invocation contract across its possible
@@ -241,10 +244,11 @@ cannot be established at a site, that call is the source error, not the earlier 
 Declared parameter restrictions still apply to their bindings; this rule does not excuse
 independently invalid assignments.
 
-Each parameter explicitly restricts the type of argument it accepts, including the width of a
-fixed-width wide value. The exact CLIPS-inspired restriction subform remains open. Later `bind`
-updates must meet the same parameter restriction; incompatible rebinding is invalid, while
-`replace-lane` preserves a declared wide width.
+Each parameter explicitly restricts the type of argument it accepts beside its variable, including
+the width of a fixed-width wide value. The exact CLIPS-inspired restriction subform and which side
+of the variable it occupies remain open. Later `bind` updates must meet the same parameter
+restriction; incompatible rebinding is invalid, while `replace-lane` preserves a declared wide
+width.
 Ordinary locals may still change kinds or widths.
 Method overloading is not part of this contract. Every function explicitly declares a source result
 type (or `void`) and a fixed return footprint of zero through four registers, including one with
@@ -357,12 +361,13 @@ specification.
 ## Control-flow example
 The `progn` head and its optional name position are established; so are the branch-if's inline
 deferred `body` head and its optional name position. Other heads and positions below follow their
-separate contracts or remain illustrative. The `routine` illustrations omit the required result
-declaration because its syntax remains open. The example uses an enclosing, optionally named
-`progn` body so the comparison and branch test both lie **inside** the entrance being revisited:
+separate contracts or remain illustrative. The `routine` head and required header order are
+established; `<result-declaration>` stands in for syntax that remains open. These examples use
+an enclosing, optionally named `progn` body so the comparison and branch test both lie **inside**
+the entrance being revisited:
 
 ```lisp
-(routine [count-up] ()
+(routine [count-up] <result-declaration> ()
   (bind ?i 0)
   (progn [check]
     (bne (cc (cmpi ?i 3))
@@ -389,7 +394,7 @@ taken body. The following working shape places both the update and comparison in
 so re-entry executes them again:
 
 ```lisp
-(routine [count-up] ()
+(routine [count-up] <result-declaration> ()
   (bind ?i 0)
   (progn [check]
     (bind ?i (addi ?i 1))
@@ -400,7 +405,7 @@ so re-entry executes them again:
 When `bne` is taken, control restarts `[check]`; it does not select an inline taken body. When it is
 not taken, execution continues after the `progn`. The binding of `?i` belongs to the enclosing
 routine, so the update persists across re-entry; any binding owned by `[check]` would instead start
-fresh. This illustration does not fix the final `routine` or branch-if spellings.
+fresh. This illustration does not fix the result-declaration grammar or branch-if spelling.
 
 The named destination in this illustration could instead be a visible local `?destination` bound to
 `[check]`, provided the single-target proof establishes `[check]` on every path where `bne` is

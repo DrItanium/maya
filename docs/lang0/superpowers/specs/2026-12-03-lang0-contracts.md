@@ -372,11 +372,10 @@ to a word-width type: values of zero or greater are 32-bit ordinal, and negative
 distinct integral negative-zero value. A different type or width must be explicit where supported;
 an ordinary consumer does not silently widen an unrepresentable literal. Explicitly typed
 integral literals use wrapper forms rather than suffixes; their head and operand grammar
-remain open. The scanner distinguishes
-floating-point literals from integral literals, regardless of sign. An ordinary bare
-floating-point literal defaults to a 64-bit IEEE 754 binary64 source value, not an ordinal
-or integer. A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly
-selected. Explicitly selected `extended real` uses the Intel 80-bit extended
+remain open. The scanner distinguishes floating-point literals from integral literals, regardless
+of sign. An ordinary bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source
+value, not an ordinal or integer. An explicitly selected 32-bit floating-point value
+uses IEEE 754 binary32. Explicitly selected `extended real` uses the Intel 80-bit extended
 floating-point format. A directly final bare floating-point literal retains its binary64
 type; its function's result declaration does not choose another width, even when the value
 would fit. The Layer 0 `float-format` form chooses binary32, binary64, or extended
@@ -391,25 +390,24 @@ type as the bare default, not a conversion. A higher-layer `binary32` wrapper ex
 extended-real selector is `extended-real`, and the `binary64` selector's spelling
 remains open. Exact higher-layer wrapper placement also remains open. Every `float-format`
 form puts its selector before the decimal literal or designated special-value symbol.
-Decimal floating-point literal text rounds
-directly to the nearest value in its selected binary64, binary32, or Intel 80-bit
-extended format, breaking exact ties toward an even significand independently of
-the runtime rounding mode. Source rounding to another explicitly selected format
-must not double-round through binary64.
+Decimal floating-point literal text rounds directly to the nearest value in its selected
+binary64, binary32, or Intel 80-bit extended format, breaking exact ties toward an even
+significand independently of the runtime rounding mode. Source rounding to another
+explicitly selected format must not double-round through binary64.
 
 An explicit runtime conversion between floating-point formats instead rounds using the
 active i960 AC rounding mode at conversion time. Each directed source/target format
 pair requires its own contract; not all pairs are implicitly supported. Binary32-to-binary64
 is the first directed conversion pair chosen for specification, without treating its
 still-incomplete exceptional-value contract as a blanket authorization to use it.
-This does not settle the `convert` target-type spelling. Lang0
-inherits the active AC rounding mode at program entry; enabling the floating
-invalid-operation mask preserves that mode. A source operation for changing the
-rounding mode is deferred. A supported floating-format conversion of positive or
-negative zero preserves its sign; a supported conversion of positive or negative
-infinity yields infinity with the same sign in the target format. Quiet-NaN payload
-conversion remains deferred to conversion-specific contracts rather than inheriting
-the source-symbol or arithmetic NaN rules. Finite runtime values too large for the
+This does not settle the `convert` target-type spelling. Lang0 inherits the active AC
+rounding mode at program entry; enabling the floating invalid-operation mask preserves
+that mode. A source operation for changing the rounding mode is deferred.
+A supported floating-format conversion of positive or negative zero preserves its sign;
+a supported conversion of positive or negative infinity yields infinity with the same
+sign in the target format. Quiet-NaN payload conversion remains deferred to
+conversion-specific contracts rather than inheriting the source-symbol or arithmetic
+NaN rules. Finite runtime values too large for the
 destination or rounding from nonzero to zero have deferred result, flag, and fault
 contracts; source-decimal overflow and underflow errors do not apply to conversions.
 Target-type spellings and other exceptional cases remain open; `convert` puts its target first.
@@ -697,6 +695,23 @@ sketch, which uses `$?` for macro expansion, `$?*…*` for direct register acces
 addresses.
 
 ## 5. Function-call source shape
+**Direction established for function definitions:** `routine` is the function-definition
+head, not just an illustrative spelling. Its `[name]` immediately follows the head.
+The required result declaration, specifying source result type (or `void`) and fixed
+return-register footprint, precedes the parameter list. Each parameter has its
+explicit type restriction immediately beside its variable name. The restriction's
+side of the name, the type vocabulary, the result declaration's internal grammar,
+and the remaining parameter-list syntax are open.
+
+An explicit argument-register layout, when present, is declared in an optional
+`(declare (register-layout ...))` block in the function header, after the parameter
+list and before body forms. `declare` and its nested `register-layout` head are
+established for this purpose; the register-mapping operands remain open. Omission
+retains the established sequential register placement and default-only all-stack
+fallback. This is the function's contract, not an alternate call-site layout;
+the existing requirement for external declarations to expose the same transport
+contract remains.
+
 **Direction established:** Lang0 exposes one `call` operation for both a named function and a
 variable holding an eligible callable function value: `(call [function] <arguments>...)` or
 `(call ?function <arguments>...)`. Evaluate and retain the target value before evaluating any
@@ -739,8 +754,9 @@ occupies only three registers: a later one-register argument can use its group's
 when available, and the existing permission to use any otherwise unused alignment gap remains. Any
 unused gap produces a warning, not a source error or silent register reassignment. Physical register
 placement does not change left-to-right argument evaluation. A wide value still counts as one source
-argument, though it occupies multiple machine registers. A function may declare one explicit
-register layout that chooses starting registers for its parameters and intentionally leaves gaps.
+argument, though it occupies multiple machine registers. The optional
+`(declare (register-layout ...))` header block chooses starting registers for
+parameters and may intentionally leave gaps.
 It must specify a starting register for every parameter; an omission is a source error at the
 function declaration, not a request to assign that parameter a default register.
 The assigned register groups of distinct parameters must be disjoint, including every consecutive
@@ -756,17 +772,17 @@ default; a mismatch is a source error at that call site, not an override.
 An explicit layout must place every parameter within `g0`–`g11`; if it cannot, the function
 declaration is a source error rather than a request for all-stack fallback. Intentional gaps do not
 extend the available register range.
-Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
-argument-expression code in written expression order, not register order. The declared layout does
-not change source argument order or evaluation order.
+Regardless of the register-mapping operands inside `register-layout`, the compiler lays out
+remaining runtime argument-expression code in written expression order, not register order.
+The declared layout does not change source argument order or evaluation order.
 
 Argument transport is part of the function's call contract: its declared register layout,
 sequential default, or default-only all-stack mode. An external declaration exposes this contract
 when the body is unavailable; a callable function value preserves it without prescribing a runtime
 representation. An indirect call must have one known compatible transport contract across its
 possible callees before lowering; it does not select a layout or install an adapter at runtime.
-Declaration and call-site syntax and how transport compatibility is established and checked remain
-open.
+The inner layout operands, remaining call-site syntax, and how transport compatibility is
+established and checked remain open.
 
 **Direction established for indirect-call signatures:** An indirect call requires one statically
 usable invocation contract across its possible retained callees before lowering: parameter count
@@ -828,13 +844,14 @@ not initialize padding, and callee parameter access reads only the corresponding
 This does not specify an optional padding-initialization mechanism.
 
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
-type of argument value it accepts; the compiler/interpreter does not infer the entire call contract
-solely from uses within the body or from call sites. If it accepts a fixed-width wide value, its
-restriction identifies the accepted width; a wide value and a multifield are still different kinds
-regardless of `?name` or `$?name` spelling. Type-restriction subexpressions in CLIPS functions and
-methods motivate the source direction, but no particular restriction form or vocabulary is
-established here. At a call, each argument must meet its corresponding parameter's declared
-restriction; no implicit conversion or expansion follows from the variable token's spelling.
+type of argument value it accepts beside its variable name; the compiler/interpreter does not infer
+the entire call contract solely from uses within the body or from call sites. If it accepts a
+fixed-width wide value, its restriction identifies the accepted width. A wide value and a
+multifield remain different kinds regardless of `?name` or `$?name` spelling. Type restrictions
+in CLIPS functions and methods motivate the source direction, but no particular restriction form,
+side of the name, or vocabulary is established here. At a call, each argument must meet its
+corresponding parameter's declared restriction; the variable token's spelling does not imply
+conversion or expansion.
 The declaration remains an invariant of the fresh callee-local parameter binding: each later
 `bind` to the parameter must produce a value satisfying the same type and any fixed wide width.
 `replace-lane` preserves the declared width. An incompatible nested `bind` is invalid at that
@@ -857,8 +874,8 @@ including signaling NaNs, without floating-point arithmetic or invalid-operation
 behavior at view time. `bit-view` and `convert` take the target type first; `write-through`
 takes the viewed mutable target before the value and yields the value written. Target-type
 spellings and other supported type kinds remain open. This does not add CLIPS-style method
-overloading. Accepted type vocabulary, restriction grammar,
-remaining proof criteria for indirect calls, layout syntax and checking details, and return details
+overloading. Accepted type vocabulary, restriction grammar and side of the variable, remaining
+proof criteria for indirect calls, inner layout operands and checking details, and return details
 beyond the fixed footprint and declared source result type remain open. Each admissible source
 result type has exactly one return-register footprint; a declared count inconsistent with that
 type is a source error at the function declaration, not a call-site choice. `void` uses zero
@@ -882,9 +899,9 @@ source-level EFA item is required. A function reference is not automatically a r
 address. Precise relocations, range handling, nested-function lowering, address representation and
 cross-unit connection remain open.
 
-**Still to settle:** Specify parameter-restriction syntax and accepted type kinds, the explicit
-result-declaration grammar, other individual type-to-footprint assignments, remaining
-type-compatibility rules, cross-unit matching, activation behavior, layout declaration details
+**Still to settle:** Specify parameter-restriction syntax and accepted type kinds, the result
+declaration's inner grammar, other individual type-to-footprint assignments, remaining
+type-compatibility rules, cross-unit matching, activation behavior, register-layout operands
 and remaining stack-block details, other register preservation, direct nested access to live
 parent locals, proof criteria for indirect calls, function-value lifetime, and details of
 dynamically selecting a callable value. Method overloading, variadic parameters, and explicit

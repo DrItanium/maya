@@ -1,5 +1,6 @@
 # Lang0 explicit function result contracts — working design
-Status: Agreed source-level direction for discussion, not approved routine-header grammar.
+Status: Agreed source-level direction for discussion; the routine-header ordering is established,
+but its result-declaration and parameter-restriction grammar remain open.
 This design extends the
 [lang0 contracts](2026-12-03-lang0-contracts.md) and
 [structured-language draft](2026-12-02-i960-structured-language-design.md).
@@ -9,10 +10,14 @@ Every function explicitly declares one source result type or `void` and a fixed 
 footprint. The declaration is required even when the function's body is available, and it is part
 of the contract exposed for a function whose body is unavailable. A missing result declaration is
 a source error, not a request to infer the programmer's intent from final forms or call sites.
-The exact header and external-declaration syntax, type vocabulary, and remaining individual
-type-to-footprint assignments remain open. A declared Boolean result uses one 32-bit return
-register (`g0`). Boolean `FALSE` has the 32-bit encoding `0x00000000`, and `TRUE`
-has `0x00000001`, but Boolean remains distinct from an ordinal.
+The function-definition head is `routine`, immediately followed by its `[name]`. The mandatory
+result declaration precedes the parameter list; each parameter's type restriction appears
+immediately beside its variable. An optional `(declare (register-layout ...))` block follows
+the parameter list within the header, before body forms. The result-declaration grammar,
+the parameter restriction's side and grammar, register-mapping operands, external-declaration
+syntax, type vocabulary, and remaining individual type-to-footprint assignments remain open.
+A declared Boolean result uses one 32-bit return register (`g0`). Boolean `FALSE` has the 32-bit
+encoding `0x00000000`, and `TRUE` has `0x00000001`, but Boolean remains distinct from an ordinal.
 Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`; binary64
 and 64-bit ordinal results use `g0`–`g1`; Intel 80-bit extended real and 96-bit ordinal
 results use `g0`–`g2`; and 128-bit ordinal results use `g0`–`g3`.
@@ -70,7 +75,8 @@ site-specific result contract now requires the same declared source result type 
 the same fixed footprint for every possible retained callee, even if the result is ignored. See the
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md). The type
 vocabulary, type-name equivalence, other literal typing, return representation beyond the existing
-register prefix, and routine declaration grammar remain open.
+register prefix, and the remaining routine header grammar remain open; its head and field order
+are established.
 
 Automatic compile-time evaluation of an eligible call still needs no separate **evaluation-intent**
 annotation. That is distinct from the required result declaration on every function.

@@ -106,21 +106,21 @@ remains invalid here, even though it may run in an ordinary expression. A future
 declaration of intent is a separate topic.
 
 The `global` examples use the settled qualifier → type → binding order. Their type placeholder
-is **not final type grammar**, and the `routine` notation remains illustrative:
+is **not final type grammar**. The `routine` head and header order are established;
+`<result-declaration>` stands in for required syntax that remains open:
 
 ```lisp
 (global constant <word-ordinal-type> ?*limit* 42)
 (global mutable <word-ordinal-type> ?*count* 0)
 (global constant <word-ordinal-type> ?*next-limit* (+ ?*limit* 1))
 
-(routine [step] ()
+(routine [step] <result-declaration> ()
   (bind ?*count* (addi ?*count* 1))
   ?*limit*)
 ```
 
-The declarations belong at unit level, not inside `[step]`. The illustrative `routine` omits its
-required result declaration because its syntax remains open. The angle-bracketed type name is a
-placeholder, not an approved type spelling. The example does not settle routine syntax,
+The declarations belong at unit level, not inside `[step]`. The angle-bracketed type name is a
+placeholder, not an approved type spelling. The example does not settle inner routine syntax,
 constant-expression operators, or all operand constraints of `addi`.
 
 ## Reading and updating

@@ -28,19 +28,18 @@ implicitly reinterprets or changes the width of an already typed value.
 
 For finite decimal text, the Layer 0 `float-format` form chooses binary32, binary64,
 or Intel 80-bit extended real before source rounding. Its extended-real selector
-is `extended-real`, as in `(float-format extended-real 1.5)`. The same form selects the format of a
-designated infinity or quiet-NaN symbol, constructing that source value directly in
-the chosen format. Explicitly selecting binary64 for either kind of source has the
-same value and source type as its bare binary64 default; no already typed binary64
-value is converted. The format selector comes first, followed by the decimal
+is `extended-real`, as in `(float-format extended-real 1.5)`. The same form selects
+the format of a designated infinity or quiet-NaN symbol, constructing that source
+value directly in the chosen format. Explicit binary64 selection gives the same value
+and source type as the bare binary64 default for either kind of source, without converting
+an already typed value. The format selector comes first, followed by the decimal
 literal or designated special-value symbol; no reversed ordering is accepted.
 Higher-layer wrappers `binary32`, `binary64`, and `extended-real` expand before
-rounding: `(binary32 1.5)` → `(float-format binary32 1.5)`,
-`(binary64 1.5)` → `(float-format <binary64-selector> 1.5)`, and
-`(extended-real 1.5)` → `(float-format extended-real 1.5)`. The
-binary64 selector spelling and the wrappers' exact higher-layer placements remain open.
-The binary64 wrapper selects the bare default format explicitly, not a conversion.
-No literal suffix or general type-ascription form is established here.
+rounding. `(binary32 1.5)` expands to `(float-format binary32 1.5)`, and
+`(extended-real 1.5)` expands to `(float-format extended-real 1.5)`.
+The `binary64` wrapper selects the bare default format explicitly, not by
+conversion; the binary64 selector spelling and the wrappers' exact higher-layer
+placements remain open. No literal suffix or general type-ascription form is established here.
 
 The mathematical value denoted by decimal floating-point literal text is rounded directly
 to the nearest representable value in its selected format: binary64 by default, or
@@ -59,12 +58,12 @@ or make all directed format pairs legal: each supported source/target pair requi
 own conversion contract. Binary32-to-binary64 is the first directed pair chosen for
 specification, but its complete conversion and exceptional-value contract is not yet
 established. That choice does not authorize the pair for arbitrary runtime values or
-settle the target-type spelling. At program entry, lang0 inherits the active AC rounding mode
-rather than resetting it; enabling the floating invalid-operation mask preserves that
-mode. Whether lang0 source can change the rounding mode later is deferred. For a
-supported floating-format conversion of positive or negative zero, the destination
-is zero with the same sign. For a supported conversion of positive or negative
-infinity, the destination is infinity with the same sign in the target format.
+settle the target-type spelling. At program entry, lang0 inherits the active AC
+rounding mode rather than resetting it; enabling the floating invalid-operation
+mask preserves that mode. Whether lang0 source can change the rounding mode later
+is deferred. For a supported floating-format conversion of positive or negative zero,
+the destination is zero with the same sign. For a supported conversion of positive
+or negative infinity, the destination is infinity with the same sign in the target format.
 Conversion of a quiet NaN's payload is deferred to the conversion-specific contract;
 neither the canonical source-symbol payload nor arithmetic NaN propagation defines
 it. For finite runtime values that exceed the destination's range or round from
@@ -203,10 +202,9 @@ Neither rule defines a source spelling for signaling NaNs.
 Ordinal widths of 32, 64, 96, and 128 bits and the 32-bit integer type have established function
 result footprints. Type names, any additional admissible widths, explicit integral-wrapper
 head and operand grammar, and the treatment of unsupported wider values remain open.
-For floating-point
-literals, other diagnostics, other special-value spellings, remaining exceptional
-operation behavior, other widths, and explicit precision-change rules beyond runtime
-rounding remain open. The binary32, binary64, and Intel 80-bit extended formats
+For floating-point literals, other diagnostics, other special-value spellings, remaining
+exceptional operation behavior, other widths, and explicit precision-change rules beyond
+runtime rounding remain open. The binary32, binary64, and Intel 80-bit extended formats
 themselves are fixed; this does not settle all operations on their values, any
 runtime overflow or underflow rule, or the remaining representation of extended-real
 results within their established `g0`–`g2` return footprint. If the final result is
@@ -214,5 +212,5 @@ in an FP register, `movre` transfers its bits to those registers; the upper 16 b
 of `g2` are guaranteed zero. Encoded EFA fields still use their own numeric
 range and constant rules; their names `offset` and `displacement` do not retag
 the literal, and an i960 instruction's immediate range does not limit all
-lang0 ordinal literals. No routine-header grammar or new literal suffix is
-established here.
+lang0 ordinal literals. The `routine` head and header order are established in the
+function contracts; this draft fixes no inner result-declaration grammar or new literal suffix.

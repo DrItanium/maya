@@ -116,6 +116,18 @@ rather than inferred for the whole catalog.
   `address-of-global` result cannot update that global for now; use typed-cell operations.
   Older `(address-value ...)` examples predate the EFA rule.
 
+### `routine` — function definition; header structure established
+- **Header:** `routine` is the function-definition head. `[name]` immediately follows it,
+  then the mandatory source-result-type and fixed-return-footprint declaration precedes
+  the parameter list. Each parameter's type restriction appears immediately beside
+  its variable. An optional `(declare (register-layout ...))` block follows the
+  parameter list in the header, before body forms. `declare` and `register-layout`
+  are established heads for this optional block; the result-declaration syntax,
+  type-restriction grammar and side of the name, and inner register mappings remain open.
+- **Contract:** The optional layout belongs to the function, not a call site. Without it,
+  the default transport rules below apply. An external declaration exposes the same
+  declared result and argument transport contract, though its exact source shape remains open.
+
 ### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
 - **Source:** `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
   is evaluated and retained before any argument expression. An argument may rebind `?function`,
@@ -138,10 +150,11 @@ rather than inferred for the whole catalog.
   than silently moving to `g4`–`g6`.
   A one-register argument may still fill any otherwise unused alignment gap, including an aligned
   triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
-  An optional explicit layout in the function's call contract chooses parameter starting registers
-  and may leave intentional gaps. It must specify a starting register for every parameter; omitting
-  one is a source error at the function declaration, not an implicit placement. Distinct parameters
-  must have disjoint register groups, including all consecutive registers occupied by a wide value.
+  The optional `(declare (register-layout ...))` header block chooses parameter starting
+  registers and may leave intentional gaps. It must specify a starting register for every
+  parameter; omitting one is a source error at the function declaration, not an implicit placement.
+  Distinct parameters must have disjoint register groups, including all consecutive registers
+  occupied by a wide value.
   An overlap is a source error at the function declaration; the compiler does not repack or shift
   either parameter. All direct and indirect register-passed calls follow that layout without a
   per-call choice or adapter; functions without one retain sequential placement.
@@ -149,7 +162,7 @@ rather than inferred for the whole catalog.
   or default layout; a mismatch is a source error at that call site, not an alternative layout.
   An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
   otherwise the function declaration is a source error, not an all-stack fallback.
-  Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
+  Regardless of the inner `register-layout` operands, the compiler lays out remaining runtime
   argument-expression code in written expression order, not register order. Register location does
   not change argument evaluation order. Without a declared layout, if the arguments do not fit in
   `g0`–`g11`, the caller puts all arguments in a stack block and passes its pointer in `g0`; no
@@ -170,7 +183,7 @@ rather than inferred for the whole catalog.
   contract when the body is unavailable, and a callable function value preserves it without
   requiring a particular runtime representation. An indirect call must have one known compatible
   transport contract across its possible callees before lowering; it does not choose a layout or
-  install an adapter at runtime. Layout declaration and call-site syntax and how compatibility is
+  install an adapter at runtime. Inner layout operands, call-site syntax, and how compatibility is
   established and checked remain open.
 
   More generally, an indirect call requires one statically usable invocation contract across its
@@ -199,9 +212,10 @@ rather than inferred for the whole catalog.
   Declared parameter restrictions still apply to their bindings; this rule does not excuse
   independently invalid assignments.
 
-  Each parameter explicitly restricts the type it accepts, including the width of an accepted
-  fixed-width wide value; call arguments and each later `bind` to the parameter must meet the same
-  restriction. `replace-lane` preserves a declared wide width; incompatible rebinding is invalid.
+  Each parameter explicitly restricts the type it accepts beside its variable name, including
+  the width of an accepted fixed-width wide value; call arguments and each later `bind` to the
+  parameter must meet the same restriction. `replace-lane` preserves a declared wide width;
+  incompatible rebinding is invalid.
   For a function with an available body, warn at the parameter declaration if its incoming value
   is never read on any reachable path before overwrite or exit. A later read of an overwritten
   value does not count; argument expressions still execute. External declarations without bodies
@@ -219,9 +233,9 @@ rather than inferred for the whole catalog.
   before their value expression; `write-through` puts the viewed mutable target
   before the value and yields the value supplied for writing. Type-designator
   spellings and other supported type kinds remain open.
-  Exact CLIPS-inspired restriction grammar, accepted type vocabulary, remaining proof criteria for
-  indirect calls, layout declaration details, and result-type grammar remain open. Method
-  overloading is not established.
+  Exact CLIPS-inspired restriction grammar and side of the variable, accepted type vocabulary,
+  remaining proof criteria for indirect calls, register-layout operands, and result-type grammar
+  remain open. Method overloading is not established.
 - **Returns:** Every function explicitly declares a source result type (or `void`) and fixed
   return count of zero through four registers, even when its body is available. An omitted
   result declaration is invalid. `void` requires zero registers and a value result one through
@@ -250,9 +264,9 @@ rather than inferred for the whole catalog.
   defines none. Callers use the declaration even for forward, recursive, and external calls.
   Saving data in the caller's stack frame is not a return-register alternative. Equal register
   counts alone do not make source types compatible; callers cannot implicitly reinterpret
-  returned bits. Exact declaration grammar, remaining individual type-to-footprint assignments,
-  type-name identity, other literal typing, cross-unit matching, layout declaration details,
-  and other register preservation remain open. See the
+  returned bits. Result-declaration and external-declaration grammar, remaining individual
+  type-to-footprint assignments, type-name identity, other literal typing, cross-unit matching,
+  inner register-layout operands, and other register preservation remain open. See the
   [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
   [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
   [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the

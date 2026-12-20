@@ -35,9 +35,10 @@ already established in the drafts. The
 record the current direction and its boundaries.
 
 **Terminology:** A form's **head** is the initial symbol immediately after `(`, such as `progn` in
-`(progn [name] ...)` or `body` in a branch-if's `(body [name] ...)` taken arm. The optional `[name]`
-is a separate body-name position, not the head. In both forms, it appears immediately after the
-head, before the ordered forms; name placement in other body-bearing forms remains open.
+`(progn [name] ...)`, `body` in a branch-if's `(body [name] ...)` taken arm, or `routine` in
+`(routine [name] ...)`. The optional name of `progn` or `body`, and the required function name
+of `routine`, are separate from the head and appear immediately after it. Name placement in
+other body-bearing forms remains open.
 
 ### Language and control flow
 
@@ -138,8 +139,16 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    before execution to name one fixed eligible active body on every reachable taken path, transfers
    to that entrance instead of selecting a deferred arm. A false test does not read a variable-held
    destination. Genuinely runtime-selected targets and their lower-layer representation remain open.
-5. **Functions and calls:** Lang0 exposes one `call` operation for named and variable-held function
-   targets: `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
+5. **Functions and calls:** Function definitions use the `routine` head. A function's `[name]`
+   immediately follows `routine`; its mandatory source-result-type and return-footprint
+   declaration precedes the parameter list. Each parameter's explicit type restriction appears
+   immediately beside its variable name, though the restriction's grammar and side remain open.
+   An optional `(declare (register-layout ...))` block appears in the header after the
+   parameter list and before the body, if an explicit argument-register layout is wanted.
+   The `declare` and `register-layout` heads are settled for this block; the internal
+   register-mapping grammar and the result declaration's spelling remain open.
+   Lang0 exposes one `call` operation for named and variable-held function targets:
+   `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
    precedes the arguments and is evaluated and retained before any argument expression. If an
    argument rebinds `?function`, this call still invokes the retained function; later calls see
    the new binding. Callers do not choose between i960 `call` and `callx` in source. A call is
@@ -166,19 +175,19 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    argument is valid but receives a performance warning: after a word in `g0`, a triple may use
    `g1`–`g3` rather than being silently moved to `g4`–`g6`. Any otherwise unused alignment gap can
    still hold a later one-register argument, including an aligned triple's fourth slot. An unused
-   gap receives a warning, not silent repacking or a source error. A function may instead declare
-   one explicit register layout choosing parameter starting registers and intentional gaps. Every
-   parameter must have a starting register in that layout; an omission is a source error at the
-   function declaration, not an implicit placement. Two parameter register groups may not overlap,
-   including any consecutive registers occupied by a wide value. An overlap is a source error at
-   the function declaration; the compiler does not repack or shift either parameter. All direct
+   gap receives a warning, not silent repacking or a source error. The optional
+   `(declare (register-layout ...))` header block chooses parameter starting registers and
+   intentional gaps. Every parameter must have a starting register in that layout; an omission is a
+   source error at the function declaration, not an implicit placement. Two parameter register
+   groups may not overlap, including any consecutive registers occupied by a wide value. An overlap
+   is a declaration error; the compiler does not repack or shift either parameter. All direct
    and indirect register-passed calls use that function's layout; call sites cannot select another
    layout or request an adapter. Functions without a declared layout retain sequential placement.
    A call-site layout for a register-passed call must match the callee's declared or default layout;
    a mismatch is a source error at that call site.
    An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
    otherwise the function declaration is a source error, not an all-stack fallback.
-   Regardless of the eventual layout declaration syntax, the compiler lays out remaining runtime
+   Regardless of the inner `register-layout` operands, the compiler lays out remaining runtime
    argument-expression code in written expression order, not register order.
    This does not change left-to-right argument evaluation. A wide value still counts as one source
    argument. Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller uses a
@@ -199,7 +208,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    sequential default, or default-only all-stack mode. An external declaration exposes that
    contract when the body is unavailable, and a callable function value preserves it. An indirect
    call must have one known compatible transport contract across its possible callees before
-   lowering; it does not choose a layout or install an adapter at runtime. Layout declaration and
+   lowering; it does not choose a layout or install an adapter at runtime. Inner layout operands,
    call-site syntax, how compatibility is established and checked, and the representation of
    callable values remain open.
 
@@ -234,10 +243,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Declared parameter restrictions still apply to their bindings; this rule does not excuse
    independently invalid assignments.
 
-   Each parameter explicitly declares its accepted type instead of deriving it only from uses or
-   call sites. A fixed-width wide-value restriction identifies the accepted width. CLIPS-style
-   restriction subexpressions motivate the direction, but exact grammar and the accepted type
-   vocabulary remain open. The callee-local parameter binding retains the declaration as an
+   Each parameter explicitly declares its accepted type beside its variable name instead of
+   deriving it only from uses or call sites. A fixed-width wide-value restriction identifies
+   the accepted width. CLIPS-style restriction subexpressions motivate the direction, but
+   their exact grammar, side of the name, and accepted type vocabulary remain open. The
+   callee-local parameter binding retains the declaration as an
    invariant: each later `bind` must satisfy its type and any fixed wide width, and `replace-lane`
    preserves that width.
 
@@ -284,24 +294,24 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    from its result declaration if its value is representable. This does not convert an already
    typed result or type a literal nested inside a final `bind` or store. Explicitly typed
    integral literals use a wrapper form, not a suffix; its head, operand grammar, and supported
-   type designators remain open. Floating-point literals
-   are separately recognizable and ordinarily default to IEEE 754 binary64; an explicitly
-   selected 32-bit floating-point value uses IEEE 754 binary32, and explicitly selected
-   `extended real` uses the Intel 80-bit extended floating-point format. Even a directly
-   final bare floating-point literal keeps its binary64 default rather than adopting its
-   function's declared result width. For finite decimal text, the Layer 0 `float-format`
+   type designators remain open. Floating-point literals are separately recognizable and ordinarily
+   default to IEEE 754 binary64; explicitly selected 32-bit floating-point values use IEEE 754
+   binary32, and explicitly selected `extended real` uses the Intel 80-bit extended format.
+   Even a directly final bare floating-point literal keeps its binary64 default rather than
+   adopting its function's declared result width. For finite decimal text, the Layer 0 `float-format`
    form chooses binary32, binary64, or extended real before rounding; it is not a
-   conversion of a binary64 literal. The same form directly selects
-   a designated infinity or quiet-NaN symbol's source format, not by converting
-   its binary64 default. Explicit binary64 selection for either source kind yields
-   the same value and source type as the bare default. The Layer 0 selector for Intel
-   80-bit extended real is `extended-real`: `(float-format extended-real 1.5)`.
-   Higher-layer `binary32`, `binary64`, and `extended-real` wrappers expand to
-   `(float-format binary32 1.5)`, `(float-format binary64 1.5)`, and
-   `(float-format extended-real 1.5)`, respectively, before source rounding.
-   Their exact higher-layer placement remains open. In every `float-format` use,
-   the selector precedes the decimal literal or designated special-value symbol;
-   the `binary64` selector spelling remains open.
+   conversion of a binary64 literal. The same form directly selects a designated infinity or
+   quiet-NaN symbol's source format, not by converting its binary64 default. Explicit binary64
+   selection for either source kind yields the same value and source type as the bare default.
+   The Layer 0 selector for Intel 80-bit extended real is `extended-real`, as in
+   `(float-format extended-real 1.5)`.
+   Higher-layer `binary32`, `binary64`, and `extended-real` wrappers select their
+   respective formats before source rounding. `(binary32 1.5)` expands to
+   `(float-format binary32 1.5)`, and `(extended-real 1.5)` expands to
+   `(float-format extended-real 1.5)`. The `binary64` wrapper names the bare default
+   format explicitly; the `binary64` selector spelling and exact higher-layer placement
+   of the wrappers remain open. In every `float-format` use, the selector precedes
+   the decimal literal or designated special-value symbol.
    Decimal floating-point literal text rounds directly to the nearest value in its selected
    format, breaking exact ties toward an even significand, independent of the runtime
    rounding mode; another format must not be double-rounded through binary64. Explicit
@@ -345,8 +355,8 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    patterns. They denote floating-point values rather than ordinary symbol data.
    Runtime exception behavior beyond the mask rule and other precision-conversion rules
    remain open.
-   The exact declaration grammar, type vocabulary, remaining type-to-footprint assignments,
-   type-name identity, and other literal typing remain open. The
+   The inner result-declaration and external-declaration grammar, type vocabulary, other
+   type-to-footprint assignments, type-name identity, and other literal typing remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
    details this mapping rule; the
    [exact body-result design](superpowers/specs/2026-12-18-lang0-exact-body-result-types-design.md)
@@ -576,9 +586,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 
 13. **Canonical source grammar and layer assignment:** `progn` is the established layer-0 head for an
     eager ordered body, with or without a source-visible name. `body` is the established head
-    specifically for a branch-if's inline deferred taken body, not a general deferred-body form. In
-    either form, optional `[name]` follows the head immediately, before the ordered forms. Finalize
-    routine headers, parameters, names in other body-bearing forms, conditional forms, operand
+    specifically for a branch-if's inline deferred taken body, not a general deferred-body form.
+    Their optional `[name]` follows the head immediately. Functions use `routine [name]` followed
+    by a mandatory result declaration before typed parameters, with an optional
+    `(declare (register-layout ...))` header block before the function body. Finalize the
+    declaration's inner grammar, names in other body-bearing forms, conditional forms, operand
     positions, and which scanner tokens are valid in each position. Assign the remaining constructs
     to language layers and identify the lower-layer capabilities they need; other example heads and
     selectors remain provisional. A general lazy ordered-body form is a possible future design, not

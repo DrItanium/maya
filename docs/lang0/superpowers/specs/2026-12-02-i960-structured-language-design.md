@@ -88,13 +88,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   directed source/target format pair needs its own contract. Binary32-to-binary64
   is the first pair chosen for specification; this does not by itself complete
   its exceptional-value contract or authorize all directed pairs. Lang0 inherits
-  the active AC rounding mode at program
-  entry, preserving it when enabling the floating invalid-operation mask. Whether
-  lang0 source can change that mode later is deferred. Supported conversions of
-  zero preserve its sign, and those of infinity preserve its sign and infinity
-  value in the target format. Quiet-NaN payload conversion is deferred to
-  conversion-specific contracts; source-symbol payloads and arithmetic propagation
-  do not settle it. Finite runtime overflow and nonzero-to-zero underflow have
+  the active AC rounding mode at program entry, preserving it when enabling the floating
+  invalid-operation mask. Whether lang0 source can change that mode later is deferred.
+  Supported conversions of zero preserve its sign, and those of infinity preserve
+  its sign and infinity value in the target format. Quiet-NaN payload conversion is
+  deferred to conversion-specific contracts; source-symbol payloads and arithmetic
+  propagation do not settle it. Finite runtime overflow and nonzero-to-zero underflow have
   deferred result, flag, and fault behavior, distinct from source-decimal errors.
   The explicit conversion is target-first
   `(convert <target-type> <value-expression>)`; target-type spelling and other
@@ -143,14 +142,19 @@ the required `cortex/tokenizer.clp` first-pass behavior.
 
 ## Current structural direction
 - Programmers write compact headed forms, rather than verbose internal `op`/`source`/`result`
-  records. A routine's parameter list follows its name; the final form's value supplies its result
-  when one exists. When its final form is `void` or the body is empty, the routine has no return
+  records. `routine` is the function-definition head. Its `[name]` immediately follows
+  the head, then its required result declaration precedes the parameter list. Each
+  parameter's type restriction appears immediately beside its variable; restriction
+  order and inner grammar remain open. An optional `(declare (register-layout ...))`
+  appears in the header after parameters and before body forms; the internal register
+  mapping remains open. The final form's value supplies the function's result when one exists.
+  When its final form is `void` or the body is empty, the routine has no return
   value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
-  symbols; `FALSE` is not a general fallback for missing routine results or `void` forms. The
-  spelling of the routine-defining head is not yet fixed. Every function explicitly declares a
-  source result type (or `void`) and fixed return footprint of zero through four registers,
-  including when its body is available. An omitted result declaration is invalid; the body's
-  final results validate that contract on every reachable normal completion rather than infer it.
+  symbols; `FALSE` is not a general fallback for missing routine results or `void` forms.
+  Every function explicitly declares a source result type (or `void`) and fixed return
+  footprint of zero through four registers, including when its body is available. An omitted result
+  declaration is invalid; the body's final results validate that contract on every reachable
+  normal completion rather than infer it.
   `void` requires zero registers, and each admissible source result type determines exactly one
   footprint of one through four registers. A separately declared count that does not match the
   type's fixed footprint is a source error at the function declaration. A declared Boolean result
@@ -199,19 +203,20 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   `g1`–`g3` rather than silently moving to `g4`–`g6`. The fourth register in an aligned triple's
   group remains usable by a later one-register argument, as does any other otherwise unused
   alignment gap. An unused gap receives a warning, not silent repacking or an error. A function
-  may declare one explicit register layout choosing parameter starting registers and intentional
-  gaps. It must give every parameter a starting register; omitting one is a source error at the
-  function declaration, not an implicit placement. Two parameters may not occupy the same register,
-  including any register in a wide parameter's consecutive group. An overlap is a source error at
-  the function declaration; the compiler does not repack or shift either parameter. All direct
-  and indirect register-passed calls use that function's layout; calls cannot select another layout
-  or request an adapter. Functions without a declared layout retain sequential placement.
+  may use an optional `(declare (register-layout ...))` header block to choose parameter
+  starting registers and intentional gaps. It must give every parameter a starting register;
+  omitting one is a source error at the function declaration, not an implicit placement. Two
+  parameters may not occupy the same register, including any register in a wide parameter's
+  consecutive group. An overlap is a declaration error; the compiler does not repack or shift
+  either parameter. All direct and indirect register-passed calls use that function's layout;
+  calls cannot select another layout or request an adapter. Functions without a declared layout
+  retain sequential placement.
   A call-site layout for a register-passed call must match the callee's declared or default layout;
   a mismatch is a source error at that call site.
   An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
   otherwise the function declaration is a source error, not an all-stack fallback.
-  Regardless of layout syntax, the compiler lays out remaining runtime argument-expression code in
-  written expression order, not register order.
+  Regardless of the `register-layout` operands, the compiler lays out remaining runtime
+  argument-expression code in written expression order, not register order.
   Register location does not change left-to-right argument evaluation.
   Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller instead puts all
   of them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A
@@ -230,9 +235,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   sequential default, or default-only all-stack mode. An external declaration exposes that
   contract when the body is unavailable, and a callable function value preserves it. An indirect
   call must have one known compatible transport contract across its possible callees before
-  lowering; it does not choose a layout or install an adapter at runtime. Layout declaration and
-  call-site syntax, how compatibility is established and checked, and function-value representation
-  remain open.
+  lowering; it does not choose a layout or install an adapter at runtime. Inner register-layout
+  operands, call-site syntax, how compatibility is established and checked, and function-value
+  representation remain open.
 
   More generally, an indirect call requires one statically usable invocation contract across its
   possible retained callees: parameter count and restrictions, argument transport, source result
@@ -262,10 +267,11 @@ the required `cortex/tokenizer.clp` first-pass behavior.
 
   Variadic parameters and explicit expansion require separate designs.
   Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
-  accepted type; a fixed-width wide-value restriction includes its width. The precise
-  CLIPS-inspired restriction subform and type vocabulary are not specified; method overloading is
-  not introduced. The declaration stays invariant for the callee's parameter binding: later `bind`
-  updates must meet the same type and fixed width. Ordinary locals may still change kinds or widths.
+  accepted type immediately beside its variable; a fixed-width wide-value restriction includes
+  its width. The restriction's side of the variable, precise CLIPS-inspired subform, and type
+  vocabulary are not specified; method overloading is not introduced. The declaration stays
+  invariant for the callee's parameter binding: later `bind` updates must meet the same type and
+  fixed width. Ordinary locals may still change kinds or widths.
   A floating-point value is not implicitly interpreted as ordinal bits for bit-oriented use;
   explicit reinterpretation uses `bit-view` with a same-width target type.
   Equal-width integer and ordinal values are viewable as each other's bits, as
@@ -283,9 +289,10 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   association; routines and other body-bearing constructs create lexical binding scopes, while
   parentheses around an operation alone do not. `body` is the established head for a branch-if's
   inline deferred taken body, with optional `[name]` immediately after `body` before its ordered
-  forms. It is not a general lazy ordered-body form; the name positions and heads of other
-  body-bearing forms remain open. A distinct general lazy-body form may be designed later, but none
-  is specified now. Modules following the tokenizer pass can turn its expression tree into
+  forms. It is not a general lazy ordered-body form. `routine` is the established function
+  head with `[name]` immediately after it; names of other body-bearing forms remain open.
+  A distinct general lazy-body form may be designed later, but none is specified now.
+  Modules following the tokenizer pass can turn its expression tree into
   dependencies and operation packages.
 - At layer 0, an eager `progn` may contain no forms, whether it has a source-visible name or is
   anonymous. It performs no body-form effects and completes normally as `void`, not an ordinary
@@ -492,17 +499,18 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   restoring an earlier snapshot. This leaves `lane` read-only and does not prescribe physical
   register allocation or lowering.
 
-Illustrative source, **not finalized grammar**. The parameter lists below omit explicit type
-restrictions, and the routines omit the required result declarations. The address operands follow
+Illustrative source, **not finalized grammar**. `<result-declaration>` and `<type-restriction>`
+stand in for required but incompletely specified syntax. The address operands follow
 the [effective-address draft](2026-12-05-lang0-mem-format-effective-address-arguments.md):
 `abase` selects the current register-valued address, not the address of the variable's storage.
 
 ```lisp
-(routine first-two (?address)
+(routine [first-two] <result-declaration> ((?address <type-restriction>))
   (bind $?words (ldq (effective-address (abase ?address))))
   (addo (lane 0 ?words) (lane 1 ?words)))
 
-(routine copy-quad (?source ?destination)
+(routine [copy-quad] <result-declaration>
+  ((?source <type-restriction>) (?destination <type-restriction>))
   (stq (ldq (effective-address (abase ?source)))
        (effective-address (abase ?destination))))
 ```
@@ -551,8 +559,10 @@ and returns the loaded four-word value as the routine's result.
   and future wider widths remain open.
 - How are the settled left-to-right effect dependencies represented during lowering, including
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
-- Which routine-defining form should source use? `routine` in the examples is a placeholder; the
-  value-then-address store order is settled.
+- `routine` is the settled function-definition head; its `[name]`, result declaration, typed
+  parameters, and optional `(declare (register-layout ...))` header block have settled order.
+  Specify their still-open inner grammar and register mappings. The value-then-address store
+  order is also settled.
 - How are nonlocal bindings declared and resolved across a unit versus external linkage? How should
   the earlier `$?*…*` direct-register idea relate to the discussion's multifield-global convention?
 - Which [operand uses](2026-12-03-lang0-contracts.md#1-binding-versus-operand) still need a separate
