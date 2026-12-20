@@ -34,6 +34,11 @@ already established in the drafts. The
 [instruction and builtin reference](superpowers/specs/2026-12-10-lang0-instruction-and-builtin-reference.md)
 record the current direction and its boundaries.
 
+**Terminology:** A form's **head** is the initial symbol immediately after `(`, such as `progn` in
+`(progn [name] ...)` or `body` in a branch-if's `(body [name] ...)` taken arm. The optional `[name]`
+is a separate body-name position, not the head. In both forms, it appears immediately after the
+head, before the ordered forms; name placement in other body-bearing forms remains open.
+
 ### Language and control flow
 
 1. **Value kinds and operand compatibility:** Define where words, constants, symbols, strings,
@@ -442,11 +447,6 @@ record the current direction and its boundaries.
 
 ### Grammar and layer assignment
 
-**Terminology:** A form's **head** is the initial symbol immediately after `(`, such as `progn` in
-`(progn [name] ...)` or `body` in a branch-if's `(body [name] ...)` taken arm. The optional `[name]`
-is a separate body-name position, not the head. In both forms, it appears immediately after the
-head, before the ordered forms; name placement in other body-bearing forms remains open.
-
 13. **Canonical source grammar and layer assignment:** `progn` is the established layer-0 head for an
     eager ordered body, with or without a source-visible name. `body` is the established head
     specifically for a branch-if's inline deferred taken body, not a general deferred-body form. In
@@ -483,10 +483,10 @@ The missing specifications above cut across layers, so split them by what a high
 actually needs:
 
 - **Layer 0, needed first:** Establish the minimal shared value/result and `void` rules (items 1–2),
-  binding and body composition (item 13), and named-body entry, re-entry, and branch continuation
-  rules (items 3–4). Specify the necessary instruction effects and CCR dependencies (items 7, 10–11)
-  for the chosen control-flow examples. The effective-address rules already provide a substantial
-  starting point for MEM operands (item 8).
+  binding (item 1) and body composition (item 13), plus named-body entry, re-entry, and branch
+  continuation rules (items 3–4). Specify the necessary instruction effects and CCR dependencies
+  (items 7, 10–11) for the chosen control-flow examples. The effective-address rules already
+  provide a substantial starting point for MEM operands (item 8).
 - **Layer 1 and other higher layers, dependent on that core:** Specify Boolean, symbol, and string
   type behavior at Layer 1, including Boolean short-circuiting, without treating numeric bitwise
   operations as Boolean operations. Define `if` in terms of lower-layer conditional control flow,
