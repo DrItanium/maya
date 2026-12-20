@@ -177,17 +177,17 @@ The combinations below correspond to the addressing modes in
 [i960 instruction formats](../../../i960/InstructionFormats.md#mem-format). Field presence selects
 the calculation; no separate MEMA/MEMB mode selector is needed.
 
-| Fields in `(effective-address ...)` | Calculation | Format |
-| --- | --- | --- |
-| `offset` | offset from byte zero of the process address space | MEMA |
-| `abase`, `offset` | base + offset | MEMA |
-| `abase` | base | MEMB |
-| `abase ip`, `displacement` | IP + displacement + 8 | MEMB |
-| `abase`, `index` | base + index × scale | MEMB |
-| `displacement` | displacement | MEMB |
-| `abase`, `displacement` | base + displacement | MEMB |
-| `index`, `displacement` | index × scale + displacement | MEMB |
-| `abase`, `index`, `displacement` | base + index × scale + displacement | MEMB |
+| Fields in `(effective-address ...)` | Calculation | Format | Mode bit(s) |
+| --- | --- | --- | --- |
+| `offset` | offset from byte zero of the process address space | MEMA | `0b0` |
+| `abase`, `offset` | base + offset | MEMA | `0b1` |
+| `abase` | base | MEMB | `0b0100` |
+| `abase ip`, `displacement` | IP + displacement + 8 | MEMB | `0b0101` |
+| `abase`, `index` | base + index × scale | MEMB | `0b0111` |
+| `displacement` | displacement | MEMB | `0b1100` |
+| `abase`, `displacement` | base + displacement | MEMB | `0b1101` |
+| `index`, `displacement` | index × scale + displacement | MEMB | `0b1110` |
+| `abase`, `index`, `displacement` | base + index × scale + displacement | MEMB | `0b1111` |
 
 In the rows that say `abase` without `ip`, that field supplies an address value from an expression.
 `ip` is only the special IP-relative base in the `abase ip` + `displacement` combination. The table
@@ -226,6 +226,39 @@ register's value. It therefore computes the same address as the base-only form
 `(effective-address (abase <same-register-value>))`, although it selects the longer
 index-plus-displacement mode. This equivalence does **not** apply to a form that also has `abase`:
 that form computes base + index × scale, even when its displacement is zero.
+
+## Bounded validation cases
+Each row shows fields *inside* one `(effective-address ...)`, not an entire MEM instruction.
+Assume `?p` supplies a register-valued address, `?i` a register-valued numeric index, and the
+written constants are resolved before encoding. Valid cases retain their selected mode even
+when a warning applies. "No warning" below means no **zero-field warning**; other diagnostics
+are outside this check. For invalid cases, no machine mode is selected.
+
+| Fields | Outcome at a consuming MEM instruction site |
+| --- | --- |
+| `(offset 0)` | Valid MEMA `0b0`; no warning without an ordinary `abase`. |
+| `(abase ?p) (offset 0)` | Valid MEMA `0b1`; warn at this site, retaining the zero field. |
+| `(offset 4095)` | Valid MEMA `0b0`; largest unsigned 12-bit offset. |
+| `(offset 4096)` | Invalid; exceeds the unsigned 12-bit maximum of 4095. |
+| `(offset -1)` | Invalid; a negative value cannot be an unsigned offset, even by itself. |
+| `(abase ?p) (offset -1)` | Invalid; adding `abase` does not change the offset range or select MEMB. |
+| `(abase ?p) (index ?i 4)` | Valid MEMB `0b0111`; no encoded displacement. |
+| `(abase ip) (displacement 0)` | Valid MEMB `0b0101`; computes this instruction's IP + 8; no warning. |
+| `(displacement 0)` | Valid MEMB `0b1100`; no warning without an ordinary `abase`. |
+| `(displacement -1)` | Valid MEMB `0b1100`; a negative byte displacement uses a different field. |
+| `(abase ?p) (displacement 0)` | Valid MEMB `0b1101`; warn; retain the second instruction word. |
+| `(index ?i 1) (displacement 0)` | Valid MEMB `0b1110`; no warning; computes the index value. |
+| `(abase ?p) (index ?i 16) (displacement 0)` | Valid MEMB `0b1111`; warn despite the non-unit scale. |
+| `(displacement -2147483648)` or `(displacement 2147483647)` | Valid MEMB `0b1100`; both signed 32-bit endpoints. |
+| `(displacement -2147483649)` or `(displacement 2147483648)` | Invalid; outside the signed 32-bit range. |
+| `(index ?i 4)` | Invalid; no index-only MEM mode. |
+| `(abase ip)` or `(abase ip) (offset 0)` | Invalid; `ip` requires `displacement`. |
+| `(offset 1) (displacement 1)` | Invalid; no mode combines the two immediate fields. |
+| `(abase ?p) (index ?i 3)` or `(abase ?p) (index ?i (+ 1 1))` | Invalid; scale must be a written literal from 1, 2, 4, 8, or 16. |
+
+The warning is attached to each *static consuming instruction site*, not to construction of
+an unused EFA item. A bound EFA must still supply one fixed mode and encoded immediate value
+at each consuming site on every reachable path; these rows do not permit dynamic re-encoding.
 
 ## Examples
 These illustrate the effective-address argument only; the surrounding instruction syntax is not
