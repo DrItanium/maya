@@ -70,6 +70,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Boolean value; zero operands are invalid at both layers. These are distinct from numeric bitwise
    operations and the currently unused `~`, `&`, and `|` connective constraints. Both sets of
    operator names remain open.
+
+   Also settle whether arithmetic operand positions are sufficient to select current data values
+   or whether some require a [separate selector](superpowers/specs/2026-12-03-lang0-contracts.md#1-binding-versus-operand).
 3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
@@ -423,8 +426,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 
 13. **Compiled/interpreted and assembly boundaries:** Define semantic-pass responsibilities after
     the required tokenizer, validation before effects occur, structured assembly builtins versus
-    handwritten assembly, and any inline assembly effect/clobber rules. The proposed on-device
-    interactive assembler and loader need a separate architecture contract.
+    handwritten assembly, and any inline assembly effect/clobber rules. The proposed
+    [on-device interactive environment](superpowers/specs/2026-12-02-i960-structured-language-design.md#interactive-target),
+    including its assembler and loader, needs a separate architecture contract.
 
     Lang0 execution enables the i960 floating invalid-operation mask (AC bit 26) for
     floating-point arithmetic. When an arithmetic floating-point instruction encounters a

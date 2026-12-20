@@ -25,6 +25,12 @@ data, an address, or a group of lanes while generating code; this description ne
 runtime or remain the same after another `bind` to an ordinary local. Low-level source explicitly
 selects the address, data, or lane it needs rather than relying on inference.
 
+**Still to settle for data operands:** Is an arithmetic operand position enough to select `?x`'s
+current value as data, or should some or all such positions require a separate selector? Requiring
+a selector only where the role is ambiguous was also discussed. `(data-value ?x)` is illustrative,
+not an approved form. This question does not reopen `abase`, which already selects address use
+inside an effective-address form.
+
 **Direction established:** Selecting a lane of a wide value yields that word's value, not an
 updatable view or an alias that can be written through. This does not require a physical register
 copy. Layer 0 can also construct a fixed-width wide value from individual word values without first
@@ -436,11 +442,11 @@ complete it. This does not permit a branch escaping a value-used body.
 **Direction established:** A `void` form may stand alone in a body for its effect, but it is invalid
 in a value-required position such as a `bind` right-hand side, an arithmetic operand, or an `if`
 condition. The post-tokenizer semantic passes can check this value-versus-void distinction without
-imposing a full type system; interpreted and compiled lang0 must agree. Following CLIPS, an `if`
-with no `else` produces Boolean `FALSE` when its condition is false. If a selected branch's final
-form is `void`, its effect still occurs and the `if` produces `FALSE`; if the branch ends in a
-value-producing form, the `if` produces that value. In both cases this fallback belongs to `if`, not
-to `void` forms generally.
+imposing a full type system; interpreted and compiled lang0 must agree. The false-with-no-`else`
+case follows CLIPS's [`IfFunction`](../../../../clips/prcdrfun.c#L312): in lang0 it produces Boolean
+`FALSE`. If a selected branch's final form is `void`, its effect still occurs and the `if` produces
+`FALSE`; if the branch ends in a value-producing form, the `if` produces that value. In both cases
+this fallback belongs to `if`, not to `void` forms generally.
 
 **Direction established for higher-layer `if` conditions:** The condition must be a Boolean
 expression. An explicit numeric-to-Boolean conversion takes an ordinary numeric word and yields

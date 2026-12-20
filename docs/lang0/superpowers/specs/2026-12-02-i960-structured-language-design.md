@@ -8,11 +8,28 @@ and value dependencies: a nested expression can supply a result to its parent, i
 instructions eventually needed to compute that result. Keep register allocation and instruction
 scheduling out of the source-level structural discussion for now.
 
+## Interactive target
+The goal is to experiment directly on the i960 SB/KB device: write lang0 programs, compile them to
+i960 assembly or try a threaded/interpreted representation, and write handwritten assembly for
+direct machine tests. Structured lang0 builtins and handwritten assembly are complementary entry
+points. The handwritten path need not go through the CLIPS reader; see the
+[assembly entry points](2026-12-03-lang0-contracts.md#6-assembly-entry-points).
+
+The target setup does not currently have a usable MMU. The underlying core may have MMU support,
+but that is difficult to test on this setup. Emulating a Burroughs large system or requiring
+runtime descriptors is not a goal of this work.
+
+The on-device architecture is deferred, including the interactive environment, assembler, loader,
+and interpreter. It is open whether CLIPS runs on the device or another implementation reproduces
+the required `cortex/tokenizer.clp` first-pass behavior.
+
 ## Existing foundation and constraints
 - `electron/ParsingExtensions.cc` exposes CLIPS scanner tokens through `next-token` as kind/value
   pairs. The existing `cortex/tokenizer.clp` is the required first parsing pass: it builds
   parent/child expression objects from parentheses for later modules to interpret. `cortex/l0.clp`
-  sketches operation packages whose destination registers are assigned later.
+  sketches operation packages whose destination registers are assigned later. Its arity-based
+  recognition is not a source grammar: it cannot distinguish bindings, body-bearing forms, and
+  stores by itself.
 - The scanner distinguishes symbols, strings, integers, floats, instance names, local and global
   single-/multifield variables, bare wildcards, and the `~`, `&`, `|` connective-constraint tokens.
   The connective constraints are currently unused by lang0. Form heads such as `load` are ordinary
@@ -409,20 +426,19 @@ scheduling out of the source-level structural discussion for now.
   restoring an earlier snapshot. This leaves `lane` read-only and does not prescribe physical
   register allocation or lowering.
 
-Illustrative source, **not finalized grammar or selector names**. The parameter lists below omit
-explicit type restrictions, and the routines omit the result declarations required by the current
-direction; they are not final source.
-`address-value` means “use the address held in this variable”; it is not a label-resolution form or
-the address of the variable's storage:
+Illustrative source, **not finalized grammar**. The parameter lists below omit explicit type
+restrictions, and the routines omit the required result declarations. The address operands follow
+the [effective-address draft](2026-12-05-lang0-mem-format-effective-address-arguments.md):
+`abase` selects the current register-valued address, not the address of the variable's storage.
 
 ```lisp
 (routine first-two (?address)
-  (bind $?words (ldq (address-value ?address)))
+  (bind $?words (ldq (effective-address (abase ?address))))
   (addo (lane 0 ?words) (lane 1 ?words)))
 
 (routine copy-quad (?source ?destination)
-  (stq (ldq (address-value ?source))
-       (address-value ?destination)))
+  (stq (ldq (effective-address (abase ?source)))
+       (effective-address (abase ?destination))))
 ```
 
 The first example expresses one four-word load and two projections, not two additional loads. In the
@@ -471,7 +487,6 @@ and returns the loaded four-word value as the routine's result.
   value-then-address store order is settled.
 - How are nonlocal bindings declared and resolved across a unit versus external linkage? How should
   the earlier `$?*…*` direct-register idea relate to the discussion's multifield-global convention?
-- What are the final names and results of the remaining explicit address and data selector forms?
-  How is an address held by a variable distinguished from the address of any storage used for it?
-  Explicit selection and `lane`'s word-value result are settled; concrete access mechanisms and the
-  other selectors are not.
+- Which [operand uses](2026-12-03-lang0-contracts.md#1-binding-versus-operand) still need a separate
+  selector? `abase` selects an address value inside an effective address, and `lane` selects a
+  word value. Neither operation obtains the address of a variable's storage.
