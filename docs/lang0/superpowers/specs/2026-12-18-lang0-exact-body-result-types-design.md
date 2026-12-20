@@ -19,6 +19,11 @@ the type of its input value; declaring a different source type does not silently
 even if no caller consumes the result. A mismatch is a source error in the function body rather
 than a request to infer or revise the declaration.
 
+An `if` expression may produce different source result types on its reachable paths. A value use
+of that `if` must accept every reachable result type; this does not require a single common type
+for the `if` itself. If the `if` is a function's final value, each normally completing path must
+still match the declared source result type and return-register footprint independently.
+
 Normal completion as `void`, including an empty body or final `discard`, requires a declared
 `void` result and zero return registers. A value declaration cannot be satisfied by a `void`
 completion, nor can a declared `void` function normally return a value. Paths that transfer

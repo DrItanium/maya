@@ -304,9 +304,11 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Boolean `FALSE` when its condition is false, following CLIPS. When a selected branch ends in a
   `void` form, that form's effects occur and the `if` yields `FALSE`; when it ends in a
   value-producing form, the `if` yields that value. This is an `if`-specific fallback, not a general
-  `void` fallback. An explicit Boolean-to-numeric conversion yields numeric 0 from `FALSE` and
-  numeric 1 from `TRUE`; neither conversion direction is implicit. The conversion forms and Boolean
-  runtime representation remain open.
+  `void` fallback. Different result types on reachable `if` paths are allowed until a use: each
+  consuming site must accept every result that can reach it. A function's normally completing
+  paths must still match its declared result type and footprint. An explicit Boolean-to-numeric
+  conversion yields a 32-bit ordinal, 0 from `FALSE` and 1 from `TRUE`; neither conversion direction
+  is implicit. The conversion forms and Boolean runtime representation remain open.
 - A variable reference such as `?x` names a binding visible for its lexical scope, not inherently a
   physical memory slot or register. `bind` creates the binding if needed or changes its current
   value. The compiler may describe that value as data, an address, or the separately accessible
@@ -315,11 +317,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   load/store, or another mechanism; choosing and lowering it is deferred. A nonlocal variable can
   follow the same rule without making every nonlocal symbol mutable storage. The lexical lifetime of
   a name and the live range of a physical register are separate.
-- At this lowest layer, an operation does not infer whether to use a variable's current value as an
-  address, data, or a group of lanes. Source explicitly selects what it needs; the exact selector
-  names are provisional. A higher layer may infer and insert these selections for the programmer. An
-  address held by a variable is distinct from the physical address of any storage used to hold that
-  variable.
+- At this lowest layer, an arithmetic operand position directly uses a variable's current data
+  value; no extra data selector is required. The operand must still satisfy the arithmetic
+  instruction's type, width, and literal/register constraints. Address use in an effective-address
+  form and explicit CCR or lane selection retain their separate rules. Other operand positions and
+  any further selector spellings remain open. An address held by a variable is distinct from the
+  physical address of any storage used to hold that variable.
 - Observable effects follow the written order of body forms and of child expressions, left-to-right,
   including nested child effects before the enclosing operation's own effect. This fixes
   interpreter/compiler behavior but does not generally prescribe the final instruction schedule;
@@ -340,8 +343,10 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   local and that assigned value is never read on any reachable path before overwrite or scope exit,
   warn at the `bind` instead. This applies even when a later value of the variable is read; a path
   that reads the earlier value prevents its warning. A separately consumed `bind` result still uses
-  the arithmetic output. Neither warning eliminates the instruction or its operand effects or
-  relaxes the error for an unused CCR-only comparison.
+  the arithmetic output. The never-read-local warning also applies to ordinary values assigned
+  by local `bind` from other producers, including literals and calls; it does not extend to globals
+  or override separate CCR-only and EFA rules. Neither warning eliminates the instruction or its
+  operand effects or relaxes the error for an unused CCR-only comparison.
 - Layer 1 begins the higher-level descriptions of Boolean, symbol, and string types. Its Boolean
   conjunction and disjunction each take exactly two Boolean operands and short-circuit
   left-to-right, skipping the second operand and its effects once the result is known. Distinctly
@@ -362,10 +367,10 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   one uses its result, since its address might refer to memory-mapped I/O. A load waits for the
   bus interface to supply the value; neither operation can be eliminated as dead merely because
   its result is unused. This rule does not rely on a generic load/store fault. Separate operations
-  exist for wide loads and stores. Warn at a load site when its result is discarded. If its result
-  is bound to a local but that assigned value is never read before overwrite or scope exit on any
-  reachable path, warn at `bind` instead. A read of any lane of a wide load uses its result. Neither
-  warning permits removing the load or its address effects.
+  exist for wide loads and stores. Warn at a load site when its result is ignored without a direct
+  `discard`. If its result is bound to a local but that assigned value is never read before overwrite
+  or scope exit on any reachable path, warn at `bind` instead. A read of any lane of a wide load uses
+  its result. Neither warning permits removing the load or its address effects.
 - A wide load produces a fixed-size group of individually accessible words, which the compiler can
   track as lanes rather than as an inherently opaque scalar or arbitrary-length list. `lane` is a
   zero-based projection yielding a word value, not an updatable view of the group; lowering need not
@@ -397,7 +402,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   nor `$?words` converts a wide result into a multifield. A multifield-only consumer must not accept
   one by changing the variable spelling. Whether an explicit conversion exists and its contract
   remain open. Construction's source spelling and lowering remain open; wider values may be added
-  in a future extension.
+  in a future extension. A proposed register-group list view with load/store-like element access
+  is deferred and is not established by a wide-to-multifield conversion.
 - Layer 0 uses `(replace-lane ?target <lane-index> <word-expression>)` to replace one selected word
   lane of an existing two-, three-, or four-word wide value held in a binding. It updates that
   binding's current wide value rather than producing a distinct wide value, retaining its width and

@@ -116,10 +116,10 @@ The 1/0 word is numeric, not a Boolean. A higher-layer `if` requires a Boolean e
 use as a condition requires an explicit numeric-to-Boolean conversion: zero becomes false, and any
 nonzero numeric word becomes true. The conversion yields Boolean `FALSE` or `TRUE`, not numeric
 0 or 1 and not an ordinary symbol. A separate explicit conversion maps Boolean `FALSE` to numeric
-0 and Boolean `TRUE` to numeric 1; neither direction is implicit. Machine instructions do not
-directly emit Boolean values. These conversions do not convert `(cc ...)` or change the live CCR
-dependency; their source spellings, Boolean runtime representation, and floating-point conversion
-remain open.
+0 and Boolean `TRUE` to numeric 1 as a 32-bit ordinal; neither direction is implicit. Machine
+instructions do not directly emit Boolean values. These conversions do not convert `(cc ...)` or
+change the live CCR dependency; their source spellings, Boolean runtime representation, and
+floating-point conversion remain open.
 
 Fault-if instructions are **effect-only** CCR consumers, not another way to materialize a predicate
 word or extract AC.cc. On a triggered condition, a fault record is constructed that includes the CCR
@@ -315,10 +315,11 @@ Instruction metadata must identify CCR reads, writes, preservation, and unknown 
 ordinary and CCR result components and control-flow edges. Lowering checks that the referenced
 producer is live at each consumer on the relevant path and emits ordinary i960 compare and
 conditional instructions without CCR extraction for `(cc ...)` or `(lane 1 ...)`. A future explicit
-AC.cc materialization operation must perform a real AC read and field isolation; neither selector
-does so. An interpreter must track equivalent condition-code state, ordinary values, and branch
-reachability. Both modes should reject a missing or stale CCR value before executing the
-expression's effects, rather than accidentally running a partial expression.
+AC.cc materialization operation must take an explicit live CCR reference, read AC and isolate
+the AC.cc field without changing that live state; neither selector does so. An interpreter must
+track equivalent condition-code state, ordinary values, and branch reachability. Both modes
+should reject a missing or stale CCR value before executing the expression's effects, rather than
+accidentally running a partial expression.
 
 ## Word lanes and `addc`/`subc` result projections
 For a fixed-width wide group, `lane` continues to select a zero-based **word value**; selecting
@@ -345,18 +346,19 @@ two-word wide register group:
   it does not denote a second physical destination register or a wide-group word lane.
 
 Materializing the **exact AC.cc condition-code bit pattern** as an ordinary word requires a
-separate explicit operation, whose source spelling and full contract remain open. The candidate
-machine sequence while the selected CCR version is live is a **two-instruction sequence**: first
-`modac` copies the old **full AC word** into an ordinary destination without changing the live
-AC.cc field; then a bitwise `and` with the AC.cc-field mask clears every other AC field. `modac`
-alone does **not** yield the requested pattern. A word explicitly materialized and bound by that
-future operation would survive a subsequent CCR writer, but the selected unmaterialized CCR value
-would become stale. Preserving AC.cc during the read would permit a following carry-dependent
-`addc`/`subc` to consume the same live state. The
+separate explicit operation taking a CCR-valued expression with a live producer on every reaching
+path; a variable binding is not mandatory. It cannot sample ambient AC.cc or revive stale
+provenance. The operation preserves the live AC.cc state, so a following carry-dependent
+`addc`/`subc` may consume the same reference. The candidate machine sequence while the selected
+CCR version is live is a **two-instruction sequence**: first `modac` copies the old **full AC word**
+into an ordinary destination without changing the live AC.cc field; then a bitwise `and` with the
+AC.cc-field mask clears every other AC field. `modac` alone does **not** yield the requested
+pattern. A word explicitly materialized and bound by that future operation would survive a
+subsequent CCR writer, although the original unmaterialized reference would become stale then. The
 [i960 CA/CF instruction reference](https://mark-ogden.uk/files/intel/publications/270710-003%20i960%20CA_CF%20Microprocessor%20Users%20Manual-Mar94.pdf)
 describes `modac` as returning the previous full AC in its destination and modifying AC according to
-its mask; a non-modifying mask preserves the carry state. Exact target-specific operands and the
-AC.cc mask encoding remain to be pinned down.
+its mask; a non-modifying mask preserves the carry state. Source spelling, exact target-specific
+operands, and the AC.cc mask encoding remain to be pinned down.
 
 The mechanisms must not be conflated: `(lane 1 ?step)` selects a CCR-valued component, `(cc ...)`
 selects a live CCR dependency for a consumer, and neither reads AC.cc. A distinct future operation
@@ -426,9 +428,10 @@ materialization operation. Exact carry initialization sequences remain open.
   instruction; an assumed zero or the unspecified state at function entry is invalid.
 - Bare `?step` and `(lane 0 ?step)` denote the same `addc`/`subc` destination word. A live
   `(lane 1 ?step)` denotes the unmaterialized CCR component, not an ordinary bit-pattern word.
-  Materialization needs a separate explicit operation. A CCR clobber makes the lane-1 reference
-  stale, whereas a previously materialized ordinary word would remain stable. Test-if instead
-  yields only a 1/0 predicate word and does not forward a CCR-valued result.
+  Materialization needs a separate explicit operation with a live CCR-valued input and must
+  preserve AC.cc. A CCR clobber makes the lane-1 reference stale, whereas a previously materialized
+  ordinary word remains stable. Test-if instead yields only a 1/0 predicate word and does not
+  forward a CCR-valued result.
 - CCR references are not ordinary `if` Boolean conditions. Test-if produces a separate numeric 1/0
   word; an explicit numeric-to-Boolean conversion supplies a higher-layer `if` condition, with zero
   false and nonzero true. Conversion spelling and Boolean runtime representation remain open; the
@@ -439,5 +442,6 @@ materialization operation. Exact carry initialization sequences remain open.
   other selector spellings, and any general deferred-body form; fault-if record layout and
   handler/resume details beyond CCR restoration on return, CCR provenance across a returned fault,
   plus other conditional-consumer details beyond branch-if and the test-if result rule; the source
-  spelling and full contract of explicit AC.cc materialization, exact target-specific `modac`
-  operands and AC.cc mask encoding; and wide-word assembly from `addc`/`subc` destination words.
+  spelling and remaining lowering contract of explicit AC.cc materialization, exact
+  target-specific `modac` operands and AC.cc mask encoding; and wide-word assembly from
+  `addc`/`subc` destination words.

@@ -22,14 +22,15 @@ distinguish the two roles. `bind` changes the nearest visible variable's value, 
 name in the nearest body-bearing scope if it is not already visible. A typed routine parameter
 retains its declared restriction on every update. The compiler may describe a current value as
 data, an address, or a group of lanes while generating code; this description need not exist at
-runtime or remain the same after another `bind` to an ordinary local. Low-level source explicitly
-selects the address, data, or lane it needs rather than relying on inference.
+runtime or remain the same after another `bind` to an ordinary local. Arithmetic operand positions
+select the current data value directly; address and lane uses retain their separate contracts.
 
-**Still to settle for data operands:** Is an arithmetic operand position enough to select `?x`'s
-current value as data, or should some or all such positions require a separate selector? Requiring
-a selector only where the role is ambiguous was also discussed. `(data-value ?x)` is illustrative,
-not an approved form. This question does not reopen `abase`, which already selects address use
-inside an effective-address form.
+**Direction established for arithmetic operands:** An occurrence of `?x` in an arithmetic operand
+position supplies its current data value without a separate data-value selector. The receiving
+instruction's kind, width, and literal/register constraints still apply; this rule does not convert
+a CCR value, an EFA item, or a wide value into an ordinary word, or materialize a constant in an
+EFA register field. Other operand positions and any additional selectors remain open. This does
+not reopen `abase`, which already selects address use inside an effective-address form.
 
 **Direction established:** Selecting a lane of a wide value yields that word's value, not an
 updatable view or an alias that can be written through. This does not require a physical register
@@ -54,6 +55,9 @@ the `$?words` spelling does not make it a multifield. A consumer requiring a mul
 accept that wide value through either spelling without a separately specified explicit conversion.
 Conversely, a multifield does not become a supported-width wide value by changing its variable
 spelling. Whether explicit conversions exist, and their source forms and contracts, remain open.
+The distinct proposal to view a register group as a list of elements accessible through
+load/store-like operations is deferred; it establishes neither a multifield conversion nor a
+memory-access contract.
 
 **Direction established for ordinary wide-group `lane`:** `(lane <lane-index> <wide-result>)` reads
 one word from its evaluated wide-value operand, which need not be a binding target. At each static
@@ -195,9 +199,11 @@ future operation that converts a symbol or named body to a machine address would
 rules for resolution, representation, and validity; this discussion does not add one or make a body
 reference a raw address. A future explicit address-of-global operation is intended for mutable
 globals only, requiring stable addressable backing when used; constants are not eligible.
-Its usable source form and address contract remain open, and ordinary global references
-are not storage addresses. Address-of for other variable storage, other selector spellings,
-and the source spelling and lowering of wide-value construction remain open.
+An explicitly imported mutable global is also eligible when the exporter supplies stable
+addressable backing: the address identifies that exporting unit's binding, not a copy. Its
+usable source form, address value contract, and cross-unit lowering remain open, and ordinary
+global references are not storage addresses. Address-of for other variable storage, other selector
+spellings, and the source spelling and lowering of wide-value construction remain open.
 The lowering of `replace-lane` remains open. The full classification of compile-time-constant
 expressions remains a separate open question, not a literal-only restriction for construction or
 replacement indices. Wider constructions may be added later; they are not supported by the present
@@ -273,9 +279,15 @@ its operand effects still execute; a warning does not establish that an enclosin
 effect-free. This rule does not classify a mutable global as unused merely because the current
 body does not read it.
 
-**Deferred:** Consider extending the never-read-local warning beyond arithmetic, load, and store
-results if doing so proves useful. No such general warning is established now; existing diagnostics
-for other result kinds remain unchanged. No discarded-result warning applies to standalone stores.
+**Direction established for other ordinary local assignments:** Apply the same never-read-local
+warning to any ordinary value assigned by a body-local `bind`, regardless of its producer, including
+literals and call results. Warn at the `bind` when no reachable path reads that assigned value before
+overwrite or scope exit; a read on any reachable path prevents that assignment's warning. Consuming
+or directly discarding `bind`'s yielded value does not itself read the binding. This remains a
+warning, never permission to omit the operand's effects or a reached explicit instruction. It does
+not apply to global updates or replace the existing error for an unused CCR-only comparison; the
+existing no-warning rule for an unused EFA binding remains. A standalone store still has no
+discarded-result warning.
 
 **Still to settle:** Which other operations are observable in detail (including device accesses),
 and how the compiler represents the necessary dependencies when addresses may alias. Device
@@ -435,9 +447,9 @@ ordinary completion or a branch-if's not-taken continuation.
 For a nonempty eager `progn`, reaching the bottom is a normal exit even after self-reentry. Its
 final form determines the result under that form's existing contract: a value-producing final form
 supplies that value, while a `void` final form supplies no ordinary value. A back-edge never
-produces the result itself. Completing the `progn` early would require a separate breakout
-mechanism, with its own source and result contract; an existing `b` or branch-if transfer does not
-complete it. This does not permit a branch escaping a value-used body.
+produces the result itself. No early value-completion operation is available now; a future breakout
+mechanism would need its own source and result contract. An existing `b` or branch-if transfer does
+not complete it. This does not permit a branch escaping a value-used body.
 
 **Direction established:** A `void` form may stand alone in a body for its effect, but it is invalid
 in a value-required position such as a `bind` right-hand side, an arithmetic operand, or an `if`
@@ -448,18 +460,26 @@ case follows CLIPS's [`IfFunction`](../../../../clips/prcdrfun.c#L312): in lang0
 `FALSE`; if the branch ends in a value-producing form, the `if` produces that value. In both cases
 this fallback belongs to `if`, not to `void` forms generally.
 
+**Direction established for mixed `if` results:** An `if` is not invalid solely because its
+normally reached branches produce different source types, including a value on one path and its
+Boolean `FALSE` fallback on another. At each use of that `if` result, every value that can reach
+the use must satisfy the receiving operation's requirements; an unannotated local may hold the
+different results and be checked at its later uses. No join inserts an implicit conversion or
+changes `FALSE` to `void`. A function using the `if` as its final result must still prove that every
+reachable normal completion matches its declared source result type and return footprint.
+
 **Direction established for higher-layer `if` conditions:** The condition must be a Boolean
 expression. An explicit numeric-to-Boolean conversion takes an ordinary numeric word and yields
 Boolean `FALSE` for zero and Boolean `TRUE` for any nonzero number. These are values of a distinct
-Boolean type, not ordinary symbols. An explicit Boolean-to-numeric conversion yields an ordinary
-numeric word: `FALSE` maps to 0, and `TRUE` maps to 1. A bare numeric expression, including a
-test-if instruction's 1/0 word, is not implicitly a Boolean condition; a Boolean is not implicitly
-a numeric operand. Machine instructions and core numeric operators do not directly emit Boolean
-values. A CCR-only reference is not a number and cannot be converted by this numeric rule; layer-0
-branch-if still tests live CCR state through its own instruction-specific condition. The
-conversions' source spellings, Boolean runtime representation, other Boolean-producing forms, and
-floating-point conversion remain open. This preserves the established `if`-specific Boolean
-`FALSE` result and `void` handling.
+Boolean type, not ordinary symbols. An explicit Boolean-to-numeric conversion yields a 32-bit
+ordinal: `FALSE` maps to 0, and `TRUE` maps to 1, regardless of the receiving context. A bare
+numeric expression, including a test-if instruction's 1/0 word, is not implicitly a Boolean
+condition; a Boolean is not implicitly a numeric operand. Machine instructions and core numeric
+operators do not directly emit Boolean values. A CCR-only reference is not a number and cannot be
+converted by this numeric rule; layer-0 branch-if still tests live CCR state through its own
+instruction-specific condition. The conversions' source spellings, Boolean runtime representation,
+other Boolean-producing forms, and floating-point conversion remain open. This preserves the
+established `if`-specific Boolean `FALSE` result and `void` handling.
 
 **Direction established for Layer 1 Boolean connectives:** Boolean conjunction and disjunction
 each take exactly two Boolean operands. Evaluate the first operand; conjunction yields `FALSE`

@@ -44,10 +44,11 @@ may refer to the global only after explicitly importing that export. Merely writ
 another unit does not search other units, and an import cannot expose an unexported global. An import
 refers to the exporting unit's binding, not to a new global or a copy of its initial value.
 Reads of an imported mutable global observe that exporting unit's shared state for the program
-execution. Whether an importer can write to that binding is deferred; if permitted, a write
-must update the exporting unit's binding, not an independent imported copy. This rule applies
-to globals, not to the separate naming and linkage of bodies or functions. Import/export forms,
-unit identification, aliasing, collisions, type checking at imports, and linkage remain open.
+execution. An importer may `bind` to that explicitly imported mutable global; the update changes
+the exporting unit's same binding, not an independent imported copy, and must satisfy its declared
+source type. Importing a constant global does not permit updates. This rule applies to globals,
+not to the separate naming and linkage of bodies or functions. Import/export forms, unit
+identification, aliasing, collisions, type checking at imports, and linkage remain open.
 
 An initializer may use literals, accepted compile-time expressions, and constant globals in the same
 translation unit, including ones declared later. It cannot depend on a mutable global merely because
@@ -57,9 +58,10 @@ an expression not established as compile-time constant is an error. The full dom
 classification of compile-time expressions remains a separate open question in the
 [lang0 contracts](2026-12-03-lang0-contracts.md).
 
-Whether initializers may depend on imported constants and how to reject cross-unit dependency
-cycles remains open; the same-unit initializer rule neither authorizes those dependencies nor
-defines cross-unit cycle checking.
+For now, a global initializer may not depend on an imported constant, directly or through a
+compile-time expression or call, even if its value is known. The same-unit initializer rule does
+not require cross-unit dependency or cycle checking. Supporting cross-unit constant dependencies
+would need a separate design; ordinary uses of imported constants remain distinct from initializers.
 
 The initializer's resulting source type must match the global's declared type. Neither a constant
 initializer nor a mutable initializer gains an implicit view, conversion, or new literal-typing
@@ -111,6 +113,8 @@ produce that same source type, without an implicit view, conversion, or reinterp
 explicit source operation may produce the required type where supported. A mismatched assignment
 is a source error even when the proposed value would fit or has the same machine footprint.
 This invariant does not constrain the changing types of ordinary unannotated local bindings.
+The same update and type rules apply to `bind` on an explicitly imported mutable global: it
+updates the exporting unit's binding and is visible through every reference to that binding.
 
 A nested function's use of a global in the same unit does not, by itself, capture a parent body's
 activation-local binding. Whether that function may be turned into a first-class value still depends
@@ -132,10 +136,11 @@ define a usable source form or make ordinary global references produce addresses
 mutable global's address requires a stable, addressable location for that binding throughout
 its unit instance; this does not require unaddressed globals to use a particular physical
 layout. Constant globals are not eligible for this operation and need not have storage.
-Whether imported mutable globals may be addressed depends on their still-open access and
-linkage rules. The address value's type, usable lifetime, permissions, and lowering remain
-open. This choice does not establish address-of for local bindings or arbitrary variable
-storage.
+An explicitly imported mutable global is also eligible for this address-of operation when its
+exporting unit supplies stable addressable backing. The address identifies the exporting unit's
+binding, not separate storage in the importing unit. Import/export linkage and the address value's
+type, usable lifetime, permissions, source form, and lowering remain open. This choice does not
+establish address-of for local bindings or arbitrary variable storage.
 
 ## Supported values and diagnostics
 All defined fixed-width values are eligible for global bindings when their representations and

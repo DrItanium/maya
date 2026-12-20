@@ -95,9 +95,10 @@ instruction's contract; source-decimal overflow and underflow errors do not deci
 them. Other exceptional-value conversion behavior remains open.
 
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
-`TRUE`; the reverse conversion maps `FALSE` to numeric 0 and `TRUE` to numeric 1. Those results
-are instances of value transformation, not permission to reinterpret arbitrary Boolean bits as a
-machine word. This draft does not fix their syntax, Boolean representation, or language layer.
+`TRUE`; the reverse conversion maps `FALSE` to 0 and `TRUE` to 1 as a 32-bit ordinal, regardless
+of the receiving context. Those results are instances of value transformation, not permission to
+reinterpret arbitrary Boolean bits as a machine word. This draft does not fix their syntax,
+Boolean representation, or language layer.
 
 ## Expression order and call boundaries
 Viewing and converting retain the source-order effects of their operands, each evaluated once.

@@ -48,22 +48,26 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    and any nonzero number as true; machine instruction results do not become Boolean implicitly.
    `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary symbol
    values. Converting Boolean `FALSE` or `TRUE` to a numeric word also requires an explicit
-   conversion, yielding 0 or 1, respectively. The conversion forms' spellings and Boolean runtime
-   representation remain open. Fixed-width lane groups are distinct from multifields: `?words`
-   and `$?words` name the same binding, and neither spelling converts its current value. A
-   multifield-only operand cannot accept a wide value just because its variable is spelled `$?words`;
-   an explicit conversion would need its own contract. Layer 1 begins the higher-level descriptions
-   of Boolean, symbol, and string types. Its Boolean conjunction and disjunction each take exactly
-   two Boolean operands and short-circuit: evaluate the left operand first, skipping the right
-   operand and its effects if the result is already known. Differently named forms above Layer 1
-   accept any positive number of Boolean operands and compose the binary operations while
-   preserving left-to-right short-circuiting. With one operand, they evaluate it once and yield its
-   Boolean value; zero operands are invalid at both layers. These are distinct from numeric bitwise
-   operations and the currently unused `~`, `&`, and `|` connective constraints. Both sets of
-   operator names remain open.
+   conversion, yielding 0 or 1, respectively, as a 32-bit ordinal regardless of the receiving
+   context. The conversion forms' spellings and Boolean runtime representation remain open.
+   Fixed-width lane groups are distinct from multifields: `?words` and `$?words` name the same
+   binding, and neither spelling converts its current value. A multifield-only operand cannot accept
+   a wide value just because its variable is spelled `$?words`; an explicit conversion would need
+   its own contract. Layer 1 begins the higher-level descriptions of Boolean, symbol, and string
+   types. Its Boolean conjunction and disjunction each take exactly two Boolean operands and
+   short-circuit: evaluate the left operand first, skipping the right operand and its effects if the
+   result is already known. Differently named forms above Layer 1 accept any positive number of
+   Boolean operands and compose the binary operations while preserving left-to-right
+   short-circuiting. With one operand, they evaluate it once and yield its Boolean value; zero
+   operands are invalid at both layers. These are distinct from numeric bitwise operations and the
+   currently unused `~`, `&`, and `|` connective constraints. Both sets of operator names remain
+   open.
 
-   Also settle whether arithmetic operand positions are sufficient to select current data values
-   or whether some require a [separate selector](superpowers/specs/2026-12-03-lang0-contracts.md#1-binding-versus-operand).
+   An arithmetic operand position uses the current data value of `?x` directly, without a separate
+   data selector; the value must still satisfy that operation's kind and width requirements.
+   Address use, CCR dependencies, and lane selection retain their distinct explicit contracts.
+   Other operand positions and any additional selectors remain open; see
+   [binding versus operand](superpowers/specs/2026-12-03-lang0-contracts.md#1-binding-versus-operand).
 2. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
@@ -76,6 +80,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `void` without changing that form's result contract or suppressing its effects. As the final
    form it requests no routine return value, not an early return. Direct intentional discard
    suppresses that operand's unused-result warning but not independent never-read-binding warnings.
+   A nonempty eager `progn` produces a value only on normal completion at its final form; no
+   early value-completion operation is available now. A higher-layer `if` may yield different
+   source types on different reachable paths, including its Boolean `FALSE` fallback. It is not
+   rejected solely for that difference: each use must accept every value that can reach it.
+   A function's normal completions must still match its declared result type and footprint.
 3. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active
    body or an active enclosing body. A directly named `b` may enter a visible, lexically later eager
    named `progn` **used only for effects** from an already selected branch-if body or from an
@@ -312,6 +321,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    exact declaration grammar, typed-cell operations and startup mechanics, physical placement,
    and cross-unit linkage remain open. Globals are private to their source-file unit unless
    explicitly exported; another unit must explicitly import an export to refer to it.
+   `bind` may update an explicitly imported mutable global, subject to its declared type, and
+   updates the exporting unit's shared binding rather than a copy. A global initializer may use
+   same-unit constant globals but may not depend on imported constants for now, even if their
+   values are known; cross-unit initializer dependencies remain a separate future design.
    Import/export syntax and cross-unit body/function naming remain open. The initial global
    contract assumes single-threaded access; concurrent behavior needs a separate design.
    Layer 0 typed persistent cells have fixed source types and program-execution identity;
@@ -319,7 +332,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Cell creation, initialization, reads, and updates still need detailed Layer 0 contracts.
    The planned explicit address-of-global operation is for mutable globals only; taking an
    address requires stable addressable backing throughout that unit instance. Constants are
-   not eligible. Its form, imported-global eligibility, and address contract remain open.
+   not eligible. An imported mutable global is eligible when its exporting unit provides stable
+   addressable backing; its address identifies the same binding, not an imported copy. Its source
+   form, address value contract, and cross-unit lowering remain open.
    The declaration head and qualifier order remain deferred.
    This design does not support runtime-computed initializers.
 
@@ -378,21 +393,24 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     replacement word need not be constant. Unlike construction, replacement need not cover every
     lane. Its target directly names an existing wide-value binding, not an arbitrary wide-value
     expression or a newly introduced binding. For now, only body-local bindings are valid targets,
-    including visible enclosing-body bindings and routine
-    parameters holding supported-width wide values; a mutable global is not a valid target. Routine
-    parameters need not have been introduced by `bind`. Replacing a routine parameter's lane changes
-    only the callee's binding; the caller may explicitly bind a returned updated value. The
-    replacement word expression and its nested effects complete before the target is updated; reads
-    of that binding in the expression precede this update. If the expression also updates that
-    binding, the outer replacement applies to its post-expression value. This retains nested
-    changes to other lanes rather than restoring an earlier snapshot. `lane` remains a read-only
-    projection. Wide values are not multifields, and switching between `?name` and `$?name` does not
-    convert either kind of value. Specify whether explicit conversions exist and their contracts,
-    replacement lowering, and exact alignment and register-group constraints for each operation.
+    including visible enclosing-body bindings and routine parameters holding supported-width wide
+    values; a mutable global is not a valid target. Routine parameters need not have been introduced
+    by `bind`. Replacing a routine parameter's lane changes only the callee's binding; the caller
+    may explicitly bind a returned updated value. The replacement word expression and its nested
+    effects complete before the target is updated; reads of that binding in the expression precede
+    this update. If the expression also updates that binding, the outer replacement applies to its
+    post-expression value. This retains nested changes to other lanes rather than restoring an
+    earlier snapshot. `lane` remains a read-only projection. Wide values are not multifields, and
+    switching between `?name` and `$?name` does not convert either kind of value. Specify whether
+    explicit conversions exist and their contracts, replacement lowering, and exact alignment and
+    register-group constraints for each operation.
 10. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, and state at control-flow merges. Specify
     a separate explicit AC.cc-pattern materialization form plus target-specific `modac` operands and
-    AC.cc mask for that operation; `lane 1` does not materialize AC.cc.
+    AC.cc mask for that operation; `lane 1` does not materialize AC.cc. Materialization requires
+    an explicit live CCR reference, which may be an expression rather than a named binding, and
+    preserves the live AC.cc state for subsequent consumers. The source spelling and exact
+    machine operands remain open.
 11. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Warn at the load site when its result is ignored without a direct `discard`. If its
@@ -407,8 +425,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     assigned store result is never read before overwrite or scope exit on any reachable path. This
     remains a binding warning even when `bind`'s result is consumed. A store that is itself a
     routine's final form still returns its input value, not a readback, without a warning; a final
-    `discard` of it instead completes as `void`. Extending the local-binding warning to other
-    results remains open. A consumed CCR result is not unused.
+    `discard` of it instead completes as `void`. Extend the same never-read-local warning to
+    every ordinary value assigned by a local `bind`, including literals and call results: a read
+    on any reachable path before overwrite or scope exit prevents that assignment's warning.
+    Consuming or discarding `bind`'s yielded result does not read the binding. This does not
+    warn on global updates, remove effects, or replace the distinct CCR-only and EFA diagnostics.
+    A consumed CCR result is not unused.
     Identify remaining device, atomic/synchronization, faulting, and assembly effects and how
     potentially aliased operations constrain reordering. Left-to-right source evaluation is
     established; this does not assume generic load/store faults.
@@ -524,5 +546,5 @@ completion with a result needs a separate breakout mechanism, not `b`. Separatel
 and does not forward a CCR-valued result; a later consumer must name the original CCR value while
 live. It neither extracts the CCR bits nor directly supplies a Boolean. An explicit
 numeric-to-Boolean conversion makes its zero result false and its nonzero result true for a
-higher-layer `if`. A separate explicit conversion maps Boolean
-`FALSE` to numeric 0 and Boolean `TRUE` to numeric 1.
+higher-layer `if`. A separate explicit conversion maps Boolean `FALSE` to 0 and Boolean `TRUE`
+to 1 as a 32-bit ordinal, regardless of the receiving context.

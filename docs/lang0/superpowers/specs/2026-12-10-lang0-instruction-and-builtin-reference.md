@@ -40,14 +40,16 @@ rather than inferred for the whole catalog.
   condition-code writer.
 - **Source direction:** The working notation treats two input expressions as supplying one ordinary
   word result, with the physical destination chosen by the compiler; for example `(addi ?index 1)`
-  inside an EFA register field. Written operand effects retain the lang0 left-to-right rule. Like
-  other explicit register-only arithmetic instructions, a reached `addi` or `addo` is emitted even
-  when its result is discarded and it otherwise has no observable effect. Warn at the static source
-  site for that unused result unless the instruction is directly wrapped in `discard`; the
-  warning rule does not permit removing the instruction or its operand computations. If its result
-  is bound to a local, warn at the `bind` site when that assigned value is never read before
-  overwrite or scope exit on any reachable path, even if a later assignment to the same local is
-  read. A separately consumed `bind` result still uses the arithmetic output.
+  inside an EFA register field. A bare `?index` in an arithmetic operand position supplies its
+  current data value without another selector, subject to that instruction's operand constraints.
+  Written operand effects retain the lang0 left-to-right rule. Like other explicit register-only
+  arithmetic instructions, a reached `addi` or `addo` is emitted even when its result is discarded
+  and it otherwise has no observable effect. Warn at the static source site for that unused result
+  unless the instruction is directly wrapped in `discard`; the warning rule does not permit
+  removing the instruction or its operand computations. If its result is bound to a local, warn
+  at the `bind` site when that assigned value is never read before overwrite or scope exit on any
+  reachable path, even if a later assignment to the same local is read. A separately consumed
+  `bind` result still uses the arithmetic output.
 - **Still open:** A complete source operand/literal contract and final instruction-specific result
   and fault details. The examples do not convert an arbitrary constant into an EFA register operand
   without `ldconst`.
@@ -364,15 +366,18 @@ rather than inferred for the whole catalog.
 - **Effect and result:** Evaluate the expression, then update the nearest visible binding of
   `?name`, or introduce it in the nearest body-bearing scope. `bind` yields the assigned value, so
   it may be nested where that kind of value is allowed. A `void` expression cannot be the right-hand
-  side. Updating a typed parameter must satisfy its declared type and any fixed wide width, even
+  side. An explicitly imported mutable global may be updated by `bind`, changing the exporter's
+  shared binding rather than an imported copy; a constant global cannot be updated. Updating a
+  typed parameter or mutable global must satisfy its declared type and any fixed wide width, even
   when `bind` is nested inside another expression. Ordinary unannotated locals retain their
   site-checked flexibility. Binding a CCR-only result carries its provenance for a later `(cc ...)`
   but not an ordinary word; binding an EFA captures its register-field results once and retains
-  the EFA item, not the final numeric address. When the assigned expression is explicit
-  register-only arithmetic, warn if the assigned local value is never read before overwrite or scope
-  exit on any reachable path, whether or not `bind`'s yielded value is used elsewhere. A later read
-  of a replacement value does not use the earlier assignment. That warning does not remove the
-  instruction, its operand effects, or change CCR-only comparison errors.
+  the EFA item, not the final numeric address. For any ordinary value assigned to a body-local
+  binding, including a literal or call result, warn if that assigned value is never read before
+  overwrite or scope exit on any reachable path, whether or not `bind`'s yielded value is used
+  elsewhere. A later read of a replacement value does not use the earlier assignment. The warning
+  does not remove the expression's effects or change the separate CCR-only and EFA rules; global
+  updates are excluded.
 - **Boundary:** A locally bound EFA may be reused as a MEM operand within its routine, but not
   passed as a function argument, returned, or stored in a nonlocal/global binding under the current
   EFA draft. A name's lexical scope is not a physical register allocation or a promise of
@@ -402,12 +407,12 @@ rather than inferred for the whole catalog.
   indices are invalid. The CCR-state design also gives `addc` and `subc` special lane-0 and lane-1
   projections, not ordinary two-word wide groups: lane 0 selects a destination word and lane 1
   selects an unmaterialized, live CCR value. `(cc (lane 1 ?step))` uses it, while `(cc ?step)` is
-  invalid. A separate explicit operation would materialize AC.cc bits as an ordinary word; its
-  spelling remains open. Each static `lane` site must prove one interpretation on every reachable
-  path. A mixture with ordinary wide-group selection is invalid
-  even if the chosen index exists in both: their lane-1 results have different kinds. Different
-  `addc`/`subc` executions may still reach one site; lane 1 requires live CCR state on every
-  relevant path. No general word lane becomes a writable alias.
+  invalid. A separate explicit operation with a live CCR-valued input would materialize AC.cc bits
+  as an ordinary word while preserving AC.cc; its spelling and lowering remain open. Each static
+  `lane` site must prove one interpretation on every reachable path. A mixture with ordinary
+  wide-group selection is invalid even if the chosen index exists in both: their lane-1 results
+  have different kinds. Different `addc`/`subc` executions may still reach one site; lane 1
+  requires live CCR state on every relevant path. No general word lane becomes a writable alias.
 
 ### `if`, body-bearing forms, and named-body transfers — working language forms
 - `if` requires a Boolean expression as its condition, not a bare numeric instruction result; an
@@ -415,10 +420,13 @@ rather than inferred for the whole catalog.
   true. It owns a scope spanning its condition and both branches. A false condition with no `else`
   yields Boolean `FALSE`; a selected `void` branch also causes `if` to yield `FALSE` after the
   branch's effects. `TRUE` and `FALSE` are reserved Boolean values, not ordinary symbols. The
-  reverse explicit conversion produces numeric 0 from Boolean `FALSE` and numeric 1 from Boolean
-  `TRUE`; neither direction permits implicit numeric/Boolean operand coercion. The conversion forms,
-  Boolean runtime representation, complete `if` source spelling, and heads of other body-bearing
-  forms remain open.
+  reverse explicit conversion produces a 32-bit ordinal: 0 from Boolean `FALSE` and 1 from Boolean
+  `TRUE`, independent of the receiving context. An `if` may have different result types on
+  different paths; a use must accept every result that can reach it, and a function's normal
+  completions must still match its declared result type and footprint. Neither conversion direction
+  permits implicit numeric/Boolean operand coercion. The conversion forms, Boolean runtime
+  representation, complete `if` source spelling, and heads of other body-bearing forms remain
+  open.
 - `progn` is the established layer-0 head for an eagerly executed ordered body. It owns its bindings
   and may be anonymous or optionally named; when present, `[name]` immediately follows `progn`,
   before the ordered forms. `body` is the established head for a branch-if's inline deferred taken
@@ -428,7 +436,9 @@ rather than inferred for the whole catalog.
   value-required operand. An optional name still identifies an entrance but does not extend the
   body's legal branch-target set. By contrast, an empty branch-if `(body)` or `(body [name])` is
   invalid, and a selected nonempty `body` must explicitly transfer control on every reachable path
-  before its end. No final `void` or ordinary value substitutes for that transfer.
+  before its end. No final `void` or ordinary value substitutes for that transfer. A nonempty eager
+  `progn` produces its value by reaching its final form; there is no early value-completion
+  operation for it now.
 - The named-body draft establishes the branch-if's `(body ...)` taken-arm head, where optional
   `[name]` immediately follows `body` before the ordered forms. It also explores `(b [name])` or
   `(b ?destination)` as **source-level** transfers. An explicit `b` terminates control flow at its
