@@ -300,15 +300,16 @@ rather than inferred for the whole catalog.
 
 ### Conditional branches and test-if instructions — CTRL / COBR catalog candidates
 - The i960 list includes `be`/`bg` and other conditional branches in CTRL format, and `teste` and
-  other test-if instructions in COBR format. The CCR-state design illustrates a branch consuming
-  `(cc ...)` **before** an inline deferred `(body ...)` taken arm; `body` is established as that arm's
-  head, not as a general deferred-body form. A selected arm must explicitly exit on every reachable
-  path; it never automatically joins the next sibling after its last form. A branch-if may instead
-  take a directly named current or active enclosing body, or a local body-reference variable proven
-  to name the same one eligible active body on every reachable taken path, as its one taken
-  destination. A true test with such a destination transfers as `b` would; a false test does not
-  read the variable-held destination. The not-taken path skips its target and continues with the next
-  sibling form; another branch-if there may explicitly name the same bound CCR value while live.
+  other test-if instructions in COBR format. `be` is the established source head for the
+  equal-condition branch-if: it consumes `(cc ...)` **before** an inline deferred `(body ...)`
+  taken arm; `body` is established as that arm's head, not as a general deferred-body form.
+  A selected arm must explicitly exit on every reachable path; it never automatically joins the
+  next sibling after its last form. A branch-if may instead take a directly named current or active
+  enclosing body, or a local body-reference variable proven to name the same one eligible active
+  body on every reachable taken path, as its one taken destination. A true test with such a
+  destination transfers as `b` would; a false test does not read the variable-held destination.
+  The not-taken path skips its target and continues with the next sibling form; another branch-if
+  there may explicitly name the same bound CCR value while live.
   No branch-if yields a CCR or ordinary value, so `(cc (be ...))` and other expression-operand
   nesting of a branch-if are invalid. A selected inline arm can explicitly branch forward to a
   valid later eager named `progn` used only for effects through directly named `b`; the target's
@@ -317,9 +318,9 @@ rather than inferred for the whole catalog.
   under the separate rule above. Intervening effects may be skipped, and the branch-if's false path
   may transfer elsewhere without reaching the selected arm's target. Neither case creates an
   automatic join or permits the branch-if itself to take a forward named destination.
-  Exact conditional-branch heads and genuinely runtime-selected branch targets remain open; the
-  CCR-before-target order is established. A local reference does not re-encode a branch or
-  automatically become a MEM EFA operand.
+  Other conditional-branch heads remain open; genuinely runtime-selected non-function body
+  branch targets remain deferred. The CCR-before-target order is established. A local reference
+  does not re-encode a branch or automatically become a MEM EFA operand.
 - **Test-if result direction:** A test-if consumes an explicit live CCR reference and materializes
   its particular condition as an ordinary register-valued word, **1** when met and **0** otherwise.
   It does not extract AC.cc bits or change AC.cc. Its result is an ordinary word, not a CCR value:
@@ -532,12 +533,24 @@ rather than inferred for the whole catalog.
   effective-address item for a MEM-format instruction; it does not read memory or itself yield the
   numeric address. `offset` and `displacement` are statically encoded; ordinary `abase` and `index`
   results are captured when the EFA is evaluated, in written field order. A bound `(abase ip)`
-  remains relative to each consuming instruction.
+  remains relative to each consuming instruction. Numeric-address extraction from an EFA item
+  remains deferred; no such source operation is added now.
 - **Authority:** The EFA draft defines the nine legal field sets, accepted scales, ranges,
   one-encoding-per-instruction-site rule, and zero-field warnings. This entry does not create an
   `(efa ...)` alias or another address-value selector. An explicit address-of-global
   result may directly supply `abase`, but not numeric `index`; `index` scale remains a
   written literal from 1, 2, 4, 8, or 16, not a constant expression or import.
+
+### `read-cc` — explicit AC.cc-pattern materialization
+- **Source:** `(read-cc (cc <CCR-value>))` takes one explicit selection of a live CCR-valued
+  expression, not a raw CCR expression or ambient state. The inner `cc` selects the dependency
+  without reading AC.cc; `read-cc` reads and masks the exact AC.cc pattern to a 32-bit ordinal.
+- **Result and boundary:** The ordinal remains available after a later CCR clobber, while the
+  selected CCR reference becomes stale. `read-cc` preserves live AC.cc and does not count as
+  meaningful condition-code use of a CCR-only producer, even if its result is read or returned.
+  A separate conditional or carry-dependent use must also be reachable. This differs from a
+  test-if's condition-specific 1/0 word and from a Boolean conversion. The candidate machine
+  lowering uses `modac` followed by an AC.cc-field mask; exact operands and mask remain open.
 
 ### `cc` / `lane` — established projections with working spellings
 - `(cc <CCR-value>)` requires a live CCR-valued operand, not an ordinary word or a composite result.
@@ -554,13 +567,13 @@ rather than inferred for the whole catalog.
   an unresolved import has no runtime fallback. The CCR-state design also gives `addc` and `subc`
   special lane-0 and lane-1 projections, not ordinary two-word wide groups: lane 0 selects a
   destination word and lane 1 selects an unmaterialized, live CCR value. `(cc (lane 1 ?step))`
-  uses it, while `(cc ?step)` is invalid. A separate explicit operation with a live CCR-valued
-  input would materialize AC.cc bits as a 32-bit ordinal while preserving AC.cc; its spelling
-  and lowering remain open. The conversion does not itself count as a CCR-only producer's
-  required meaningful use. Each static `lane` site must prove one interpretation on every
-  reachable path. A mixture with ordinary wide-group selection is invalid even if the chosen
-  index exists in both: their lane-1 results have different kinds. Different `addc`/`subc`
-  executions may still reach one site; lane 1 requires live CCR state on every relevant path.
+  uses it, while `(cc ?step)` is invalid. `(read-cc (cc (lane 1 ?step)))` materializes the exact
+  AC.cc bits as a 32-bit ordinal while preserving AC.cc. That read does not itself count as a
+  CCR-only producer's required meaningful use. Each static `lane` site must prove one
+  interpretation on every reachable path. A mixture with ordinary wide-group selection is
+  invalid even if the index exists in both: their lane-1 results have different kinds.
+  Different `addc`/`subc` executions may still reach one site; lane 1 requires live CCR state
+  on every relevant path.
   No general word lane becomes a writable alias.
 
 ### `if`, body-bearing forms, and named-body transfers — working language forms
@@ -605,8 +618,9 @@ rather than inferred for the whole catalog.
   satisfy the pre-execution single-target proof; a branch-if's taken edge to such a destination
   terminates that path as `b` does, while its false edge continues. These are not automatically
   identical to i960 instruction operands or raw machine addresses, and neither forward case adds a
-  `bx` source form or MEM EFA control-transfer operand. Runtime-selected target representation,
-  other entry validity, invocation, and final instruction lowering remain in that draft.
+  `bx` source form or MEM EFA control-transfer operand. Genuinely runtime-selected non-function
+  body targets are deferred, including their representation and indirect-transfer lowering;
+  other entry validity and final instruction lowering remain in that draft.
 - **Body-name uniqueness and resolution:** Two distinct bodies bearing the same name in one
   immediate parent, or a body reusing a name declared in an enclosing lexical scope, are a source
   error before execution, even if they are mutually exclusive or unreachable. Nested shadowing is

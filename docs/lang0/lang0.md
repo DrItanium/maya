@@ -138,7 +138,9 @@ other body-bearing forms remains open.
    named body used only for effects. A directly named taken destination, or a local variable proven
    before execution to name one fixed eligible active body on every reachable taken path, transfers
    to that entrance instead of selecting a deferred arm. A false test does not read a variable-held
-   destination. Genuinely runtime-selected targets and their lower-layer representation remain open.
+   destination. `be` is the established source head for the equal-condition branch-if; other
+   conditional-branch heads remain open. Genuinely runtime-selected non-function body targets are
+   deferred, including their representation and lower-layer indirect-transfer contract.
 5. **Functions and calls:** Function definitions use the `routine` head. A function's `[name]`
    immediately follows `routine`; its mandatory source-result-type and return-footprint
    declaration precedes the parameter list. Each parameter's explicit type restriction appears
@@ -456,11 +458,13 @@ other body-bearing forms remains open.
    the full `ldconst` constant domain and lowering contract, symbol/address resolution,
    relocations, and the lowering of Layer 0 `address-of-global` for mutable globals. Address-of
    for other variable storage remains open. The established MEM effective-address modes and field
-   ranges do not settle these questions. The direction is staged evaluation: evaluate eligible
-   known portions of ordinary expressions at compile time, leaving unresolved portions for
-   runtime. This does not remove reached explicit Layer 0 instructions or EFA `abase`/`index`
-   runtime computations, even with known inputs. Positions requiring compile-time constants
-   still have no runtime fallback. User-defined calls are evaluated
+   ranges do not settle these questions. Numeric-address extraction from an EFA item is deferred:
+   the item describes the calculation for a consuming instruction, not an address-valued result,
+   and an `ip` base remains relative to each consuming instruction. The direction is staged
+   evaluation: evaluate eligible known portions of ordinary expressions at compile time, leaving
+   unresolved portions for runtime. This does not remove reached explicit Layer 0 instructions
+   or EFA `abase`/`index` runtime computations, even with known inputs. Positions requiring
+   compile-time constants still have no runtime fallback. User-defined calls are evaluated
    automatically when their arguments are known and their reached path is fully eligible and has a
    determined result. Otherwise ordinary calls retain runtime work, while static-only positions
    remain invalid if unresolved. Partial call-site specialization is a provisional direction under
@@ -530,15 +534,16 @@ other body-bearing forms remains open.
     constraints remain open.
 10. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, and state at control-flow merges. Specify
-    a separate explicit AC.cc-pattern materialization form plus target-specific `modac` operands and
-    AC.cc mask for that operation; `lane 1` does not materialize AC.cc. Materialization requires
-    an explicit live CCR reference, which may be an expression rather than a named binding, and
-    preserves the live AC.cc state for subsequent consumers. The result is a 32-bit ordinal,
-    using the candidate `modac`-plus-mask sequence rather than a Boolean or CCR-bits type.
+    the target-specific `modac` operands and AC.cc mask for `read-cc`; `lane 1` does not
+    materialize AC.cc. `(read-cc (cc <CCR-value>))` requires an explicit selection of a live
+    CCR-valued expression, which need not be a named binding. A raw CCR expression or ambient
+    AC.cc is not an operand. The operation preserves live AC.cc for subsequent consumers and
+    yields a 32-bit ordinal through the candidate `modac`-plus-mask sequence, not a Boolean
+    or CCR-bits type.
     Materialization physically reads AC.cc but does not satisfy a CCR-only producer's required
     meaningful condition-code use, even if its ordinal is read or returned. A compare used only
     for materialization is invalid; a conditional test (including test-if) or carry-dependent
-    use qualifies. Source spelling and exact machine operands remain open.
+    use qualifies. Exact machine operands remain open.
 11. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Warn at the load site when its result is ignored without a direct `discard`. If its
@@ -603,11 +608,12 @@ other body-bearing forms remains open.
     Their optional `[name]` follows the head immediately. Functions use `routine [name]` followed
     by a mandatory result declaration before typed parameters, with an optional
     `(declare (register-layout ...))` header block before the function body. Finalize the
-    declaration's inner grammar, names in other body-bearing forms, conditional forms, operand
-    positions, and which scanner tokens are valid in each position. Assign the remaining constructs
-    to language layers and identify the lower-layer capabilities they need; other example heads and
-    selectors remain provisional. A general lazy ordered-body form is a possible future design, not
-    established by the branch-if-specific `body` head.
+    declaration's inner grammar, names in other body-bearing forms, conditional heads other than
+    equal-condition `be`, remaining operand positions, and which scanner tokens are valid in each
+    position. Assign the remaining constructs to language layers and identify the lower-layer
+    capabilities they need; other example heads and selectors remain provisional. A general lazy
+    ordered-body form is a possible future design, not established by the branch-if-specific
+    `body` head.
 
 ## Resolved reference errata
 
@@ -665,7 +671,7 @@ a true edge to a named or variable-held destination transfers as `b` would. A se
 ordinary effect-only eager sibling has the bounded forward-entry permission to a later eager
 named `progn` used only for effects; branch-if and variable-held branches do not. This does not
 require dynamic re-encoding of an i960 branch or settle body-address representation for genuinely
-runtime-selected targets.
+runtime-selected non-function body targets, which remain deferred.
 [Each re-entry starts fresh for target-body bindings](superpowers/specs/2026-12-09-lang0-named-body-entrances-design.md#fresh-body-local-bindings-on-entry),
 while enclosing bindings keep their current values and
 [CCR references remain path-sensitive](superpowers/specs/2026-12-03-lang0-ccr-state-reference-design.md#ccr-references-at-named-body-entrances).

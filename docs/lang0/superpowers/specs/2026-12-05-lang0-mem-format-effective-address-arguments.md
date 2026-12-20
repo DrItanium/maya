@@ -18,11 +18,13 @@ resulting numeric address itself. The item may be bound with `bind` and reused a
 effective-address argument. Binding captures the results of its ordinary register-field expressions
 at the bind; it does not perform a memory read, compute the final address, direct register
 allocation, or obtain the address of a lang0 variable's storage. The bound EFA item remains
-unchanged until that variable is updated. No other consumer or numeric-address extraction operation
-is specified here, though future uses of the item are possible. In this document, **EFA**
-abbreviates “effective-address argument”; it does not introduce `(efa ...)` as a second source
-spelling. The instruction heads and data/address selector spellings elsewhere in lang0 remain
-provisional.
+unchanged until that variable is updated. Numeric-address extraction from an EFA item is
+deferred; no source operation converts the item into a numeric address now. Future consumers
+require separate contracts, including a point of evaluation for an `ip`-relative item.
+
+In this document, **EFA** abbreviates “effective-address argument”; it does not introduce
+`(efa ...)` as a second source spelling. The instruction heads and data/address selector
+spellings elsewhere in lang0 remain provisional.
 
 ## Working form
 ```lisp
@@ -303,11 +305,12 @@ requirement does not apply to `offset`, `displacement`, the scale argument, or t
 - This form produces an EFA item describing the address calculation for a MEM-format operand; it
   does not itself produce the numeric address. A local binding captures ordinary register-field
   results once for reuse within the current routine, while an `ip` base stays relative to each
-  consuming instruction. Passing, returning, or nonlocal storage of EFA items requires a later
-  representation and lifetime contract and is not supported by this draft. In particular, a
-  routine's general final-form result rule does not make an EFA item returnable. This draft does not
-  decide load destination syntax, the value/result contracts of loads and stores, or whether any
-  control-transfer operation accepts this argument; it does not extend the current
+  consuming instruction. Extracting a numeric address remains deferred, not implied by
+  binding or consuming the item. Passing, returning, or nonlocal storage of EFA items requires
+  a later representation and lifetime contract and is not supported by this draft. In particular,
+  a routine's general final-form result rule does not make an EFA item returnable. This draft does
+  not decide load destination syntax, the value/result contracts of loads and stores, or whether
+  any control-transfer operation accepts this argument; it does not extend the current
   [named-body design](2026-12-09-lang0-named-body-entrances-design.md) to calls or branches.
 - `?pointer` in the examples denotes a variable's current value used as the base address because it
   appears inside `abase`. No additional address-value selector is required there, and none is

@@ -125,8 +125,8 @@ test, either body-reference alternative transfers exactly as `(b [check])` would
 evaluate the body as an ordinary value or acquire an implicit join. The live CCR-value operand
 appears before the destination. On a false test, branch-if does not read a variable-held destination
 and continues with the next sibling form without producing a CCR value. Variable-held transfers
-require the single-target proof below. The branch-if head remains open; `body` is settled for its
-inline taken arm.
+require the single-target proof below. `be` is the established head for an equal-condition
+branch-if; other conditional-branch heads remain open. `body` is settled for the inline taken arm.
 
 An explicit `b` is a control-flow terminator at its source location: after transferring to its
 target, it does not complete there as a value-producing or normally completing `void` form. Later
@@ -368,9 +368,10 @@ obligation, not a prescribed analysis algorithm.
 The proven body identity allows fixed-target branch lowering at that site. A body reference held in
 a variable does **not** request that an i960 `b` or branch-if instruction be rewritten with a
 runtime displacement, nor does it become a raw machine address. The choice of fixed encoding or
-private lowering labels remains a compiler responsibility. Genuinely runtime-selected targets,
-body-address representation, and indirect-transfer lowering require a separate lower-layer contract;
-this design does not extend MEM effective-address source forms to accept body references.
+private lowering labels remains a compiler responsibility. Genuinely runtime-selected non-function
+body targets remain deferred; body-address representation and indirect-transfer lowering require
+a separate lower-layer contract. This design does not extend MEM effective-address source forms
+to accept body references.
 
 ## Future effective-address integration
 A compiler may eventually allow the existing effective-address forms to consume a body reference as
@@ -428,7 +429,8 @@ so re-entry executes them again:
 When `bne` is taken, control restarts `[check]`; it does not select an inline taken body. When it is
 not taken, execution continues after the `progn`. The binding of `?i` belongs to the enclosing
 routine, so the update persists across re-entry; any binding owned by `[check]` would instead start
-fresh. This illustration does not fix the result-declaration grammar or branch-if spelling.
+fresh. This illustration does not fix the result-declaration grammar or the `bne` source head;
+the equal-condition `be` head is established separately.
 
 The named destination in this illustration could instead be a visible local `?destination` bound to
 `[check]`, provided the single-target proof establishes `[check]` on every path where `bne` is
@@ -710,9 +712,9 @@ them.
   Such a reference cannot escape the scope owning its target name: reject an assignment to an outer
   local, a return, or other propagation that would carry it out, even if no branch uses it. A
   reference to an active enclosing body may move into an enclosing local when its name remains in
-  scope there. Genuinely runtime-selected destinations and the required body-address and
-  indirect-transfer contracts remain separate questions; neither branch instruction is dynamically
-  re-encoded.
+  scope there. Genuinely runtime-selected non-function body destinations remain deferred until
+  their body-address and indirect-transfer contracts are defined; neither branch instruction is
+  dynamically re-encoded.
 - **Function-value details:** Lang0 exposes one target-first `call` operation; the machine opcode is
   chosen internally. A locally encodable fixed function may use i960 `call`; a dynamic variable-held
   target or a static out-of-unit name uses `callx`. A variable-held function can use direct `call`
@@ -749,12 +751,12 @@ them.
   shadowing is not permitted. The same body name may be reused in non-overlapping lexical scopes. A
   tagged body name resolves throughout its parent scope without a forward declaration, including
   before its body appears in source; resolution alone does not permit a branch to an ineligible
-  target. What is the exact name position for a routine's implicit body, and what are the final
-  branch-if head and operand spellings? The lifetime/extent of the translation-unit scope for
-  top-level named bodies is deferred; naming across translation units remains open. The CCR-value
-  operand precedes the taken destination, though exact branch-if heads remain illustrative.
-  Directly named and proven single-target local-variable alternatives are established; genuinely
-  runtime-selected targets remain open.
+  target. What is the exact name position for a routine's implicit body, and what are the other
+  conditional-branch heads? The equal-condition branch-if uses `be`, with its CCR selection before
+  its one taken destination. The lifetime/extent of the translation-unit scope for top-level named
+  bodies is deferred; naming across translation units remains open. Directly named and proven
+  single-target local-variable alternatives are established; genuinely runtime-selected
+  non-function body targets remain deferred.
 
 None of these open decisions changes the core distinction: the body's name identifies an entrance;
 the branch supplies the transfer; the body's end alone does not.

@@ -53,10 +53,10 @@ an operation; the examples below use specified CCR-producing comparisons.
 - A CCR reference is not an ordinary return value. A routine cannot return AC.cc contents by ending
   with a CCR-only result or projecting one into its final value position. To return information
   derived from AC.cc, the routine must first obtain an ordinary value through a defined operation,
-  such as a test-if instruction's predicate result or a separately specified, explicit AC.cc
-  materialization operation. A CCR-only producer used solely by that materialization remains
-  invalid under the meaningful-use rule above; a qualifying conditional or carry-dependent use
-  must also be reachable. `lane 1` does not perform that materialization.
+  such as a test-if instruction's predicate result or `read-cc` for its exact bit pattern.
+  A CCR-only producer used solely by `read-cc` remains invalid under the meaningful-use rule
+  above; a qualifying conditional or carry-dependent use must also be reachable. `lane 1` does
+  not perform materialization.
 - As with existing `bind` rules, a variable's current result can change after rebinding. The
   selector examines that current result; it does not acquire the CCR provenance of an earlier value
   of the same variable.
@@ -67,12 +67,14 @@ their instruction-specific semantics. A branch-if consumes a proven, live CCR-st
 its **first operand**, before its one taken destination: a nonempty deferred `(body ...)` containing
 operations and an explicit exit for its taken path, a directly named body, or a local variable
 proven before execution to refer to the same one eligible active body on every reachable taken path.
-A true test of either body-reference alternative transfers as an explicit `b` to that entrance;
-the i960 branch still reads AC.cc implicitly and uses a fixed displacement. The source-level
-reference is a dependency, not an extra encoded operand. The branch condition comes from the
-specific branch-if instruction's condition-code test, not from converting the compare to a Boolean.
-Genuinely runtime-selected branch-if targets remain open; variable-held targets do not request
-dynamic instruction re-encoding.
+`be` is the established source head for the equal-condition branch-if; the heads of other
+conditional branches remain open. A true test of either body-reference alternative transfers as
+an explicit `b` to that entrance; the i960 branch still reads AC.cc implicitly and uses a fixed
+displacement. The source-level reference is a dependency, not an extra encoded operand. The branch
+condition comes from the specific branch-if instruction's condition-code test, not from converting
+the compare to a Boolean.
+Genuinely runtime-selected non-function body targets remain deferred; variable-held targets
+must satisfy the fixed-target proof and do not request dynamic instruction re-encoding.
 
 ```lisp
 (progn
@@ -319,10 +321,10 @@ implicit state or mixed-kind results; arity alone cannot supply this contract.
 Instruction metadata must identify CCR reads, writes, preservation, and unknown effects, as well as
 ordinary and CCR result components and control-flow edges. Lowering checks that the referenced
 producer is live at each consumer on the relevant path and emits ordinary i960 compare and
-conditional instructions without CCR extraction for `(cc ...)` or `(lane 1 ...)`. A future explicit
-AC.cc materialization operation must take an explicit live CCR reference, read AC and isolate
-the AC.cc field without changing that live state; neither selector does so. An interpreter must
-track equivalent condition-code state, ordinary values, and branch reachability. Both modes
+conditional instructions without CCR extraction for `(cc ...)` or `(lane 1 ...)`. `read-cc` must
+take an explicit `(cc <CCR-value>)` selection of a live reference, read AC and isolate the
+AC.cc field without changing that live state; the selector alone does not do so. An interpreter
+must track equivalent condition-code state, ordinary values, and branch reachability. Both modes
 should reject a missing or stale CCR value before executing the expression's effects, rather than
 accidentally running a partial expression.
 
@@ -350,28 +352,29 @@ two-word wide register group:
 - Lane 1 cannot be used as an ordinary word, an arithmetic operand, or a returned AC.cc pattern;
   it does not denote a second physical destination register or a wide-group word lane.
 
-Materializing the **exact AC.cc condition-code bit pattern** as a 32-bit ordinal requires a
-separate explicit operation taking a CCR-valued expression with a live producer on every reaching
-path; a variable binding is not mandatory. It cannot sample ambient AC.cc or revive stale
-provenance. The operation preserves the live AC.cc state, so a following carry-dependent
+`(read-cc (cc <CCR-value>))` materializes the **exact AC.cc condition-code bit pattern** as a
+32-bit ordinal. Its single operand must be an explicit `(cc ...)` selection of a CCR-valued
+expression with a live producer on every reaching path; `(read-cc ?state)` and ambient AC.cc
+reads are invalid. A variable binding is not mandatory, and neither `cc` nor `read-cc` revives
+stale provenance. `read-cc` preserves the live AC.cc state, so a following carry-dependent
 `addc`/`subc` may consume the same reference. The candidate machine sequence while the selected
 CCR version is live is a **two-instruction sequence**: first `modac` copies the old **full AC word**
 into an ordinary destination without changing the live AC.cc field; then a bitwise `and` with the
 AC.cc-field mask clears every other AC field. `modac` alone does **not** yield the requested
-pattern. A word explicitly materialized and bound by that future operation would survive a
-subsequent CCR writer, although the original unmaterialized reference would become stale then. The
+pattern. A word explicitly materialized and bound by `read-cc` survives a subsequent CCR writer,
+although the original unmaterialized reference becomes stale then. The
 [i960 CA/CF instruction reference](https://mark-ogden.uk/files/intel/publications/270710-003%20i960%20CA_CF%20Microprocessor%20Users%20Manual-Mar94.pdf)
 describes `modac` as returning the previous full AC in its destination and modifying AC according to
-its mask; a non-modifying mask preserves the carry state. Source spelling, exact target-specific
-operands, and the AC.cc mask encoding remain to be pinned down.
+its mask; a non-modifying mask preserves the carry state. Exact target-specific machine operands
+and the AC.cc mask encoding remain to be pinned down.
 Materialization reads AC.cc physically but is a value conversion, not a qualifying use of a
 CCR-only producer's result as condition-code state. Even a retained or returned ordinal
 does not make a comparison used only for this conversion valid. Test-if differs because
 it tests a particular condition; carry-dependent operations use live CCR state directly.
 
 The mechanisms must not be conflated: `(lane 1 ?step)` selects a CCR-valued component, `(cc ...)`
-selects a live CCR dependency for a consumer, and neither reads AC.cc. A distinct future operation
-may materialize its bit pattern. Test-if instead evaluates a *particular condition* and produces a
+selects a live CCR dependency for a consumer, and neither reads AC.cc. `read-cc` materializes
+its exact bit pattern. Test-if instead evaluates a *particular condition* and produces a
 1/0 word, not another CCR value. None of these operations re-executes `addc`/`subc` or changes the
 meaning of `?x` and `$?x` as the same variable in single- and multifield use.
 
@@ -399,8 +402,8 @@ concrete CCR-producing instruction, not a claim that arbitrary operands clear th
 materialize, the first `addc`'s live successor CCR value. Binding it as `?low-cc` does not copy
 AC.cc; the second `addc` consumes that same live state through `(cc ?low-cc)`. After `?high` is
 computed, `?low-cc` and a new `(lane 1 ?low)` are stale and invalid. To retain an ordinary word
-containing the AC.cc bit pattern across that writer would require a separate, explicit
-materialization operation. Exact carry initialization sequences remain open.
+containing the AC.cc bit pattern across that writer, use `read-cc` before it. Exact carry
+initialization sequences remain open.
 
 ## Design checks and open decisions
 - A compare in a branch-if's CCR operand executes once. A taken branch enters or transfers to its
@@ -439,21 +442,21 @@ materialization operation. Exact carry initialization sequences remain open.
   instruction; an assumed zero or the unspecified state at function entry is invalid.
 - Bare `?step` and `(lane 0 ?step)` denote the same `addc`/`subc` destination word. A live
   `(lane 1 ?step)` denotes the unmaterialized CCR component, not an ordinary bit-pattern word.
-  Materialization needs a separate explicit operation with a live CCR-valued input, produces a
-  32-bit ordinal, and must preserve AC.cc. A CCR clobber makes the lane-1 reference stale, whereas
-  a previously materialized ordinal remains stable. Test-if instead yields only a 1/0
-  predicate word and does not forward a CCR-valued result.
+  `(read-cc (cc (lane 1 ?step)))` materializes a 32-bit ordinal while preserving AC.cc.
+  A CCR clobber makes the lane-1 reference stale, whereas a previously materialized ordinal
+  remains stable. Test-if instead yields only a 1/0 predicate word and does not forward a
+  CCR-valued result.
 - CCR references are not ordinary `if` Boolean conditions. Test-if produces a separate numeric 1/0
   word; an explicit numeric-to-Boolean conversion supplies a higher-layer `if` condition, with zero
   false and nonzero true. Boolean `FALSE` and `TRUE` have the 32-bit encodings `0x00000000`
   and `0x00000001` respectively, without making the numeric test-if result Boolean.
   Target-type spellings remain open; the existing `if` result and `void` contracts are unchanged.
 - Still to settle: body-name placement in forms other than `progn` and the branch-if-specific
-  `(body ...)` form, unmatched-body syntax, and genuinely runtime-selected branch targets with their
-  lower-layer representation; body results outside branch-if sequences; conditional-branch heads,
-  other selector spellings, and any general deferred-body form; fault-if record layout and
-  handler/resume details beyond CCR restoration on return, CCR provenance across a returned fault,
-  plus other conditional-consumer details beyond branch-if and the test-if result rule; the source
-  spelling and remaining lowering contract of explicit AC.cc materialization, exact
-  target-specific `modac` operands and AC.cc mask encoding; and wide-word assembly from
-  `addc`/`subc` destination words.
+  `(body ...)` form, unmatched-body syntax, and future genuinely runtime-selected non-function
+  branch targets with their lower-layer representation; body results outside branch-if sequences;
+  conditional-branch heads other than the established equal-condition `be`, other selector
+  spellings, and any general deferred-body form; fault-if record layout and handler/resume
+  details beyond CCR restoration on return, CCR provenance across a returned fault, plus other
+  conditional-consumer details beyond branch-if and the test-if result rule; the remaining
+  lowering contract of `read-cc`, exact target-specific `modac` operands and AC.cc mask
+  encoding; and wide-word assembly from `addc`/`subc` destination words.

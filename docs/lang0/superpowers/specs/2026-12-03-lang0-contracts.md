@@ -595,7 +595,8 @@ another branch-if explicitly naming the same live CCR value, but no branch-if yi
 value or an ordinary value, even on fallthrough. A branch-if is invalid as another expression's
 operand or a `bind` right-hand side; `(cc (be ...))` is invalid. A higher-layer `if` must construct
 its established result through lower-layer operations rather than borrow a value from a branch-if;
-its `FALSE` fallback remains specific to `if`.
+its `FALSE` fallback remains specific to `if`. `be` is the established source head for the
+equal-condition branch-if; other conditional-branch heads remain open.
 
 **Direction established for explicit layer-0 branches:** An unconditional `(b [name])` or proven
 `(b ?destination)` is a control-flow terminator at its source location, not a form that normally
@@ -643,13 +644,14 @@ explicitly use that original CCR value while live; a later clobber invalidates t
 without changing the already produced 1/0 word. This does not make the word a Boolean: a
 higher-layer `if` requires an explicit numeric-to-Boolean conversion.
 
-**Direction established for AC.cc-pattern materialization:** A separate operation taking an
-explicit live CCR reference yields the exact AC.cc pattern as a 32-bit ordinal via the candidate
-`modac`-plus-mask sequence, preserving live AC.cc. It physically reads AC.cc but never counts as
-a CCR-only producer's required meaningful condition-code use, even if its ordinal is read or
-returned. A compare used only for materialization is invalid; a conditional test (including
-test-if) or a carry-dependent operation is a qualifying use. Source spelling and exact machine
-operands remain open; this is not test-if's 1/0 predicate or a Boolean conversion.
+**Direction established for AC.cc-pattern materialization:** The `read-cc` head takes exactly one
+explicit `(cc <CCR-value>)` selection, not a raw CCR expression or ambient AC.cc, and yields
+the exact AC.cc pattern as a 32-bit ordinal via the candidate `modac`-plus-mask sequence,
+preserving live AC.cc. It physically reads AC.cc but never counts as a CCR-only producer's
+required meaningful condition-code use, even if its ordinal is read or returned. A compare
+used only for materialization is invalid; a conditional test (including test-if) or a
+carry-dependent operation is a qualifying use. Exact machine operands remain open; this
+is not test-if's 1/0 predicate or a Boolean conversion.
 
 **Working fault-if boundary:** A fault-if is an effect-only conditional CCR consumer, not a
 predicate materialization. If triggered, it constructs a fault record containing the CCR and exits
