@@ -171,6 +171,35 @@ changes to other lanes rather than restoring a snapshot from before the expressi
 separate from read-only `lane` projection and does not prescribe physical register allocation or
 an instruction sequence.
 
+**Worked `replace-lane` update checks:** Each row describes one static update site, not a
+complete routine. Unless stated otherwise, `?words` is an existing ordinary body-local binding
+holding a two-word wide value, and `?new` and `?other` are valid 32-bit integer or ordinal word
+values. `<three-word-value>` describes an already valid three-word wide value, not a new source
+form. The checks concern `replace-lane` validity and its binding result; unrelated diagnostics
+and the lowering of a valid update remain separate.
+
+| Case | Target, index, and replacement expression | Update check |
+| --- | --- | --- |
+| P1 | `(replace-lane ?words 1 ?new)` | Accept: update lane 1, retain lane 0 and width two, and yield the updated wide value. |
+| P2 | `?words` is a three-word wide-valued routine parameter; `(replace-lane ?words 2 ?new)` | Accept: update the callee's parameter binding without changing the caller's binding. |
+| P3 | `?fresh` has no existing binding; `(replace-lane ?fresh 0 ?new)` | Error at the target: replacement does not introduce a binding. |
+| P4 | `(replace-lane (progn ?words) 1 ?new)` | Error at the target: an expression yielding the wide value is not a direct binding target. |
+| P5 | `(replace-lane ?*words* 1 ?new)` with a proposed mutable-global target | Error at the target: the present rule excludes globals, independently of any future wide-global eligibility. |
+| P6 | `?words` may hold two or three words on reaching paths; `(replace-lane ?words 1 ?new)` | Error at this site: index 1 fits both, but the binding has no single provable width. |
+| P7 | `?words` has width three; `(replace-lane ?words 3 ?new)` | Error at the index: valid lanes are 0–2. |
+| P8 | `(replace-lane ?words ?index ?new)` with runtime-dependent `?index` | Error at the index: a runtime in-range value cannot replace a static proof. |
+| P9 | `(replace-lane ?words ?*slot* ?new)` with imported constant `?*slot*` resolved to 1 | Accept: the statically resolved index selects lane 1. |
+| P10 | As P9, but imported `?*slot*` is unresolved | Error at the index: there is no runtime fallback. |
+| P11 | `(replace-lane ?words 1 (lane 0 ?words))` | Accept: read the original lane 0 before updating lane 1; lane 0 stays unchanged. |
+| P12 | `(replace-lane ?words 1 (progn (replace-lane ?words 0 ?other) ?new))` | Accept: inner update sets lane 0 first; outer update sets lane 1 on that current value, preserving `?other` in lane 0. |
+| P13 | `(replace-lane ?words 2 (progn (bind ?words <three-word-value>) ?new))` | Accept: the ordinary local becomes width three before the outer update; update its then-current lane 2 and preserve its other two new lanes. |
+
+P13 does not extend to a parameter whose declared wide width is fixed: an incompatible
+intervening `bind` to that parameter remains an error at the assignment. At every update site,
+the width proof concerns the value after evaluating the replacement word and its nested effects,
+not a snapshot taken before those effects. Reading `lane` does not itself provide a writable
+alias or change the target-binding requirement.
+
 An explicitly imported constant may supply a wide-value lane index for construction, ordinary
 `lane`, or `replace-lane` when resolved before the required compile-time proof. It must resolve
 to the required zero-based integer at that static site; an unresolved import has no runtime
