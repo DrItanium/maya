@@ -34,23 +34,9 @@ already established in the drafts. The
 [instruction and builtin reference](superpowers/specs/2026-12-10-lang0-instruction-and-builtin-reference.md)
 record the current direction and its boundaries.
 
-**Terminology:** A form's **head** is the initial symbol immediately after `(`, such as `progn` in
-`(progn [name] ...)` or `body` in a branch-if's `(body [name] ...)` taken arm. The optional `[name]`
-is a separate body-name position, not the head. In both forms, it appears immediately after the
-head, before the ordered forms; name placement in other body-bearing forms remains open.
-
 ### Language and control flow
 
-1. **Canonical source grammar and layer assignment:** `progn` is the established layer-0 head for an
-   eager ordered body, with or without a source-visible name. `body` is the established head
-   specifically for a branch-if's inline deferred taken body, not a general deferred-body form. In
-   either form, optional `[name]` follows the head immediately, before the ordered forms. Finalize
-   routine headers, parameters, names in other body-bearing forms, conditional forms, operand
-   positions, and which scanner tokens are valid in each position. Assign the remaining constructs
-   to language layers and identify the lower-layer capabilities they need; other example heads and
-   selectors remain provisional. A general lazy ordered-body form is a possible future design, not
-   established by the branch-if-specific `body` head.
-2. **Value kinds and operand compatibility:** Define where words, constants, symbols, strings,
+1. **Value kinds and operand compatibility:** Define where words, constants, symbols, strings,
    Booleans, multifields, fixed-width lane groups, effective-address items, CCR references, and
    body/function references may be produced, bound, passed, and consumed. A higher-layer `if`
    requires an explicit Boolean expression: converting an ordinary numeric word treats zero as false
@@ -73,7 +59,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 
    Also settle whether arithmetic operand positions are sufficient to select current data values
    or whether some require a [separate selector](superpowers/specs/2026-12-03-lang0-contracts.md#1-binding-versus-operand).
-3. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
+2. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
    `(body [name])` is invalid; every reachable path through a selected body must leave by explicit
    transfer, not by falling off its end. Classify the remaining forms by result kind and define
@@ -85,7 +71,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `void` without changing that form's result contract or suppressing its effects. As the final
    form it requests no routine return value, not an early return. Direct intentional discard
    suppresses that operand's unused-result warning but not independent never-read-binding warnings.
-4. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active
+3. **Named-body entry and re-entry:** Explicit transfers ordinarily target only the current active
    body or an active enclosing body. A directly named `b` may enter a visible, lexically later eager
    named `progn` **used only for effects** from an already selected branch-if body or from an
    ordinary effect-only eager sibling in the same parent. Its result cannot feed an enclosing
@@ -97,7 +83,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    an assignment or return that would carry one outside that scope is invalid even if no branch
    uses it. Other forward-entry shapes remain open; lexical visibility alone does not establish
    entry validity.
-5. **Conditional branch fallthrough:** A branch-if's CCR operand precedes its one taken destination.
+4. **Conditional branch fallthrough:** A branch-if's CCR operand precedes its one taken destination.
    On a false test it skips that destination and reaches the next sibling form in the ordered body.
    Successive branch-ifs therefore appear in execution order and must each identify a live CCR
    value; a branch-if produces neither a CCR value nor an ordinary value and cannot be used as an
@@ -108,7 +94,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    before execution to name one fixed eligible active body on every reachable taken path, transfers
    to that entrance instead of selecting a deferred arm. A false test does not read a variable-held
    destination. Genuinely runtime-selected targets and their lower-layer representation remain open.
-6. **Functions and calls:** Lang0 exposes one `call` operation for named and variable-held function
+5. **Functions and calls:** Lang0 exposes one `call` operation for named and variable-held function
    targets: `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
    precedes the arguments and is evaluated and retained before any argument expression. If an
    argument rebinds `?function`, this call still invokes the retained function; later calls see
@@ -304,7 +290,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    and some runtime-dependent arguments specializes its eligible known work at the call site,
    leaving the rest for runtime. Revisit this direction after the remaining call semantics are
    documented; it may change then.
-7. **Names across scopes and units:** Duplicate body names within one immediate parent or along an
+6. **Names across scopes and units:** Duplicate body names within one immediate parent or along an
    enclosing lexical scope chain are rejected, including nested shadowing; the same body name may be
    reused in non-overlapping lexical scopes. Tagged body names resolve throughout their parent scope
    without forward declarations, including before their bodies appear in source. The lifetime/extent
@@ -334,11 +320,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 
 ### Machine-facing semantics
 
-8. **Per-instruction lang0 contracts:** For each supported i960 instruction or builtin, specify
+7. **Per-instruction lang0 contracts:** For each supported i960 instruction or builtin, specify
    source operands, legal literal/register forms, result kind, CCR effects, control-flow edges,
    faults, and architecture-level availability. The current instruction reference is only a partial
    catalog.
-9. **Constants, symbols, and relocations:** Define the remaining compile-time eligibility rules,
+8. **Constants, symbols, and relocations:** Define the remaining compile-time eligibility rules,
    the full `ldconst` constant domain and lowering contract, symbol/address resolution,
    relocations, and the form and contract of the intended explicit address-of-global operation
    for mutable globals. Address-of for other variable storage remains open. The established MEM
@@ -350,9 +336,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    automatically when their arguments are known and their reached path is fully eligible and has a
    determined result. Otherwise ordinary calls retain runtime work, while static-only positions
    remain invalid if unresolved. Partial call-site specialization is a provisional direction under
-   item 6, not a settled call or lowering contract. The detailed eligibility and effect contract
+   item 5, not a settled call or lowering contract. The detailed eligibility and effect contract
    remains open.
-10. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
+9. **Wide-value construction and machine value rules:** Layer 0 can construct a fixed-width wide
     value from individual word values without first loading it; any consumer accepting that width,
     including a wide store, may use it regardless of origin. The number of supplied word fields
     determines the value's width in words; only two, three, or four fields are accepted for
@@ -398,11 +384,11 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     projection. Wide values are not multifields, and switching between `?name` and `$?name` does not
     convert either kind of value. Specify whether explicit conversions exist and their contracts,
     replacement lowering, and exact alignment and register-group constraints for each operation.
-11. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
+10. **Complete CCR and fault behavior:** Finish instruction-specific CCR producer/consumer rules,
     conditional-consumer behavior, carry initialization, and state at control-flow merges. Specify
     a separate explicit AC.cc-pattern materialization form plus target-specific `modac` operands and
     AC.cc mask for that operation; `lane 1` does not materialize AC.cc.
-12. **Observable effects and explicit operations:** Each reached load and store executes even if
+11. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Warn at the load site when its result is ignored without a direct `discard`. If its
     result is bound to a local but that assigned value is never read on any reachable path before
@@ -424,7 +410,7 @@ head, before the ordered forms; name placement in other body-bearing forms remai
 
 ### Execution and reference consistency
 
-13. **Compiled/interpreted and assembly boundaries:** Define semantic-pass responsibilities after
+12. **Compiled/interpreted and assembly boundaries:** Define semantic-pass responsibilities after
     the required tokenizer, validation before effects occur, structured assembly builtins versus
     handwritten assembly, and any inline assembly effect/clobber rules. The proposed
     [on-device interactive environment](superpowers/specs/2026-12-02-i960-structured-language-design.md#interactive-target),
@@ -454,6 +440,23 @@ head, before the ordered forms; name placement in other body-bearing forms remai
     remain open; see the
     [numeric literal design](superpowers/specs/2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 
+### Grammar and layer assignment
+
+**Terminology:** A form's **head** is the initial symbol immediately after `(`, such as `progn` in
+`(progn [name] ...)` or `body` in a branch-if's `(body [name] ...)` taken arm. The optional `[name]`
+is a separate body-name position, not the head. In both forms, it appears immediately after the
+head, before the ordered forms; name placement in other body-bearing forms remains open.
+
+13. **Canonical source grammar and layer assignment:** `progn` is the established layer-0 head for an
+    eager ordered body, with or without a source-visible name. `body` is the established head
+    specifically for a branch-if's inline deferred taken body, not a general deferred-body form. In
+    either form, optional `[name]` follows the head immediately, before the ordered forms. Finalize
+    routine headers, parameters, names in other body-bearing forms, conditional forms, operand
+    positions, and which scanner tokens are valid in each position. Assign the remaining constructs
+    to language layers and identify the lower-layer capabilities they need; other example heads and
+    selectors remain provisional. A general lazy ordered-body form is a possible future design, not
+    established by the branch-if-specific `body` head.
+
 ## Resolved reference errata
 
 The [i960 format notes](../i960/InstructionFormats.md) now give the 12-bit MEMA offset range as
@@ -462,7 +465,7 @@ The [i960 format notes](../i960/InstructionFormats.md) now give the 12-bit MEMA 
 4096 on p. B-5, but that value is not encodable. The
 [i960 instruction list](../i960/InstructionList.md) now marks `cmpr`/`cmprl` and the adjacent
 `cmpor`/`cmporl` as condition-code producers, as stated in the same manual (pp. 17-38 and 17-40).
-Their full lang0 operand, result, and fault contracts remain open under item 8.
+Their full lang0 operand, result, and fault contracts remain open under item 7.
 
 ## Layered specification focus
 
@@ -479,23 +482,23 @@ example spellings or settling their remaining behavior.
 The missing specifications above cut across layers, so split them by what a higher construct
 actually needs:
 
-- **Layer 0, needed first:** Establish the minimal shared value/result and `void` rules (items 2–3),
-  binding and body composition (item 1), and named-body entry, re-entry, and branch continuation
-  rules (items 4–5). Specify the necessary instruction effects and CCR dependencies (items 8, 11–12)
+- **Layer 0, needed first:** Establish the minimal shared value/result and `void` rules (items 1–2),
+  binding and body composition (item 13), and named-body entry, re-entry, and branch continuation
+  rules (items 3–4). Specify the necessary instruction effects and CCR dependencies (items 7, 10–11)
   for the chosen control-flow examples. The effective-address rules already provide a substantial
-  starting point for MEM operands (item 9).
+  starting point for MEM operands (item 8).
 - **Layer 1 and other higher layers, dependent on that core:** Specify Boolean, symbol, and string
   type behavior at Layer 1, including Boolean short-circuiting, without treating numeric bitwise
   operations as Boolean operations. Define `if` in terms of lower-layer conditional control flow,
-  preserving its existing `FALSE` and scope contracts (items 2–3, 5). Define functions only once
+  preserving its existing `FALSE` and scope contracts (items 1–2, 4). Define functions only once
   layer 0 has sufficient entry, call/return, argument, result, and state mechanisms; do not treat a
-  branch to a body as a call (items 6–7). The full inventory of i960 instructions, wide-value
+  branch to a body as a call (items 5–6). The full inventory of i960 instructions, wide-value
   constructors, and unrelated nonlocal features need not be settled before exploring these
-  dependencies (items 7–10).
+  dependencies (items 6–9).
 - **Compiler/interpreter and reference work:** Defer internal pass architecture and the on-device
-  assembler/loader (item 13), while stating source-visible requirements of both execution modes at
+  assembler/loader (item 12), while stating source-visible requirements of both execution modes at
   layer 0. The two previously noted i960 reference discrepancies are resolved; instruction-specific
-  lang0 contracts remain open under item 8.
+  lang0 contracts remain open under item 7.
 
 **Recent decisions and deferred question:** Variable-held `(b ?destination)` and branch-if
 destinations share a
