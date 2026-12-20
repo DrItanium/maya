@@ -315,6 +315,55 @@ use of the stale reference; an unused CCR-only binding would separately be an er
 to replay its expression. Any future *explicit* save/restore operation would require its own
 contract and real instructions, unlike `(cc ...)` selection.
 
+### Worked CCR-version traces
+The arrows below denote execution order of sibling forms, not a new source operator. The
+instruction forms remain working illustrations; assume their ordinary operands are valid,
+`[callee]` names an eligible zero-argument `void` function, and all shown steps are reachable.
+`teste` is a conditional CCR consumer with an ordinary word result; its direct `discard` does
+not discard the CCR dependency. A source error at a later use does not make an earlier CCR-only
+producer's missing meaningful use valid. Unrelated diagnostics on ordinary results remain
+subject to their own rules.
+
+| Trace | Ordered forms | CCR result at the last relevant step |
+| --- | --- | --- |
+| T1 | `(bind ?old (cmpo ?a ?b))` → `(discard (addo ?x ?y))` → `(discard (teste (cc ?old)))` | Live: `addo` does not write AC.cc; `teste` meaningfully consumes `?old`. |
+| T2 | `(bind ?old (cmpo ?a ?b))` → `(discard (teste (cc ?old)))` → `(bind ?new (cmpi ?c ?d))` → `(discard (teste (cc ?new)))` → `(discard (teste (cc ?old)))` | Error at the final `(cc ?old)`: `cmpi` replaced its AC.cc version; both compares had earlier meaningful uses. |
+| T3 | `(bind ?old (cmpo ?a ?b))` → `(discard (teste (cc ?old)))` → `(call [callee])` → `(discard (teste (cc ?old)))` | Error at the final `(cc ?old)`: the call ends reliance on the pre-call version. |
+| T4 | `(bind ?old (cmpo ?a ?b))` → `(bind ?bits (read-cc (cc ?old)))` → `(discard ?bits)` | Error for `cmpo`: materializing and reading its ordinal pattern is not a meaningful conditional or carry use. |
+| T5 | `(bind ?old (cmpo ?a ?b))` → `(discard (teste (cc ?old)))` → `(bind ?bits (read-cc (cc ?old)))` → `(bind ?new (cmpi ?c ?d))` → `(discard (teste (cc ?new)))` → `(discard ?bits)` | Valid: `?bits` is an ordinary ordinal that survives `cmpi`; the old CCR reference itself would be stale. |
+| T6 | `(bind ?seed (cmpo ?a ?b))` → `(bind ?step (addc ?x ?y (cc ?seed)))` → `(discard (teste (cc (lane 1 ?step))))` | Valid: `addc` consumes the seed, then establishes a distinct live successor selected through lane 1. |
+| T7 | T6 followed by `(discard (teste (cc ?seed)))` | Error at the added `(cc ?seed)`: `addc` wrote AC.cc, so its input seed is stale despite the live successor. |
+
+For a path-sensitive use at a named entrance, consider this working shape. The selected arm's
+direct forward `b` enters an effect-only eager `progn`; the false branch reaches it in sequence.
+
+```lisp
+(progn
+  (bind ?state (cmpo ?left ?right))
+  (be (cc ?state)
+      (body
+        (bind ?next (cmpi ?other-left ?other-right))
+        (discard (teste (cc ?next)))
+        (b [after])))
+  (progn [after]
+    (discard (teste (cc ?state))))
+  (progn))
+```
+
+The `be` meaningfully consumes `?state` on either outcome. At `[after]`, the false path still
+has its live `cmpo` version, but the taken path has executed `cmpi` and made that reference
+stale. The `(cc ?state)` in `[after]` is therefore invalid on the taken path, even though
+`?state` remains bound and `?next` was meaningfully consumed. If the taken arm instead
+rebinds the enclosing `?state` with `(bind ?state (cmpi ?other-left ?other-right))` before
+`(b [after])`, omitting the separate `?next` test, then `[after]` may consume `?state` on both
+paths: `cmpo` on fallthrough, `cmpi` on the taken edge. No shared producer or implicit
+saved CCR value is required; each path must have its own live current binding.
+
+A fault-if's continuing and resumed paths retain their separate established checks: on a
+resumed path, a pre-fault reference is usable only if restoration of its saved AC.cc state is
+proven and no intervening writer precedes the next use. A possible handler return alone cannot
+prove this; the fault-if's instruction-specific effects also govern its non-triggered path.
+
 ## Parsing and lowering responsibilities
 `cortex/tokenizer.clp` remains the mandatory first pass and constructs the ordered expression tree.
 Later passes classify instruction heads and CCR-valued results, distinguish explicitly exited
