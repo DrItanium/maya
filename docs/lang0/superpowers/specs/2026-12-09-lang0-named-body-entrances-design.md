@@ -685,6 +685,42 @@ continuation reaches the bottom of `[retry]`, whose final form supplies the valu
 No early breakout form is established. Explicit branches from bodies used only for their effects
 remain permitted when their other target and lifetime rules allow them.
 
+## Worked transfer-validity checks
+Each row is a separate illustrative source shape; assume names and operands are otherwise
+valid, `?a`, `?b`, and `?count` have suitable existing values, and both branch-if outcomes
+are reachable. An outer `progn` is used only for effects unless a row says otherwise.
+The checks concern source validity, not whether a permitted back-edge eventually terminates.
+Body names remain visible throughout their immediate parent, but visibility alone does not
+grant entry. The `routine` result type below is a placeholder for the established 32-bit
+ordinal type, not a settled type-designator spelling.
+
+| Case | Source shape | Transfer check |
+| --- | --- | --- |
+| V1 | `(progn [loop] (b [loop]))` | Valid: directly re-enters the currently active eager body. |
+| V2 | `(progn [outer] (progn [inner] (b [outer])) (progn))` | Valid: `[outer]` is an active enclosing body. |
+| V3 | `(progn (progn [first] (b [after])) (progn [after]) (progn))` | Valid: direct `b` from an effect-only eager sibling to a later effect-only eager sibling. |
+| V4 | `(progn (be (cc (cmpi ?a ?b)) (body (b [after]))) (progn [after]) (progn))` | Valid: direct `b` from an already selected arm supplies its explicit exit to a later effect-only eager body. |
+| V5 | `(progn [loop] (bind ?destination [loop]) (b ?destination))` | Valid: the current reference has one proven active target at the static `b` site. |
+| V6 | `(progn [loop] (be (cc (cmpi ?a ?b)) [loop]) (progn))` | Valid: the taken edge re-enters an active body; the false edge reaches the next form. |
+| V7 | `(progn (bind ?result (progn [retry] (bne (cc (cmpi ?count 3)) [retry]) 7)) (discard ?result))` | Valid: a taken self-back-edge restarts the same value-used body; a false edge reaches its final value. |
+| V8 | `(progn [loop] (bind ?destination [loop]) (be (cc (cmpi ?a ?b)) ?destination) (progn))` | Valid: the taken path reads one proven active target; the false path does not read it. |
+| E1 | `(progn (bind ?destination [after]) (progn [first] (b ?destination)) (progn [after]) (progn))` | Invalid at `(b ?destination)`: a variable-held target gets no forward-entry exception. |
+| E2 | `(progn (be (cc (cmpi ?a ?b)) [after]) (progn [after]) (progn))` | Invalid on the taken edge: a branch-if's named destination gets no forward-entry exception. |
+| E3 | `(progn (progn [past]) (progn [now] (b [past])) (progn))` | Invalid at `b`: the completed earlier sibling is no longer active. |
+| E4 | `(progn (be (cc (cmpi ?a ?b)) (body (progn))) (progn))` | Invalid when selected: the deferred body falls off its end without explicit transfer. |
+| E5 | `(routine [f] (result <32-bit-ordinal-type> 1) () (progn [first] (b [after])) (progn [after] 7))` | Invalid: `[after]` is the routine's final value-producing body, not an effect-only forward target. |
+| E6 | `(progn [again] (bind ?result (progn (b [again]) 7)) ?result)` | Invalid: `b` escapes the inner value-used `progn`, abandoning the pending `bind` value. |
+| E7 | `(progn (progn [first] (b [after])) (bind ?x 7) (progn [after] (discard ?x)) (progn))` | Invalid at `?x`: the permitted forward shape skips the only binding required at the target. |
+
+At a variable-held `b` site, two possible current targets on transferring paths are invalid
+even if each is an active body; the proof must identify the same one target. A branch-if using
+a variable-held target requires that proof only on its reachable taken paths: a false path
+does not read the target. Valid re-entry starts the entered body's own bindings fresh while
+enclosing bindings keep their current values; neither a previous pass's local value nor an
+unproven CCR reference can repair a missing requirement at the target. These independent
+checks still apply to the valid transfer shapes above. Naming a deferred taken arm never
+authorizes entry to it before selection; the name must also be in scope at the branch site.
+
 ## Boundaries inherited from existing contracts
 - The body remains an ordered sequence: observable effects occur in source order except where
   explicit control transfer changes the path. A name itself has no observable effect.
