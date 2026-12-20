@@ -210,6 +210,12 @@ other body-bearing forms remains open.
    how compatibility is established and checked, and the representation of callable values remain
    open.
 
+   Source type grammar provides a signature-bearing type for first-class function values. Its
+   signature records parameter restrictions, argument transport, declared source result type
+   (or `void`), and fixed return footprint; its spelling, type equivalence, and runtime
+   representation remain open. This type does not make a nested function that needs a live
+   parent's locals into a first-class closure.
+
    More generally, an indirect call requires one statically usable invocation contract across its
    possible retained callees: parameter count and restrictions, argument transport, source result
    type (or `void`), and fixed return-register footprint. Their declared parameter restrictions
@@ -245,9 +251,11 @@ other body-bearing forms remains open.
    deriving it only from uses or call sites. A fixed-width wide-value restriction identifies
    the accepted width. CLIPS-style restriction subexpressions motivate the direction, but
    their exact grammar, side of the name, and accepted type vocabulary remain open. The
-   callee-local parameter binding retains the declaration as an
-   invariant: each later `bind` must satisfy its type and any fixed wide width, and `replace-lane`
-   preserves that width.
+   callee-local parameter binding retains the declaration as an invariant: each later `bind`
+   must satisfy its type and any fixed wide width, and `replace-lane` preserves that width.
+   In the initial design, each parameter restriction admits exactly one source type. Future
+   differentiation of functions by input argument types or return types remains open; no
+   method overloading or multi-type parameter restriction is introduced now.
 
    For a function with an available body, warn at the parameter declaration if its incoming
    value is never read on any reachable path before overwrite or exit. A read on any reachable
@@ -354,15 +362,22 @@ other body-bearing forms remains open.
    Runtime exception behavior beyond the mask rule and other precision-conversion rules
    remain open.
    The inner result-declaration and external-declaration grammar, type vocabulary, other
-   type-to-footprint assignments, type-name identity, and other literal typing remain open. The
+   type-to-footprint assignments, alias resolution, and other literal typing remain open. Cross-unit
+   function declarations compare resolved canonical source-type identity, not textual spelling:
+   different spellings of one resolved type may match, while identical text resolving to different
+   types or equal register footprints alone do not suffice. Exact linkage and identity-resolution
+   mechanics remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
    details this mapping rule; the
    [exact body-result design](superpowers/specs/2026-12-18-lang0-exact-body-result-types-design.md)
    details normal completion. The
    [integral literal result design](superpowers/specs/2026-12-18-lang0-integral-literal-result-typing-design.md)
-   details the direct-final exception. Specify activation and register-frame behavior, access to
-   a live parent's locals from a directly called nested function, and the representation and
-   lifetime of first-class function values.
+   details the direct-final exception. A direct call to a nested function accessing live parent
+   locals uses an implicit activation link to that parent; no source operand supplies the link,
+   and the call's explicit argument count and order stay unchanged. It requires the relevant
+   parent activation to be live, does not create a first-class closure, and fixes no machine
+   register or frame representation. Other activation and register-frame behavior, and the
+   representation and lifetime of eligible first-class function values remain open.
    An otherwise resolvable call with known arguments needs no separate evaluation-intent
    annotation to be evaluated at compile time; the function's result declaration remains
    mandatory. Its reached path must be fully evaluable without runtime-mandatory operations or

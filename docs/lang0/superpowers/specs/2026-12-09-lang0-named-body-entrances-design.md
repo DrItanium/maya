@@ -150,8 +150,10 @@ the name itself stays fixed even if a variable holding its reference is subseque
 Returning the value can carry a reference outside the name's lexical scope without making the name
 itself visible there. A function value preserves its function's full call signature, including
 argument transport and return behavior; invocation must honor that signature and call boundary,
-not behave like a raw `b` into its body. The value's runtime representation and code-residency
-requirements remain open.
+not behave like a raw `b` into its body. Source type grammar provides a signature-bearing type for
+such values, recording parameter restrictions, transport, source result type (or `void`), and
+fixed return footprint. Its spelling, equivalence, and the value's runtime representation and
+code-residency requirements remain open.
 
 For this initial design, a returned or otherwise first-class nested function must not need
 parent-local variables or parameters captured from a particular invocation. A nested function with
@@ -161,8 +163,27 @@ direct call are not errors merely because it reads the parent scope. Only attemp
 function into a first-class value is rejected until closure/environment support exists. This
 restriction is about carrying captured *lexical activation* state in a value, not a blanket
 prohibition on separately defined nonlocal data whose access and lifetime are specified elsewhere.
-How a direct nested call accesses the live parent state during lowering still needs a contract; a
-direct call must not assume a captured environment object already exists.
+A direct call to a nested function that uses parent-local state receives an implicit activation
+link to the relevant live parent invocation, without an extra source operand or declared parameter.
+The link does not make the function a first-class closure or permit access after that invocation
+ends. Its machine representation and lowering remain open; no captured environment object is
+assumed to exist as a source-level value.
+
+Schematic source, **not final result-declaration grammar**: both placeholder declarations below
+would specify a 32-bit ordinal result with the established `g0` return footprint.
+
+```lisp
+(routine [outer] <result-declaration> ()
+  (bind ?counter 0)
+  (routine [advance] <result-declaration> ()
+    (bind ?counter (addo ?counter 1)))
+  (call [advance]))
+```
+
+The direct call supplies no source argument for the link; `[advance]` updates the binding owned by
+the live `[outer]` invocation. Its final `bind` yields the updated ordinal, and the outer call yields
+that result. This illustration fixes neither the link's machine representation nor the placeholders'
+inner syntax.
 
 Lang0 exposes one `call` operation for named and variable-held function targets:
 `(call [function] <arguments>...)` and `(call ?function <arguments>...)`, respectively. The target
@@ -227,8 +248,8 @@ the indirect call is a source error at its call site. Each callable value preser
 signature; the common contract belongs to the site. Every possible retained callee must declare
 the same source result type (or all `void`) and fixed return footprint, even if the call result is
 ignored. Equal footprints do not suffice for different types, and a later view or conversion does
-not repair the call. Exact restriction syntax, type-name equivalence, other compatibility rules,
-and proof rules remain open. See the
+not repair the call. Exact restriction syntax, alias resolution, function-type equivalence,
+other compatibility rules, and proof rules remain open. See the
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
 An unannotated local may be rebound to callable functions with incompatible signatures; their
@@ -247,11 +268,13 @@ of the variable it occupies remain open. Later `bind` updates must meet the same
 restriction; incompatible rebinding is invalid, while `replace-lane` preserves a declared wide
 width.
 Ordinary locals may still change kinds or widths.
-Method overloading is not part of this contract. Every function explicitly declares a source result
-type (or `void`) and a fixed return footprint of zero through four registers, including one with
-an available body or only an external declaration. Omitting the declaration is invalid. `void`
-requires zero registers and a value result requires one through four; each reachable normal
-completion must match the declared type and count rather than establish them by inference.
+Initially, each parameter restriction admits exactly one source type; future differentiation of
+functions by input or return types remains open, not present method overloading. Every function
+explicitly declares a source result type (or `void`) and a fixed return footprint of zero through
+four registers, whether it has an available body or only an external declaration. Omitting the
+declaration is invalid. `void` requires zero registers and a value result requires one through
+four. Each reachable normal completion must match the declared type and count rather than
+establish them by inference.
 Each value-producing normal completion must yield the declared source type itself; sharing a
 register count with a different type does not suffice. An explicit source view or conversion can
 instead yield the declared type. A mismatch is a source error in the function body even when
@@ -267,9 +290,11 @@ Caller-frame stack storage is not a substitute for this return transport. A shar
 is not sufficient to justify different source-type interpretations. Callers use the declared type
 and footprint, without implicit bit reinterpretation, even for forward, recursive, or external
 calls. The address type's one-register, 32-bit footprint is fixed; other individual
-type-to-footprint assignments, result-declaration grammar, type-name identity, other literal
-typing, and cross-unit matching remain open. The
-[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) gives
+type-to-footprint assignments, result-declaration grammar, alias resolution, other literal
+typing, and cross-unit identity-resolution and linkage mechanics remain open. Function
+declarations across units compare resolved canonical source-type identity, not text or
+matching register footprints. See the
+[explicit function result design](2026-12-18-lang0-explicit-function-results-design.md) for
 the focused boundary; see also the
 [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the
@@ -283,7 +308,8 @@ path; argument effects cannot change this call's retained target. Otherwise it u
 Effective-address calculation for `callx` is internal and may use a static target or a register
 holding a target such as `[new]`. This does not extend source-level MEM effective-address items to
 calls or make a function reference a raw source-level address. Cross-unit connection and
-nested-function lowering, including access to parent-local state, remain separate questions.
+activation-link lowering remain separate questions; direct nested access to live parent locals
+uses the implicit link described above.
 
 Non-function body references may also be held in **local** variables: `(bind ?destination [check])`
 is permitted when `[check]` resolves to a visible body name. `?destination` and `$?destination`
@@ -691,10 +717,10 @@ them.
   chosen internally. A locally encodable fixed function may use i960 `call`; a dynamic variable-held
   target or a static out-of-unit name uses `callx`. A variable-held function can use direct `call`
   only when its identity is provably fixed when the target is evaluated before argument effects,
-  and the function is locally encodable. How are callable values represented and kept valid? How
-  does a directly called nested function access an active parent's locals? First-class conversion
-  of such a function is initially an error; closure/environment support can later remove that
-  restriction without changing its direct calls.
+  and the function is locally encodable. How are callable values represented and kept valid?
+  Directly called nested functions access live parent locals through an implicit activation link;
+  its lowering remains open. First-class conversion of such a function is initially an error;
+  closure/environment support can later remove that restriction without changing its direct calls.
 - **Effective-address integration:** If a control-transfer operation accepts a body reference
   through an effective-address form, which components and body kinds are legal, and how does this
   interact with the call boundary? No current MEM-format source form is extended by this draft.

@@ -184,6 +184,9 @@ rather than inferred for the whole catalog.
   transport contract across its possible callees before lowering; it does not choose a layout or
   install an adapter at runtime. Inner layout operands and how compatibility is established and
   checked remain open.
+  Source type grammar provides a signature-bearing type for a first-class function value: it
+  records parameter restrictions, transport, declared source result type (or `void`), and fixed
+  return footprint. Its spelling, equivalence, and runtime representation remain open.
 
   More generally, an indirect call requires one statically usable invocation contract across its
   possible retained callees before lowering: parameter count and restrictions, argument transport,
@@ -197,8 +200,9 @@ rather than inferred for the whole catalog.
   its declared signature; the common contract is site-specific. Every possible retained callee
   must declare the same source result type (or all `void`) and return footprint, even when the call
   result is ignored. Equal footprints do not suffice for different types; a later view or conversion
-  cannot repair this mismatch. Exact restriction syntax, type-name equivalence, other compatibility
-  rules, and proof rules remain open. See the
+  cannot repair this mismatch. Cross-unit function declarations compare resolved canonical
+  source-type identity, not text or register footprint alone. Alias resolution, function-type
+  equivalence, other compatibility rules, and proof rules remain open. See the
   [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
   An unannotated local may be rebound to callable functions with incompatible signatures; their
@@ -212,8 +216,10 @@ rather than inferred for the whole catalog.
   independently invalid assignments.
 
   Each parameter explicitly restricts the type it accepts beside its variable name, including
-  the width of an accepted fixed-width wide value; call arguments and each later `bind` to the
-  parameter must meet the same restriction. `replace-lane` preserves a declared wide width;
+  the width of an accepted fixed-width wide value. In the initial design, one restriction admits
+  exactly one source type; future differentiation by input or return types remains open, without
+  introducing method overloading now. Call arguments and each later `bind` to the parameter must
+  meet the same restriction. `replace-lane` preserves a declared wide width;
   incompatible rebinding is invalid.
   For a function with an available body, warn at the parameter declaration if its incoming value
   is never read on any reachable path before overwrite or exit. A later read of an overwritten
@@ -264,8 +270,9 @@ rather than inferred for the whole catalog.
   Saving data in the caller's stack frame is not a return-register alternative. Equal register
   counts alone do not make source types compatible; callers cannot implicitly reinterpret
   returned bits. Result-declaration and external-declaration grammar, remaining individual
-  type-to-footprint assignments, type-name identity, other literal typing, cross-unit matching,
-  inner register-layout operands, and other register preservation remain open. See the
+  type-to-footprint assignments, alias and function-type resolution, other literal typing,
+  cross-unit linkage mechanics, inner register-layout operands, and other register preservation
+  remain open. See the
   [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
   [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
   [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the
@@ -277,8 +284,10 @@ rather than inferred for the whole catalog.
   argument effects cannot redirect this call. `callx` may use a static MEM target or a target loaded
   into a register and used as `abase`. The compiler/interpreter calculates its effective address
   internally; source does not have to supply a MEM EFA item or a raw machine address. Cross-unit
-  connection, nested-function lowering, explicit register-layout details, other register
-  preservation, and exact representation remain open.
+  connection, implicit activation-link lowering, explicit register-layout details, other register
+  preservation, and exact representation remain open. A direct nested call accessing parent-local
+  bindings receives an implicit link to the relevant live parent invocation, with no added source
+  operand or declared parameter. The link does not create a first-class closure.
 
 ### `lda`, `bx`, `balx` — MEM catalog candidates
 - The i960 format notes list address-producing `lda` and extended branch instructions among MEM

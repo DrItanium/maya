@@ -57,11 +57,14 @@ callees remains in force; it does not infer a common type from equal counts.
 
 ## Boundaries
 Apart from the address, Boolean, and numeric types assigned above, other accepted source
-result types and their individual type-to-footprint assignments remain open. How type names
-establish identity, extended-real representation details beyond the `movre` transfer
-and zeroed upper half of `g2`, and the spelling of the explicit declaration also
-remain open. A result type without a single defined footprint cannot be admitted
-to this return contract until its representation is specified.
+result types and their individual type-to-footprint assignments remain open. Source type
+grammar provides a signature-bearing type for first-class function values, but this decision
+does not assign that type its own value representation or return footprint. Type-alias
+resolution, extended-real representation details beyond the `movre` transfer and zeroed
+upper half of `g2`, and the spelling of the explicit declaration also remain open.
+A result type without a single defined footprint cannot be admitted to this return contract
+until its representation is specified.
+
 Ordinary unannotated locals may still hold values of different kinds or widths
 at different points; this does not permit a variable-width declared function result. Every
 reachable normal completion must yield its function's declared source result type (or `void`)
@@ -70,4 +73,6 @@ and footprint; see the
 bare integral literal may take a compatible concrete type and width from the result declaration
 instead of its ordinary word-width default, within its sign-determined category; see the
 [integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
-Type-name identity, other literal typing, and cross-unit declaration matching remain open.
+Cross-unit function declarations compare resolved canonical source-type identities rather
+than textual type spellings or equal footprints. Identity-resolution and linkage mechanics,
+other literal typing, and function-type equivalence remain open.

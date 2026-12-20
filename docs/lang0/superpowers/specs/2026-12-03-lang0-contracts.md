@@ -504,9 +504,12 @@ binary64 uses `g0`–`g1`, and Intel 80-bit extended real is admitted using
 transfers its bits into the return registers. The upper 16 bits of `g2` are
 guaranteed zero; remaining bit-placement and lowering details remain open.
 Exact declaration syntax, type vocabulary, remaining individual
-type-to-footprint assignments, type-name identity, other literal typing, and
-cross-unit matching remain open. The fixed placement applies to direct and
-indirect calls; it does not settle argument placement or other register
+type-to-footprint assignments, alias resolution, other literal typing, and
+cross-unit identity-resolution and linkage mechanics remain open. Function declarations
+across units match resolved canonical source-type identities, not textual spellings:
+different spellings resolving to one type may match, but the same spelling resolving
+to distinct types or equal register footprints does not suffice. The fixed placement applies
+to direct and indirect calls; it does not settle argument placement or other register
 preservation, or alter final-form results and the separate EFA/CCR return
 restrictions. See the
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
@@ -782,6 +785,12 @@ representation. An indirect call must have one known compatible transport contra
 possible callees before lowering; it does not select a layout or install an adapter at runtime.
 The inner layout operands and how transport compatibility is established and checked remain open.
 
+**Direction established for first-class function types:** Source type grammar provides a
+signature-bearing type for a function value, carrying its declared parameter restrictions,
+argument transport, source result type (or `void`), and fixed return footprint. The type's
+spelling, equivalence rules, and runtime representation remain open; it does not provide
+captured parent-local state for a nested function.
+
 **Direction established for indirect-call signatures:** An indirect call requires one statically
 usable invocation contract across its possible retained callees before lowering: parameter count
 and restrictions, argument transport, source result type (or `void`), and fixed return-register
@@ -797,9 +806,10 @@ mismatch. No callee-specific conversion, adapter, layout, or result interpretati
 runtime. Failure to establish the common contract before lowering is a source error at the call
 site, not a runtime choice among signatures.
 Each callable function value still preserves its own declared signature; the common invocation
-contract belongs to this call site, not to the function value's declaration. Exact restriction
-syntax and type kinds, type-name equivalence, other compatibility rules, and proof mechanisms
-remain open. The
+contract belongs to this call site, not to the function value's declaration. Each restriction
+admits one source type in the initial design; two different restrictions still require the
+universal argument-acceptance proof above. Exact restriction syntax, function-type equivalence,
+other compatibility rules, and proof mechanisms remain open. The
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md)
 details the result-type requirement.
 
@@ -848,6 +858,9 @@ in CLIPS functions and methods motivate the source direction, but no particular 
 side of the name, or vocabulary is established here. At a call, each argument must meet its
 corresponding parameter's declared restriction; the variable token's spelling does not imply
 conversion or expansion.
+Initially, one parameter restriction admits exactly one source type. Differentiating functions
+by input argument types or return types is a possible future design, not present method overloading
+or permission for a restriction to admit multiple types.
 The declaration remains an invariant of the fresh callee-local parameter binding: each later
 `bind` to the parameter must produce a value satisfying the same type and any fixed wide width.
 `replace-lane` preserves the declared width. An incompatible nested `bind` is invalid at that
@@ -892,14 +905,17 @@ requirement for branches to non-function bodies on runtime-selected function cal
 also use a statically known target through its MEM addressing modes, or the compiler may
 materialize a target such as `[new]` in a register and use `callx` with an implicit `abase`; no
 source-level EFA item is required. A function reference is not automatically a raw source-level
-address. Precise relocations, range handling, nested-function lowering, address representation and
-cross-unit connection remain open.
+address. A direct call to a nested function reading or updating parent-local bindings receives an
+implicit activation link to the relevant live parent invocation, with no additional source call
+operand or declared parameter. The link is not a first-class closure and has no specified register,
+frame, or machine lowering here. Other activation details, precise relocations, range handling,
+address representation, and cross-unit connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, the result
 declaration's inner grammar, other individual type-to-footprint assignments, remaining
-type-compatibility rules, cross-unit matching, activation behavior, register-layout operands
-and remaining stack-block details, other register preservation, direct nested access to live
-parent locals, proof criteria for indirect calls, function-value lifetime, and details of
+type-compatibility rules, cross-unit identity-resolution and linkage mechanics, remaining
+activation-link lowering, register-layout operands and remaining stack-block details, other
+register preservation, proof criteria for indirect calls, function-value lifetime, and details of
 dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
 argument expansion remain separate deferred designs. The typed-value draft sketches viewing
 and conversion; their heads and operand orders are set, while target-type spellings and

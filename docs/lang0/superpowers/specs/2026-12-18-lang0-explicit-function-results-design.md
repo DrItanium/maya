@@ -69,12 +69,15 @@ remain open; ordinary global references do not themselves yield address values.
 
 ## Boundaries
 An external declaration must expose the same source result type (or `void`) and footprint to its
-callers as the function's definition. Exact cross-unit matching and linkage remain to be specified.
+callers as the function's definition. Across units, compare resolved canonical source-type
+identity, not textual type spelling or equal register footprints. Different spellings that
+resolve to the same type may match; identical spelling resolving to different types does not.
+Alias resolution, function-type equivalence, and cross-unit linkage mechanics remain open.
 At an indirect call with more than one possible callee, the existing requirement for one usable
 site-specific result contract now requires the same declared source result type (or all `void`) and
 the same fixed footprint for every possible retained callee, even if the result is ignored. See the
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md). The type
-vocabulary, type-name equivalence, other literal typing, return representation beyond the existing
+vocabulary, alias resolution, other literal typing, return representation beyond the existing
 register prefix, and the remaining routine header grammar remain open; its head and field order
 are established.
 

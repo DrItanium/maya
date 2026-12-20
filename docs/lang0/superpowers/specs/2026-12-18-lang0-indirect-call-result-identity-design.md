@@ -31,9 +31,11 @@ It does not change the existing allowance for different declared **parameter res
 all possible argument values satisfy every possible callee with one representation and transport.
 
 ## Boundaries
-The type vocabulary, declaration grammar, and the rules determining whether differently spelled
-type names denote the same source type remain open. This decision requires one source type, not
-necessarily identical source text before type-name equivalence has been designed. Other
-compatibility rules, including each function body's normally completing results and cross-unit
-declaration matching, are still open. No widening of the indirect-call result rule to distinct
-but compatible source types is established here.
+The type vocabulary, declaration grammar, and mechanics for resolving type names to canonical
+source-type identities remain open. Different spellings may denote the same resolved type;
+matching register footprints alone do not. Cross-unit function declarations compare these
+canonical identities, not textual names. This does not establish structural or nominal
+equivalence rules for signature-bearing function types. Other compatibility rules and
+cross-unit linkage remain open.
+No widening of the indirect-call result rule to distinct but compatible source types is
+established here.
