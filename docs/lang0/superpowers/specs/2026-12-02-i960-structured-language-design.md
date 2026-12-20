@@ -146,7 +146,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   `void` requires zero registers, and each admissible source result type determines exactly one
   footprint of one through four registers. A separately declared count that does not match the
   type's fixed footprint is a source error at the function declaration. A declared Boolean result
-  uses one 32-bit return register without equating Boolean with an ordinal or fixing its bit encoding.
+  uses one 32-bit return register without equating Boolean with an ordinal. At runtime
+  `FALSE` has bits `0x00000000`, and `TRUE` has bits `0x00000001`.
   Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`;
   a 64-bit ordinal and binary64 use `g0`–`g1`; a 96-bit ordinal and Intel 80-bit extended real
   use `g0`–`g2`; and a 128-bit ordinal uses `g0`–`g3`. If the final extended-real value
@@ -340,7 +341,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   paths must still match its declared result type and footprint. An explicit Boolean-to-numeric
   conversion yields a 32-bit ordinal, 0 from `FALSE` and 1 from `TRUE`; neither conversion direction
   is implicit. The target-first form is `(convert <target-type> <value-expression>)`;
-  target-type spellings and Boolean runtime representation remain open.
+  target-type spellings remain open. At runtime Boolean `FALSE` has the 32-bit encoding
+  `0x00000000`, and Boolean `TRUE` has `0x00000001`; identical numeric bit patterns
+  do not permit implicit conversion or change the Boolean source type.
 - A variable reference such as `?x` names a binding visible for its lexical scope, not inherently a
   physical memory slot or register. `bind` creates the binding if needed or changes its current
   value. The compiler may describe that value as data, an address, or the separately accessible
@@ -384,15 +387,16 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   operand effects or relaxes the error for an unused CCR-only comparison.
 - Layer 1 begins the higher-level descriptions of Boolean, symbol, and string types. Its Boolean
   conjunction and disjunction each take exactly two Boolean operands and short-circuit
-  left-to-right, skipping the second operand and its effects once the result is known. Distinctly
-  named forms above Layer 1 accept any positive number of Boolean operands by composing those
-  binary operations; a one-operand form evaluates its operand once and yields that Boolean value.
+  left-to-right, skipping the second operand and its effects once the result is known.
+  `logical-all` and `logical-any` above Layer 1 accept any positive number of Boolean operands
+  by composing those binary operations; a one-operand form evaluates its operand once and yields
+  that Boolean value.
   Zero operands are invalid at either layer. Layer 1's binary forms are `logical-and` and
-  `logical-or`; unary Boolean negation and direct equality of two Boolean values also belong
-  there, with source spellings still open. These are not numeric bitwise operations. Whether
-  `~` can express Boolean negation remains a later question; no Boolean meaning is assigned
-  to the currently unused `~`, `&`, or `|` connective-constraint tokens. The higher-layer
-  conjunction and disjunction heads remain open.
+  `logical-or`; unary `logical-not` and direct Boolean equality `logical-equal` also belong
+  there. These are not numeric bitwise operations. Whether `~` can also express Boolean
+  negation remains a later question; no Boolean meaning is assigned to the currently
+  unused `~`, `&`, or `|` connective-constraint tokens. The exact layer of `logical-all` and
+  `logical-any` remains open.
 - A load produces a value for enclosing expressions. A single-word or wide store takes the value
   first and the address second, matching i960 assembly: “store this value to this address.” Both
   operands' effects are evaluated left-to-right before the memory effect, and the store yields the

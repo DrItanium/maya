@@ -121,9 +121,10 @@ use as a condition requires an explicit numeric-to-Boolean conversion: zero beco
 nonzero numeric word becomes true. The conversion yields Boolean `FALSE` or `TRUE`, not numeric
 0 or 1 and not an ordinary symbol. A separate explicit conversion maps Boolean `FALSE` to numeric
 0 and Boolean `TRUE` to numeric 1 as a 32-bit ordinal; neither direction is implicit. Machine
-instructions do not directly emit Boolean values. These conversions do not convert `(cc ...)` or
-change the live CCR dependency; their source spellings, Boolean runtime representation, and
-floating-point conversion remain open.
+instructions do not directly emit Boolean values. Boolean `FALSE` has the 32-bit runtime
+encoding `0x00000000`, and `TRUE` has `0x00000001`; matching numeric conversion results
+do not make a numeric test-if word Boolean. These conversions do not convert `(cc ...)` or
+change the live CCR dependency; target-type spellings and floating-point conversion remain open.
 
 Fault-if instructions are **effect-only** CCR consumers, not another way to materialize a predicate
 word or extract AC.cc. On a triggered condition, a fault record is constructed that includes the CCR
@@ -444,8 +445,9 @@ materialization operation. Exact carry initialization sequences remain open.
   predicate word and does not forward a CCR-valued result.
 - CCR references are not ordinary `if` Boolean conditions. Test-if produces a separate numeric 1/0
   word; an explicit numeric-to-Boolean conversion supplies a higher-layer `if` condition, with zero
-  false and nonzero true. Conversion spelling and Boolean runtime representation remain open; the
-  existing `if` result and `void` contracts are unchanged.
+  false and nonzero true. Boolean `FALSE` and `TRUE` have the 32-bit encodings `0x00000000`
+  and `0x00000001` respectively, without making the numeric test-if result Boolean.
+  Target-type spellings remain open; the existing `if` result and `void` contracts are unchanged.
 - Still to settle: body-name placement in forms other than `progn` and the branch-if-specific
   `(body ...)` form, unmatched-body syntax, and genuinely runtime-selected branch targets with their
   lower-layer representation; body results outside branch-if sequences; conditional-branch heads,

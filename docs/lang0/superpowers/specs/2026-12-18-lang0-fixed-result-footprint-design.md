@@ -18,8 +18,9 @@ when an ordinal also fits one register; the type remains part of the function's 
 
 A declared Boolean result also has a fixed one-register, 32-bit return footprint in `g0`.
 This makes Boolean admissible as a declared function result without equating it with an
-ordinal or prescribing the bit encoding of `TRUE` and `FALSE`. Normal completions must
-still yield a Boolean value, not merely a different one-register source type.
+ordinal. Boolean `FALSE` has the 32-bit encoding `0x00000000`, and `TRUE` has
+`0x00000001`; normal completions must still yield a Boolean value, not merely a
+different one-register source type or a numeric 0/1 result.
 
 The following numeric source types are admitted as declared function results with
 fixed return-register footprints:

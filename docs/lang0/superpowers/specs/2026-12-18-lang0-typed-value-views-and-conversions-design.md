@@ -137,8 +137,10 @@ them. Other exceptional-value conversion behavior remains open.
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
 `TRUE`; the reverse conversion maps `FALSE` to 0 and `TRUE` to 1 as a 32-bit ordinal, regardless
 of the receiving context. Those results are instances of value transformation, not permission to
-reinterpret arbitrary Boolean bits as a machine word. Both directions use target-first
-`convert`; target-type spellings, Boolean representation, and language layer remain open.
+reinterpret arbitrary Boolean bits as a machine word. Boolean `FALSE` has the 32-bit
+encoding `0x00000000`, and `TRUE` has `0x00000001`; those matching conversion results
+do not establish a Boolean-to-ordinal `bit-view`. Both directions use target-first
+`convert`; target-type spellings and language layer remain open.
 
 ## Expression order and call boundaries
 Viewing and converting retain the source-order effects of their operands, each evaluated once.

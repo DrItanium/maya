@@ -306,9 +306,10 @@ rather than inferred for the whole catalog.
   already materialized 1/0 word. To use the numeric result as a higher-layer `if` condition, source
   must explicitly convert it to Boolean: zero yields Boolean `FALSE`, and nonzero yields Boolean
   `TRUE`. These are distinct from numeric 0/1 and ordinary symbols. The conversion
-  form is `(convert <target-type> <value-expression>)`; target-type spellings and Boolean
-  runtime representation remain open, as do final test-if operand spellings and
-  instruction-specific conditions.
+  form is `(convert <target-type> <value-expression>)`; target-type spellings remain open.
+  Boolean `FALSE` has the runtime encoding `0x00000000`, and `TRUE` has `0x00000001`;
+  this does not make the numeric test-if result Boolean. Final test-if operand spellings
+  and instruction-specific conditions remain open.
 - **Fault-if boundary:** The i960 list also includes `faultno`, `faultg`, and other fault-if CTRL
   instructions that read but do not write AC.cc. Lang0 treats them as effect-only CCR consumers,
   without an ordinary word result. A triggered fault constructs a fault record including the CCR and
@@ -443,24 +444,29 @@ rather than inferred for the whole catalog.
   snapshot. Unlike construction, replacement does not supply every lane. Lowering remains open;
   no particular physical register assignment or instruction sequence is required.
 
-### Boolean operations by layer — established binary heads, arity, and short-circuiting
+### Boolean operations by layer — established heads, arity, and short-circuiting
+- **Runtime values:** Boolean `FALSE` has the 32-bit encoding `0x00000000` and Boolean
+  `TRUE` has `0x00000001`. These coincide with the ordinal results of explicit
+  Boolean-to-numeric conversion without making Boolean numeric or permitting implicit
+  numeric-to-Boolean use.
 - Layer 1 `logical-and` and `logical-or` each take exactly two Boolean operands. Evaluate the
   first operand, then the second only if the result is not already known: conjunction stops at
   `FALSE`, disjunction at `TRUE`. A skipped second operand has no effects. Each operation yields a
   Boolean result and is distinct from numeric bitwise operations and the currently unused `~`,
   `&`, and `|` connective-constraint tokens.
-- Differently named forms at a layer above Layer 1 accept any positive number of Boolean operands.
-  They compose the binary operations in source order and stop as soon as the result is known,
-  skipping later operands and their effects. With one operand, they evaluate it once and yield its
-  Boolean value. Neither layer accepts zero operands; `TRUE` and `FALSE` can be used directly.
-  The higher-layer source heads and exact placement remain open.
-- Layer 1 also includes unary Boolean negation and direct equality of two Boolean values.
-  Their source heads remain open. Whether the unused `~` connective-constraint token
-  can express Boolean negation is a separate later question; the existing `~`, `&`,
-  and `|` tokens gain no Boolean roles from these decisions.
+- Above Layer 1, `logical-all` and `logical-any` accept any positive number of Boolean
+  operands as conjunction and disjunction. They compose `logical-and` and `logical-or`,
+  respectively, in source order and stop as soon as the result is known, skipping later
+  operands and their effects. With one operand, they evaluate it once and yield its Boolean
+  value. Neither layer accepts zero operands; `TRUE` and `FALSE` can be used directly.
+  Their exact higher-layer placement remains open.
+- Layer 1 `logical-not` negates one Boolean value, and `logical-equal` directly compares
+  two Boolean values for equality; both yield Boolean results. Whether the unused `~`
+  connective-constraint token can also express negation is a separate later question;
+  the existing `~`, `&`, and `|` tokens gain no Boolean roles from these decisions.
 - A Boolean is an admissible declared function result with one 32-bit return register
-  (`g0`). This does not specify the bit encoding of `TRUE` and `FALSE`, convert Boolean
-  to ordinal, or change the exact-source-type result rule.
+  (`g0`). Its 0/1 encoding does not convert Boolean to ordinal or change the
+  exact-source-type result rule.
 
 ### `bind` — established builtin
 - **Source:** `(bind ?name <expression>)`. The target is a binding occurrence; a variable used
@@ -532,9 +538,9 @@ rather than inferred for the whole catalog.
   different paths; a use must accept every result that can reach it, and a function's normal
   completions must still match its declared result type and footprint. Neither conversion direction
   permits implicit numeric/Boolean operand coercion. The target-first form is
-  `(convert <target-type> <value-expression>)`; target-type spellings, Boolean runtime
-  representation, complete `if` source spelling, and heads of other body-bearing forms
-  remain open.
+  `(convert <target-type> <value-expression>)`; target-type spellings remain open.
+  Boolean `FALSE` has the runtime encoding `0x00000000`, and `TRUE` has `0x00000001`.
+  The complete `if` source spelling and heads of other body-bearing forms remain open.
 - `progn` is the established layer-0 head for an eagerly executed ordered body. It owns its bindings
   and may be anonymous or optionally named; when present, `[name]` immediately follows `progn`,
   before the ordered forms. `body` is the established head for a branch-if's inline deferred taken

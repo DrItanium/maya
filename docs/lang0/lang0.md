@@ -50,7 +50,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    values. Converting Boolean `FALSE` or `TRUE` to a numeric word also requires an explicit
    conversion, yielding 0 or 1, respectively, as a 32-bit ordinal regardless of the receiving
    context. Conversion uses `(convert <target-type> <value-expression>)`; the target-type
-   spelling and Boolean runtime representation remain open.
+   spelling remains open. At runtime Boolean `FALSE` uses the 32-bit pattern `0x00000000` and
+   Boolean `TRUE` uses `0x00000001`; these encodings do not make Boolean a numeric ordinal or
+   remove the explicit-conversion requirement.
    Fixed-width lane groups are distinct from multifields: `?words` and `$?words` name the same
    binding, and neither spelling converts its current value. A multifield-only operand cannot accept
    a wide value just because its variable is spelled `$?words`; explicit wide-to-multifield and
@@ -58,14 +60,14 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    descriptions of Boolean, symbol, and string types. Its binary `logical-and` and `logical-or`
    each take exactly two Boolean operands and short-circuit: evaluate the left operand first,
    skipping the right operand and its effects if the result is already known. Layer 1 also includes
-   unary Boolean negation and direct equality of two Boolean values; their source spellings remain
-   open. Differently named conjunction and disjunction forms above Layer 1 accept any positive
-   number of Boolean operands and compose the binary operations while preserving left-to-right
-   short-circuiting. With one operand, they evaluate it once and yield its Boolean value; zero
-   operands are invalid at both layers. These operations are distinct from numeric bitwise
-   operations. Whether the currently unused `~` connective-constraint token can denote Boolean
-   negation is a later question; no role for `&` or `|` is assigned here.
-   The higher-layer conjunction and disjunction names remain open.
+   unary `logical-not` and direct Boolean equality `logical-equal`. Higher-layer `logical-all`
+   and `logical-any` accept any positive number of Boolean operands and compose the respective
+   binary operations while preserving left-to-right short-circuiting. With one operand, they
+   evaluate it once and yield its Boolean value; zero operands are invalid at both layers.
+   These operations are distinct from numeric bitwise operations. Whether the currently unused
+   `~` connective-constraint token can denote Boolean negation is a later question; no role for
+   `&` or `|` is assigned here.
+   The exact layer of `logical-all` and `logical-any` remains open.
 
    An arithmetic operand position uses the current data value of `?x` directly, without a separate
    data selector; the value must still satisfy that operation's kind and width requirements.
@@ -257,10 +259,10 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    return-register footprint of one through four; the separately explicit count must match that
    type's fixed mapping, not select a different representation for it. A mismatch is a source
    error at the function declaration. A declared Boolean result has a one-register, 32-bit return
-   footprint in `g0`; this does not make Boolean an ordinal or fix its bit encoding. The distinct
-   address type also fixes a one-register, 32-bit return footprint in `g0`; equal footprint does not
-   make it an ordinal or a Boolean. A declared 32-bit integer, 32-bit ordinal, or binary32
-   result uses `g0`; a 64-bit ordinal or binary64 uses `g0`–`g1`; a 96-bit ordinal or
+   footprint in `g0`; this does not make Boolean an ordinal despite the fixed 0/1 encoding.
+   The distinct address type also fixes a one-register, 32-bit return footprint in `g0`; equal
+   footprint does not make it an ordinal or a Boolean. A declared 32-bit integer, 32-bit ordinal,
+   or binary32 result uses `g0`; a 64-bit ordinal or binary64 uses `g0`–`g1`; a 96-bit ordinal or
    Intel 80-bit extended real uses `g0`–`g2`; and a 128-bit ordinal uses `g0`–`g3`.
    When an extended-real final result is in an i960 FP register, `movre` transfers its bits
    into these return registers. The upper 16 bits of `g2` are guaranteed zero; remaining
@@ -591,12 +593,13 @@ Their full lang0 operand, result, and fault contracts remain open under item 7.
 The layer boundary is now established: **layer 0** includes binding, explicit result discard,
 ordered bodies and their scopes, named body entrances, explicit branches, and the instruction-facing
 operations they compose. **Layer 1** begins the descriptions of higher-level types such as Boolean,
-symbol, and string, with binary short-circuit `logical-and` and `logical-or`, unary Boolean
-negation, and Boolean equality. Differently named, positive-arity forms above Layer 1 compose
-those binary operations. Other higher-layer constructs, including `if` and functions, use
-lower-layer contracts; their exact layer placement remains open. The CLIPS/C++ compiler/interpreter
-sits below layer 0; implementation details do not supply missing source-language semantics. This
-assigns a home to the primitives without settling the remaining spellings or behavior.
+symbol, and string, with binary short-circuit `logical-and` and `logical-or`, unary `logical-not`,
+and Boolean `logical-equal`. Positive-arity `logical-all` and `logical-any` above Layer 1 compose
+the respective binary operations. Other higher-layer constructs, including `if` and functions,
+use lower-layer contracts; their exact layer placement remains open. The CLIPS/C++
+compiler/interpreter sits below layer 0; implementation details do not supply missing
+source-language semantics. This assigns a home to the primitives without settling the
+remaining spellings or behavior.
 
 The missing specifications above cut across layers, so split them by what a higher construct
 actually needs:

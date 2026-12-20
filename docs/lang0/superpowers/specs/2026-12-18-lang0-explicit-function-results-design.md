@@ -11,7 +11,8 @@ of the contract exposed for a function whose body is unavailable. A missing resu
 a source error, not a request to infer the programmer's intent from final forms or call sites.
 The exact header and external-declaration syntax, type vocabulary, and remaining individual
 type-to-footprint assignments remain open. A declared Boolean result uses one 32-bit return
-register (`g0`), while Boolean remains distinct from an ordinal and its bit encoding is open.
+register (`g0`). Boolean `FALSE` has the 32-bit encoding `0x00000000`, and `TRUE`
+has `0x00000001`, but Boolean remains distinct from an ordinal.
 Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`; binary64
 and 64-bit ordinal results use `g0`–`g1`; Intel 80-bit extended real and 96-bit ordinal
 results use `g0`–`g2`; and 128-bit ordinal results use `g0`–`g3`.
