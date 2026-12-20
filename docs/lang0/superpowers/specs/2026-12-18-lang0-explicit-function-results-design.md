@@ -10,10 +10,11 @@ footprint. The declaration is required even when the function's body is availabl
 of the contract exposed for a function whose body is unavailable. A missing result declaration is
 a source error, not a request to infer the programmer's intent from final forms or call sites.
 The exact header and external-declaration syntax, type vocabulary, and other individual
-type-to-footprint assignments remain open. A declaration of `void` requires zero return
-registers. Each admissible source result type determines exactly one footprint of one through
-four registers, and the separately explicit count must match it; a mismatch is a source error
-at the function declaration.
+type-to-footprint assignments remain open. A declared Boolean result uses one 32-bit return
+register (`g0`), while Boolean remains distinct from an ordinal and its bit encoding is open.
+A declaration of `void` requires zero return registers. Each admissible source result type
+determines exactly one footprint of one through four registers, and the separately explicit count
+must match it; a mismatch is a source error at the function declaration.
 This fixed-mapping rule is described in the
 [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
 

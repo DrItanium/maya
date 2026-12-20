@@ -139,7 +139,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   final results validate that contract on every reachable normal completion rather than infer it.
   `void` requires zero registers, and each admissible source result type determines exactly one
   footprint of one through four registers. A separately declared count that does not match the
-  type's fixed footprint is a source error at the function declaration.
+  type's fixed footprint is a source error at the function declaration. A declared Boolean result
+  uses one 32-bit return register without equating Boolean with an ordinal or fixing its bit encoding.
   Return values always occupy the prefix of `g0` through `g3`: one register uses `g0`, two use
   `g0`–`g1`, three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register
   value. A caller must know the count to consume the result; storing data in the caller's stack
@@ -355,9 +356,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   left-to-right, skipping the second operand and its effects once the result is known. Distinctly
   named forms above Layer 1 accept any positive number of Boolean operands by composing those
   binary operations; a one-operand form evaluates its operand once and yields that Boolean value.
-  Zero operands are invalid at either layer. These are not numeric bitwise operations. This does
-  not assign Boolean operator meanings to the currently unused `~`, `&`, and `|` connective
-  constraints or establish source spellings for either set of Boolean operations.
+  Zero operands are invalid at either layer. Layer 1's binary forms are `logical-and` and
+  `logical-or`; unary Boolean negation and direct equality of two Boolean values also belong
+  there, with source spellings still open. These are not numeric bitwise operations. Whether
+  `~` can express Boolean negation remains a later question; no Boolean meaning is assigned
+  to the currently unused `~`, `&`, or `|` connective-constraint tokens. The higher-layer
+  conjunction and disjunction heads remain open.
 - A load produces a value for enclosing expressions. A single-word or wide store takes the value
   first and the address second, matching i960 assembly: “store this value to this address.” Both
   operands' effects are evaluated left-to-right before the memory effect, and the store yields the

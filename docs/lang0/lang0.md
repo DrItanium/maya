@@ -54,14 +54,16 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    binding, and neither spelling converts its current value. A multifield-only operand cannot accept
    a wide value just because its variable is spelled `$?words`; an explicit conversion would need
    its own contract. Layer 1 begins the higher-level descriptions of Boolean, symbol, and string
-   types. Its Boolean conjunction and disjunction each take exactly two Boolean operands and
+   types. Its binary `logical-and` and `logical-or` each take exactly two Boolean operands and
    short-circuit: evaluate the left operand first, skipping the right operand and its effects if the
-   result is already known. Differently named forms above Layer 1 accept any positive number of
-   Boolean operands and compose the binary operations while preserving left-to-right
-   short-circuiting. With one operand, they evaluate it once and yield its Boolean value; zero
-   operands are invalid at both layers. These are distinct from numeric bitwise operations and the
-   currently unused `~`, `&`, and `|` connective constraints. Both sets of operator names remain
-   open.
+   result is already known. Layer 1 also includes unary Boolean negation and direct equality of two
+   Boolean values; their source spellings remain open. Differently named conjunction and disjunction
+   forms above Layer 1 accept any positive number of Boolean operands and compose the binary
+   operations while preserving left-to-right short-circuiting. With one operand, they evaluate it
+   once and yield its Boolean value; zero operands are invalid at both layers. These operations are
+   distinct from numeric bitwise operations. Whether the currently unused `~` connective-constraint
+   token can denote Boolean negation is a later question; no role for `&` or `|` is assigned here.
+   The higher-layer conjunction and disjunction names remain open.
 
    An arithmetic operand position uses the current data value of `?x` directly, without a separate
    data selector; the value must still satisfy that operation's kind and width requirements.
@@ -243,13 +245,14 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    `void` declares zero registers. Each admissible source result type determines exactly one
    return-register footprint of one through four; the separately explicit count must match that
    type's fixed mapping, not select a different representation for it. A mismatch is a source
-   error at the function declaration. The distinct address type fixes a one-register, 32-bit
-   return footprint in `g0`; equal footprint does not make it an ordinal. Every reachable
-   normally completing path must match both the declared source type and footprint: a value
-   path must produce the declared source type itself, not merely a different type with the
-   same footprint. A value path cannot alternate with `void`. A mismatched normal completion
-   is a source error in the function body even if its callers ignore the result; an explicit
-   view or conversion in the source may supply the declared type.
+   error at the function declaration. A declared Boolean result has a one-register, 32-bit return
+   footprint in `g0`; this does not make Boolean an ordinal or fix its bit encoding. The distinct
+   address type also fixes a one-register, 32-bit return footprint in `g0`; equal footprint does not
+   make it an ordinal or a Boolean. Every reachable normally completing path must match both the
+   declared source type and footprint: a value path must produce the declared source type itself,
+   not merely a different type with the same footprint. A value path cannot alternate with `void`.
+   A mismatched normal completion is a source error in the function body even if its callers ignore
+   the result; an explicit view or conversion in the source may supply the declared type.
    Return registers always use the prefix starting at `g0`: one uses `g0`, two use `g0`–`g1`,
    three use `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value. Saving
    data in the caller's stack frame does not replace this contract. Matching register counts
@@ -547,12 +550,12 @@ Their full lang0 operand, result, and fault contracts remain open under item 7.
 The layer boundary is now established: **layer 0** includes binding, explicit result discard,
 ordered bodies and their scopes, named body entrances, explicit branches, and the instruction-facing
 operations they compose. **Layer 1** begins the descriptions of higher-level types such as Boolean,
-symbol, and string, with binary short-circuit Boolean conjunction and disjunction. Differently
-named, positive-arity forms above Layer 1 compose those binary operations. Other higher-layer
-constructs, including `if` and functions, use lower-layer contracts; their exact layer placement
-remains open. The CLIPS/C++ compiler/interpreter sits below layer 0; implementation details do not
-supply missing source-language semantics. This assigns a home to the primitives without approving
-example spellings or settling their remaining behavior.
+symbol, and string, with binary short-circuit `logical-and` and `logical-or`, unary Boolean
+negation, and Boolean equality. Differently named, positive-arity forms above Layer 1 compose
+those binary operations. Other higher-layer constructs, including `if` and functions, use
+lower-layer contracts; their exact layer placement remains open. The CLIPS/C++ compiler/interpreter
+sits below layer 0; implementation details do not supply missing source-language semantics. This
+assigns a home to the primitives without settling the remaining spellings or behavior.
 
 The missing specifications above cut across layers, so split them by what a higher construct
 actually needs:

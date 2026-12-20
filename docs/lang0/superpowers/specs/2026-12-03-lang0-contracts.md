@@ -10,9 +10,10 @@ operation arity alone cannot distinguish an operation, a binding, a body-bearing
 
 The scanner and tokenizer recognize `~`, `&`, and `|` as `NOT_CONSTRAINT`, `AND_CONSTRAINT`, and
 `OR_CONSTRAINT` connective-constraint tokens. They are currently unused as lang0 source constraints,
-but could gain connective-constraint roles in the future. No source placement, combination, or
-meaning is established, and this does not commit lang0 to a pattern layer or make these tokens
-ordinary infix operators. Recognition alone does not require current lang0 source to accept them.
+but could gain connective-constraint roles in the future. Layer 1 includes unary Boolean negation,
+but whether `~` can spell it is a separate open question. No source placement, combination, or
+meaning is established for these tokens, and this does not commit lang0 to a pattern layer or make
+them ordinary infix operators. Recognition alone does not require current lang0 source to accept them.
 
 ## 1. Binding versus operand
 **Direction established:** A variable occurrence has a role determined by its enclosing form: the
@@ -462,12 +463,12 @@ Equal register counts alone do not make differing source types compatible: a cal
 declared type without implicit bit reinterpretation. The caller uses the declaration even for
 forward and recursive calls and when the body is unavailable; saving data to the caller's stack
 frame is not a return-register alternative. The distinct address type fixes one 32-bit register,
-returned in `g0`, when a function returns an explicitly obtained global address. Exact declaration
-syntax, type vocabulary, other individual type-to-footprint assignments, type-name identity,
-other literal typing, and cross-unit matching
-remain open. The fixed placement applies to direct and indirect calls; it does not settle argument
-placement or other register preservation, or alter final-form results and the separate EFA/CCR
-return restrictions. See the
+returned in `g0`, when a function returns an explicitly obtained global address. A declared Boolean
+result also uses one 32-bit register (`g0`), without becoming ordinal or fixing its bit encoding.
+Exact declaration syntax, type vocabulary, other individual type-to-footprint assignments,
+type-name identity, other literal typing, and cross-unit matching remain open. The fixed placement
+applies to direct and indirect calls; it does not settle argument placement or other register
+preservation, or alter final-form results and the separate EFA/CCR return restrictions. See the
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
@@ -517,23 +518,27 @@ condition; a Boolean is not implicitly a numeric operand. Machine instructions a
 operators do not directly emit Boolean values. A CCR-only reference is not a number and cannot be
 converted by this numeric rule; layer-0 branch-if still tests live CCR state through its own
 instruction-specific condition. The conversions' source spellings, Boolean runtime representation,
-other Boolean-producing forms, and floating-point conversion remain open. This preserves the
-established `if`-specific Boolean `FALSE` result and `void` handling.
+other Boolean-producing forms' spellings, and floating-point conversion remain open. This preserves
+the established `if`-specific Boolean `FALSE` result and `void` handling.
 
-**Direction established for Layer 1 Boolean connectives:** Boolean conjunction and disjunction
+**Direction established for Layer 1 Boolean connectives:** `logical-and` and `logical-or`
 each take exactly two Boolean operands. Evaluate the first operand; conjunction yields `FALSE`
 without evaluating the second if the first is `FALSE`, while disjunction yields `TRUE` without
 evaluating the second if the first is `TRUE`. Otherwise, evaluate the second and yield its Boolean
 value. The skipped second operand has no effects. These binary operations are distinct from numeric
 bitwise operations and the currently unused `~`, `&`, and `|` connective-constraint tokens.
 
+**Direction established for additional Layer 1 Boolean operations:** Layer 1 includes unary
+Boolean negation and direct equality of two Boolean values. Their source heads remain open;
+whether `~` can express negation is a later question, not an assigned role for that token.
+
 **Direction established for higher-layer Boolean connectives:** Differently named conjunction and
 disjunction forms at a layer above Layer 1 accept any positive number of Boolean operands. With
 one operand, evaluate it once and yield its Boolean value. With two or more, compose the Layer 1
 binary operations so evaluation and any effects occur from left to right and later operands are
 skipped as soon as the result is known. Zero operands are invalid at both layers; programmers can
-use the Boolean values `TRUE` and `FALSE` directly instead. The source names of both sets of forms
-and the higher forms' exact layer placement remain open.
+use the Boolean values `TRUE` and `FALSE` directly instead. The higher forms' source names
+and exact layer placement remain open.
 
 **Direction established for layer-0 branch-if sequences:** The branch-if's first operand selects
 a live CCR value; its taken target follows that operand. A selected deferred `(body ...)` has no

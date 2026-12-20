@@ -381,8 +381,8 @@ rather than inferred for the whole catalog.
   snapshot. Unlike construction, replacement does not supply every lane. Lowering remains open;
   no particular physical register assignment or instruction sequence is required.
 
-### Boolean operations by layer — established arity and short-circuiting, open source spellings
-- Layer 1 Boolean conjunction and disjunction each take exactly two Boolean operands. Evaluate the
+### Boolean operations by layer — established binary heads, arity, and short-circuiting
+- Layer 1 `logical-and` and `logical-or` each take exactly two Boolean operands. Evaluate the
   first operand, then the second only if the result is not already known: conjunction stops at
   `FALSE`, disjunction at `TRUE`. A skipped second operand has no effects. Each operation yields a
   Boolean result and is distinct from numeric bitwise operations and the currently unused `~`,
@@ -391,7 +391,14 @@ rather than inferred for the whole catalog.
   They compose the binary operations in source order and stop as soon as the result is known,
   skipping later operands and their effects. With one operand, they evaluate it once and yield its
   Boolean value. Neither layer accepts zero operands; `TRUE` and `FALSE` can be used directly.
-  Source heads, exact higher-layer placement, and other Boolean operations remain open.
+  The higher-layer source heads and exact placement remain open.
+- Layer 1 also includes unary Boolean negation and direct equality of two Boolean values.
+  Their source heads remain open. Whether the unused `~` connective-constraint token
+  can express Boolean negation is a separate later question; the existing `~`, `&`,
+  and `|` tokens gain no Boolean roles from these decisions.
+- A Boolean is an admissible declared function result with one 32-bit return register
+  (`g0`). This does not specify the bit encoding of `TRUE` and `FALSE`, convert Boolean
+  to ordinal, or change the exact-source-type result rule.
 
 ### `bind` — established builtin
 - **Source:** `(bind ?name <expression>)`. The target is a binding occurrence; a variable used

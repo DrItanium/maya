@@ -88,10 +88,12 @@ constructs can appeal for missing semantics.
   Not all builtin functions are directly associated with a specific i960 instruction but a large 
   number of them do.
 - **Layer 1: higher-level type descriptions.** This layer begins the design of types such as
-  Boolean, symbol, and string. Binary Boolean conjunction and disjunction belong here; each takes
-  exactly two Boolean operands and short-circuits left-to-right. The second operand and its effects
-  do not execute once the result is known. This describes source behavior, not a new machine
-  instruction or a use of the currently unused connective-constraint tokens.
+  Boolean, symbol, and string. Binary `logical-and` and `logical-or` belong here; each takes exactly
+  two Boolean operands and short-circuits left-to-right. The second operand and its effects do not
+  execute once the result is known. Unary Boolean negation and equality of two Boolean values also
+  belong here; their source spellings are open. This describes source behavior, not a new machine
+  instruction or an assigned use of the currently unused connective-constraint tokens. Whether
+  `~` can express Boolean negation remains a later question.
 - **Other higher-layer constructs:** These express more convenient constructs using lower-layer
   capabilities. Differently named Boolean conjunction and disjunction forms above Layer 1 accept
   any positive number of operands by composing the binary operations, preserving left-to-right
