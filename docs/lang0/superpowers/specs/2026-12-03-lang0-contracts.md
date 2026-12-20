@@ -824,13 +824,13 @@ address. Precise relocations, range handling, nested-function lowering, address 
 cross-unit connection remain open.
 
 **Still to settle:** Specify parameter-restriction syntax and accepted type kinds, the explicit
-result-declaration grammar, individual type-to-footprint assignments, remaining type-compatibility
-rules, cross-unit matching, activation behavior, layout declaration details and remaining
-stack-block details, other register preservation, direct nested access to live parent locals,
-proof criteria for indirect calls, function-value lifetime, and details of dynamically selecting
-a callable value. Method overloading, variadic parameters, and explicit argument expansion remain
-separate deferred designs; the typed-value draft sketches viewing and conversion without settling
-their source forms.
+result-declaration grammar, other individual type-to-footprint assignments, remaining
+type-compatibility rules, cross-unit matching, activation behavior, layout declaration details
+and remaining stack-block details, other register preservation, direct nested access to live
+parent locals, proof criteria for indirect calls, function-value lifetime, and details of
+dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
+argument expansion remain separate deferred designs. The typed-value draft sketches viewing
+and conversion without settling their source forms.
 Target-first source evaluation does not force use of the machine `call` opcode or place the machine
 call before argument computations.
 
