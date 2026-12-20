@@ -118,15 +118,16 @@ rather than inferred for the whole catalog.
 
 ### `routine` — function definition; header structure established
 - **Header:** `routine` is the function-definition head. `[name]` immediately follows it,
-  then the mandatory source-result-type and fixed-return-footprint declaration precedes
-  the parameter list. Each parameter's type restriction appears immediately beside
-  its variable. An optional `(declare (register-layout ...))` block follows the
-  parameter list in the header, before body forms. `declare` and `register-layout`
-  are established heads for this optional block; the result-declaration syntax,
-  type-restriction grammar and side of the name, and inner register mappings remain open.
+  then mandatory `(result <source-type-or-void> <register-count>)` precedes the
+  parameter list. Each parameter uses a bare source-type designator after its
+  variable name, as in `(?value <source-type>)`, without an enclosing `(type ...)`
+  form. An optional `(declare (register-layout ...))` block follows the parameter
+  list in the header, before body forms. Mappings identify parameters by variable
+  name, not position; their exact inner syntax and type-designator vocabulary remain open.
 - **Contract:** The optional layout belongs to the function; calls have no layout annotation.
-  Without it, the default transport rules below apply. An external declaration exposes the same
-  declared result and argument transport contract, though its exact source shape remains open.
+  Without it, the default transport rules below apply. A bodyless `extern-routine` uses
+  the same header and exposes the same result and argument transport contract; an empty
+  `routine` is not an external declaration. Remaining external-declaration details are open.
 
 ### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
 - **Source:** `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
@@ -178,22 +179,28 @@ rather than inferred for the whole catalog.
   access uses only its own field.
 
   Argument transport is part of the function's call contract: its declared register layout,
-  sequential default, or default-only all-stack mode. An external declaration exposes that
-  contract when the body is unavailable, and a callable function value preserves it without
-  requiring a particular runtime representation. An indirect call must have one known compatible
-  transport contract across its possible callees before lowering; it does not choose a layout or
-  install an adapter at runtime. Inner layout operands and how compatibility is established and
-  checked remain open.
+  sequential default, or default-only all-stack mode. An `extern-routine` exposes that
+  contract when the body is unavailable, and a callable function value preserves it.
+  An indirect call must have one known compatible transport contract across its possible
+  callees before lowering; it does not choose a layout or install an adapter at runtime.
+  Inner layout operands and remaining compatibility-checking mechanics remain open.
   Source type grammar provides a signature-bearing type for a first-class function value: it
   records parameter restrictions, transport, declared source result type (or `void`), and fixed
-  return footprint. Its spelling, equivalence, and runtime representation remain open.
+  return footprint. Such types are structurally equivalent when these resolved signature
+  components match, independently of parameter variable names or function identity.
+  An eligible function value occupies one opaque 32-bit register independently of its
+  function's return footprint; it is not a source-visible machine code address.
+  Nested functions reading parent locals are not first-class values until a capture
+  and lifetime contract exists. Function-type spelling, physical encoding, and further
+  lifetime rules remain open.
 
   More generally, an indirect call requires one statically usable invocation contract across its
   possible retained callees before lowering: parameter count and restrictions, argument transport,
   source result type (or `void`), and fixed return-register footprint. Parameter restrictions may
-  differ if every possible value of each argument on every reachable invocation path is provably
-  accepted by every possible retained callee's corresponding restriction; overlap alone does not
-  suffice. Each argument needs one representation accepted by all callees; the caller uses one
+  differ if, on every reachable invocation, each argument value is accepted by the
+  actual retained callee; the proof may use correlations and need not accept
+  unreachable callee–argument combinations. Overlap alone does not suffice. Each
+  argument needs one representation usable at the site; the caller uses one
   transport contract, including layout or stack-block fields, and one usable result contract,
   without callee-specific conversion, adapter, layout, or result interpretation. Failure to
   establish this contract is a source error at the call site. Each callable value preserves
@@ -201,8 +208,9 @@ rather than inferred for the whole catalog.
   must declare the same source result type (or all `void`) and return footprint, even when the call
   result is ignored. Equal footprints do not suffice for different types; a later view or conversion
   cannot repair this mismatch. Cross-unit function declarations compare resolved canonical
-  source-type identity, not text or register footprint alone. Alias resolution, function-type
-  equivalence, other compatibility rules, and proof rules remain open. See the
+  source-type identity, not text or register footprint alone. Aliases are transparent
+  to canonical identity; alias declaration and resolution mechanics, other
+  compatibility rules, and proof mechanisms remain open. See the
   [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
   An unannotated local may be rebound to callable functions with incompatible signatures; their
@@ -238,9 +246,9 @@ rather than inferred for the whole catalog.
   before their value expression; `write-through` puts the viewed mutable target
   before the value and yields the value supplied for writing. Type-designator
   spellings and other supported type kinds remain open.
-  Exact CLIPS-inspired restriction grammar and side of the variable, accepted type vocabulary,
-  remaining proof criteria for indirect calls, register-layout operands, and result-type grammar
-  remain open. Method overloading is not established.
+  Accepted type vocabulary and type-designator grammar, remaining proof mechanisms
+  for indirect calls, and register-layout operands remain open. Method overloading
+  is not established.
 - **Returns:** Every function explicitly declares a source result type (or `void`) and fixed
   return count of zero through four registers, even when its body is available. An omitted
   result declaration is invalid. `void` requires zero registers and a value result one through
@@ -269,8 +277,8 @@ rather than inferred for the whole catalog.
   defines none. Callers use the declaration even for forward, recursive, and external calls.
   Saving data in the caller's stack frame is not a return-register alternative. Equal register
   counts alone do not make source types compatible; callers cannot implicitly reinterpret
-  returned bits. Result-declaration and external-declaration grammar, remaining individual
-  type-to-footprint assignments, alias and function-type resolution, other literal typing,
+  returned bits. Remaining type-designator and external-declaration details, other individual
+  type-to-footprint assignments, alias-resolution mechanics, other literal typing,
   cross-unit linkage mechanics, inner register-layout operands, and other register preservation
   remain open. See the
   [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
@@ -287,7 +295,8 @@ rather than inferred for the whole catalog.
   connection, implicit activation-link lowering, explicit register-layout details, other register
   preservation, and exact representation remain open. A direct nested call accessing parent-local
   bindings receives an implicit link to the relevant live parent invocation, with no added source
-  operand or declared parameter. The link does not create a first-class closure.
+  operand or declared parameter. The link does not create a first-class closure;
+  nested functions reading parent locals are not first-class values for now.
 
 ### `lda`, `bx`, `balx` — MEM catalog candidates
 - The i960 format notes list address-producing `lda` and extended branch instructions among MEM

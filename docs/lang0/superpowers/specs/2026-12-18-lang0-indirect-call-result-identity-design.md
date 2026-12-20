@@ -27,15 +27,21 @@ one result type in the first place.
 This check concerns possible retained callees on paths reaching the particular call site, not
 every function ever bound to the target local. Binding a local to functions with different
 signatures is not itself an error; another call site may prove a smaller set of possible callees.
-It does not change the existing allowance for different declared **parameter restrictions** when
-all possible argument values satisfy every possible callee with one representation and transport.
+Different declared **parameter restrictions** may be valid when every reachable invocation
+passes each argument to a retained callee that accepts it. The proof may use correlations between
+the retained callee and argument values; it need not accept impossible combinations. One argument
+representation, transport contract, and result contract must still work at the call site, with no
+callee-specific adapter or runtime result interpretation.
 
 ## Boundaries
-The type vocabulary, declaration grammar, and mechanics for resolving type names to canonical
-source-type identities remain open. Different spellings may denote the same resolved type;
-matching register footprints alone do not. Cross-unit function declarations compare these
-canonical identities, not textual names. This does not establish structural or nominal
-equivalence rules for signature-bearing function types. Other compatibility rules and
-cross-unit linkage remain open.
+The type vocabulary and mechanics for declaring aliases and resolving type names to canonical
+source-type identities remain open. An alias denotes its resolved canonical type; different
+spellings may denote the same type, but matching register footprints alone do not.
+Cross-unit function declarations compare these identities, not textual names. Function types
+are structurally equivalent when their resolved parameter types, transport, result type
+(or `void`), and fixed return footprint match; function identity remains distinct.
+The result declaration is `(result <source-type-or-void> <register-count>)`; other type
+designators and remaining declaration details are open. Other compatibility and proof
+mechanics, and cross-unit linkage, remain open.
 No widening of the indirect-call result rule to distinct but compatible source types is
 established here.

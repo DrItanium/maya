@@ -1,8 +1,8 @@
 # lang0 global variables — discussion design
 Status: Agreed source-level direction for discussion, not a complete grammar or implementation
-specification. The Layer 0 `global` head, qualifier/type/name order, export placement on the
-declaration, and translation-unit `import` head are settled; other declaration details below
-remain illustrative. This design extends the
+specification. The Layer 0 `global` head, qualifier/type/name order, `export` marker
+placement, and initial source-file-path `import` shape are settled; other declaration
+details below remain illustrative. This design extends the
 [lang0 contracts](2026-12-03-lang0-contracts.md),
 [structured-language draft](2026-12-02-i960-structured-language-design.md), and
 [named-body draft](2026-12-09-lang0-named-body-entrances-design.md).
@@ -30,9 +30,10 @@ Its qualifier (`constant` or `mutable`) precedes the declared source type, which
 Neither the designation nor the type is inferred from the initializer's spelling or value; a
 mutable global initialized to `42` remains mutable with its declared type. Both constant and
 mutable globals require a declared type. An omitted designation, type, or initializer is invalid
-in this initial design. Export visibility is marked on the global's own declaration, not by a
-separate unit-level export form. The export marker's spelling and position, type vocabulary,
-and remaining declaration grammar remain open.
+in this initial design. To export a global at Layer 0, put `export` immediately after `global`
+and before the qualifier: `(global export mutable <source-type> ?*name* <initializer>)`.
+An unmarked global remains private. No separate unit-level export form is used. Type
+vocabulary and remaining declaration grammar remain open.
 
 Within that unit, the declared name resolves in every body, including nested bodies, regardless of
 whether its use precedes the declaration in source order. `$?*name*` denotes the same binding as
@@ -53,13 +54,24 @@ binding, not to a new global or a copy of its initial value. It must permit a lo
 importer can refer to the export under a different global-variable name; an alias is not required
 when the exporter name is usable locally.
 
+The initial unaliased `import` form names the exporting source-file unit with a quoted
+path in a `(from "source-file-path")` field immediately after `import`, followed by
+the explicit qualifier, source type, and exported global-variable name:
+`(import (from "shared.l0") mutable <source-type> ?*count*)`. This is an explicit
+compile-time reference to the owning source-file unit, not a search through units
+for a matching global name or a separate logical unit-name declaration. The source
+file remains the translation unit. Path resolution, normalization, and linkage mechanics
+remain open. Revisit this initial path-based notation if it causes practical problems
+or makes imports too wordy; a later design may refine how units are identified without
+changing the present requirement that imports identify their exporter explicitly.
+
 Each imported global explicitly states its source type and `constant` or `mutable` designation;
 both must match the export. The importing unit does not infer either from the export or from the
-imported binding's current value. Type matching concerns source type identity, not necessarily
-identical spelling if future type aliases denote the same type. Exact type identity and cross-unit
-checking mechanics remain open; an incompatible import is a source error, not a conversion or a
-new binding with independent storage. The import form's language layer, exact operands and alias
-syntax, exporter identification, and remaining name-collision rules remain open.
+imported binding's current value. Type aliases are transparent to canonical source-type identity:
+matching does not require identical spelling when two names resolve to the same type. Cross-unit
+identity resolution and checking mechanics remain open; an incompatible import is a source error,
+not a conversion or a new binding with independent storage. The import form's language layer,
+alias syntax, remaining operands and name-collision rules remain open.
 
 Reads of an imported mutable global observe that exporting unit's shared state for the program
 execution. An importer may `bind` to that explicitly imported mutable global; the update changes
@@ -105,23 +117,34 @@ function still declares its result contract. A call that cannot be fully resolve
 remains invalid here, even though it may run in an ordinary expression. A future explicit
 declaration of intent is a separate topic.
 
-The `global` examples use the settled qualifier → type → binding order. Their type placeholder
-is **not final type grammar**. The `routine` head and header order are established;
-`<result-declaration>` stands in for required syntax that remains open:
+The `global` examples use the settled qualifier → type → binding order, with `export`
+before the qualifier when present. Their type placeholder is **not final type grammar**.
+A `routine` uses the settled result-declaration form:
 
 ```lisp
 (global constant <word-ordinal-type> ?*limit* 42)
 (global mutable <word-ordinal-type> ?*count* 0)
-(global constant <word-ordinal-type> ?*next-limit* (+ ?*limit* 1))
+(global export constant <word-ordinal-type> ?*next-limit* (+ ?*limit* 1))
 
-(routine [step] <result-declaration> ()
+(routine [step] (result <word-ordinal-type> 1) ()
   (bind ?*count* (addi ?*count* 1))
   ?*limit*)
 ```
 
 The declarations belong at unit level, not inside `[step]`. The angle-bracketed type name is a
-placeholder, not an approved type spelling. The example does not settle inner routine syntax,
-constant-expression operators, or all operand constraints of `addi`.
+placeholder, not an approved type spelling. The example does not settle constant-expression
+operators or all operand constraints of `addi`.
+
+In another source-file unit, an unaliased import of that export uses the path of the
+exporting source file and repeats its designation and type:
+
+```lisp
+(import (from "shared.l0") constant <word-ordinal-type> ?*next-limit*)
+```
+
+The example does not fix the filename of the exporting unit above or the base used to
+resolve a path. Import aliases, import collisions, and physical cross-unit linkage
+remain separate questions.
 
 ## Reading and updating
 Using a constant global yields its declared value on every use. It can supply a
@@ -226,11 +249,12 @@ All defined fixed-width values are eligible for global bindings when their repre
 global lifetimes are established; there is no separate word-sized or scalar-only restriction.
 Fixed width alone does not grant persistent storage or global lifetime to a transient machine
 item. Existing exclusions remain: an effective-address item cannot be stored in a nonlocal/global
-binding, and a non-function named-body reference cannot be held in one. CCR-provenance results,
-wide register-lane groups, and first-class function values still require their own representation
-and lifetime contracts before they can qualify; a global declaration does not establish those
-contracts. If a value kind is later defined as a stable, globally usable fixed-width value, it
-falls under the same eligibility rule without a special numeric-only restriction.
+binding, and a non-function named-body reference cannot be held in one. CCR-provenance results
+and wide register-lane groups still require their own representation and lifetime contracts.
+First-class function values now have an opaque 32-bit one-register footprint, but global
+lifetime and physical representation remain open; a global declaration does not establish
+their eligibility. If a value kind is later defined as a stable, globally usable fixed-width
+value, it falls under the same eligibility rule without a special numeric-only restriction.
 
 The current `replace-lane` contract only targets existing body-local wide-value bindings, including
 wide-valued routine parameters; it does not accept a global target even if that global is declared

@@ -96,8 +96,9 @@ The same `INSTANCE_NAME` convention is established for function names: a functio
 as a named body with parameters and invocation/return behavior layered on top. Its `routine` head
 immediately precedes `[name]`, followed by the mandatory result declaration, the typed parameter
 list, and any optional `(declare (register-layout ...))` block before body forms. This does not equate
-branching to a body's entrance with calling a function; the inner header grammar and remaining
-invocation semantics remain open.
+branching to a body's entrance with calling a function. The result declaration is
+`(result <source-type-or-void> <register-count>)`; remaining type-designator and
+inner register-layout syntax, and invocation details, remain open.
 
 `[check]` is not a symbol value, a `?check` binding, a CLIPS instance created at runtime, or
 necessarily a materialized address. The CLIPS scanner already emits an `INSTANCE_NAME` token
@@ -152,8 +153,12 @@ itself visible there. A function value preserves its function's full call signat
 argument transport and return behavior; invocation must honor that signature and call boundary,
 not behave like a raw `b` into its body. Source type grammar provides a signature-bearing type for
 such values, recording parameter restrictions, transport, source result type (or `void`), and
-fixed return footprint. Its spelling, equivalence, and the value's runtime representation and
-code-residency requirements remain open.
+fixed return footprint. Function types are structurally equivalent when those resolved
+signature components match, independently of parameter variable names and function identity.
+Type aliases are transparent to canonical source-type identity. The eligible function value
+itself is an opaque 32-bit one-register value, not a source-visible code address or a
+return footprint selected by the named function. Its physical encoding, further lifetime
+rules, and code-residency requirements remain open.
 
 For this initial design, a returned or otherwise first-class nested function must not need
 parent-local variables or parameters captured from a particular invocation. A nested function with
@@ -169,21 +174,21 @@ The link does not make the function a first-class closure or permit access after
 ends. Its machine representation and lowering remain open; no captured environment object is
 assumed to exist as a source-level value.
 
-Schematic source, **not final result-declaration grammar**: both placeholder declarations below
-would specify a 32-bit ordinal result with the established `g0` return footprint.
+Schematic source with placeholder **type spelling**: both result declarations below
+specify a 32-bit ordinal result with the established `g0` return footprint.
 
 ```lisp
-(routine [outer] <result-declaration> ()
+(routine [outer] (result <word-ordinal-type> 1) ()
   (bind ?counter 0)
-  (routine [advance] <result-declaration> ()
+  (routine [advance] (result <word-ordinal-type> 1) ()
     (bind ?counter (addo ?counter 1)))
   (call [advance]))
 ```
 
 The direct call supplies no source argument for the link; `[advance]` updates the binding owned by
 the live `[outer]` invocation. Its final `bind` yields the updated ordinal, and the outer call yields
-that result. This illustration fixes neither the link's machine representation nor the placeholders'
-inner syntax.
+that result. This illustration fixes neither the link's machine representation nor
+the placeholder source-type spelling.
 
 Lang0 exposes one `call` operation for named and variable-held function targets:
 `(call [function] <arguments>...)` and `(call ?function <arguments>...)`, respectively. The target
@@ -211,7 +216,8 @@ implicit placement. Distinct parameters must have nonoverlapping register groups
 register in a wide value's consecutive group. An overlap is a declaration error, not a reason to
 repack or shift either parameter. All direct and indirect register-passed calls use that layout;
 calls have no layout annotation or per-call choice or adapter. Functions without a declared layout
-retain sequential placement.
+retain sequential placement. Mappings identify parameters by variable name rather than
+position; their exact inner syntax remains open.
 An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
 otherwise the function declaration is a source error, not an all-stack fallback.
 Register placement does not change source evaluation order. Regardless of the inner layout
@@ -231,7 +237,7 @@ contents are unspecified by default; callers need not initialize them, and param
 only its own field.
 
 Argument transport is part of the function's call contract: its declared register layout,
-sequential default, or default-only all-stack mode. An external declaration exposes that contract
+sequential default, or default-only all-stack mode. An `extern-routine` exposes that contract
 when the body is unavailable. An indirect call must have one known compatible transport contract
 across its possible callees before lowering; it does not choose a layout or install an adapter at
 runtime. Inner layout operands and how compatibility is established and checked remain open.
@@ -239,17 +245,18 @@ runtime. Inner layout operands and how compatibility is established and checked 
 An indirect call also requires one statically usable invocation contract across its possible
 retained callees before lowering: parameter count and restrictions, argument transport, source
 result type (or `void`), and fixed return-register footprint. Parameter restrictions may differ
-if every possible value of each argument on every reachable invocation path is provably accepted
-by every possible retained callee's corresponding restriction; overlap alone is insufficient.
-Each argument needs one representation accepted by all callees; one transport contract, including
+if the actual retained callee accepts each argument value on every reachable invocation.
+The proof may use correlations between callee and argument values; it need not accept
+impossible combinations. Overlap alone is insufficient. Each argument needs one
+representation usable at the site; one transport contract, including
 layout or stack-block fields, and one usable result contract must work without callee-specific
 conversion, adapter, layout, or result interpretation. If the common contract cannot be established,
 the indirect call is a source error at its call site. Each callable value preserves its declared
 signature; the common contract belongs to the site. Every possible retained callee must declare
 the same source result type (or all `void`) and fixed return footprint, even if the call result is
 ignored. Equal footprints do not suffice for different types, and a later view or conversion does
-not repair the call. Exact restriction syntax, alias resolution, function-type equivalence,
-other compatibility rules, and proof rules remain open. See the
+not repair the call. Type-designator vocabulary, alias-resolution mechanics,
+other compatibility rules, and proof mechanisms remain open. See the
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
 An unannotated local may be rebound to callable functions with incompatible signatures; their
@@ -262,11 +269,10 @@ cannot be established at a site, that call is the source error, not the earlier 
 Declared parameter restrictions still apply to their bindings; this rule does not excuse
 independently invalid assignments.
 
-Each parameter explicitly restricts the type of argument it accepts beside its variable, including
-the width of a fixed-width wide value. The exact CLIPS-inspired restriction subform and which side
-of the variable it occupies remain open. Later `bind` updates must meet the same parameter
-restriction; incompatible rebinding is invalid, while `replace-lane` preserves a declared wide
-width.
+Each parameter explicitly restricts the type of argument it accepts with a bare source-type
+designator after its variable, including the width of a fixed-width wide value. Type-designator
+spelling remains open. Later `bind` updates must meet the same parameter restriction;
+incompatible rebinding is invalid, while `replace-lane` preserves a declared wide width.
 Ordinary locals may still change kinds or widths.
 Initially, each parameter restriction admits exactly one source type; future differentiation of
 functions by input or return types remains open, not present method overloading. Every function
@@ -289,8 +295,9 @@ Returns use the fixed prefix of `g0`–`g3`: one register uses `g0`, two use `g0
 Caller-frame stack storage is not a substitute for this return transport. A shared register count
 is not sufficient to justify different source-type interpretations. Callers use the declared type
 and footprint, without implicit bit reinterpretation, even for forward, recursive, or external
-calls. The address type's one-register, 32-bit footprint is fixed; other individual
-type-to-footprint assignments, result-declaration grammar, alias resolution, other literal
+calls. The address type's one-register, 32-bit footprint is fixed; an eligible
+first-class function value has an opaque one-register footprint. Other individual
+type-to-footprint assignments, alias declaration and resolution mechanics, other literal
 typing, and cross-unit identity-resolution and linkage mechanics remain open. Function
 declarations across units compare resolved canonical source-type identity, not text or
 matching register footprints. See the
@@ -385,13 +392,13 @@ specification.
 ## Control-flow example
 The `progn` head and its optional name position are established; so are the branch-if's inline
 deferred `body` head and its optional name position. Other heads and positions below follow their
-separate contracts or remain illustrative. The `routine` head and required header order are
-established; `<result-declaration>` stands in for syntax that remains open. These examples use
-an enclosing, optionally named `progn` body so the comparison and branch test both lie **inside**
+separate contracts or remain illustrative. The `routine` head, result form, and header order are
+established; type-designator spelling remains open. These examples use an enclosing,
+optionally named `progn` body so the comparison and branch test both lie **inside**
 the entrance being revisited:
 
 ```lisp
-(routine [count-up] <result-declaration> ()
+(routine [count-up] (result <source-result-type> <register-count>) ()
   (bind ?i 0)
   (progn [check]
     (bne (cc (cmpi ?i 3))
@@ -418,7 +425,7 @@ taken body. The following working shape places both the update and comparison in
 so re-entry executes them again:
 
 ```lisp
-(routine [count-up] <result-declaration> ()
+(routine [count-up] (result <source-result-type> <register-count>) ()
   (bind ?i 0)
   (progn [check]
     (bind ?i (addi ?i 1))
@@ -429,7 +436,7 @@ so re-entry executes them again:
 When `bne` is taken, control restarts `[check]`; it does not select an inline taken body. When it is
 not taken, execution continues after the `progn`. The binding of `?i` belongs to the enclosing
 routine, so the update persists across re-entry; any binding owned by `[check]` would instead start
-fresh. This illustration does not fix the result-declaration grammar or the `bne` source head;
+fresh. This illustration does not fix the result type's spelling or the `bne` source head;
 the equal-condition `be` head is established separately.
 
 The named destination in this illustration could instead be a visible local `?destination` bound to

@@ -142,13 +142,16 @@ other body-bearing forms remains open.
    conditional-branch heads remain open. Genuinely runtime-selected non-function body targets are
    deferred, including their representation and lower-layer indirect-transfer contract.
 5. **Functions and calls:** Function definitions use the `routine` head. A function's `[name]`
-   immediately follows `routine`; its mandatory source-result-type and return-footprint
-   declaration precedes the parameter list. Each parameter's explicit type restriction appears
-   immediately beside its variable name, though the restriction's grammar and side remain open.
+   immediately follows `routine`; its mandatory
+   `(result <source-type-or-void> <register-count>)` declaration precedes the parameter list.
+   Each parameter's single source-type restriction appears bare after its variable name,
+   as in `(?value <source-type>)`, without an enclosing `(type ...)` form. A declaration
+   without a body uses `extern-routine` with the same header, rather than an empty `routine`.
    An optional `(declare (register-layout ...))` block appears in the header after the
    parameter list and before the body, if an explicit argument-register layout is wanted.
-   The `declare` and `register-layout` heads are settled for this block; the internal
-   register-mapping grammar and the result declaration's spelling remain open.
+   The `declare` and `register-layout` heads are settled for this block; mappings identify
+   parameters by variable name, not position. Their inner operand grammar, type-designator
+   spellings, and remaining declaration details are open.
    Lang0 exposes one `call` operation for named and variable-held function targets:
    `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
    precedes the arguments and is evaluated and retained before any argument expression. If an
@@ -205,26 +208,32 @@ other body-bearing forms remains open.
    parameter access uses only its own field.
 
    Argument transport is part of the function's call contract: its declared register layout,
-   sequential default, or default-only all-stack mode. An external declaration exposes that
+   sequential default, or default-only all-stack mode. An `extern-routine` exposes that
    contract when the body is unavailable, and a callable function value preserves it. An indirect
    call must have one known compatible transport contract across its possible callees before
-   lowering; it does not choose a layout or install an adapter at runtime. Inner layout operands,
-   how compatibility is established and checked, and the representation of callable values remain
-   open.
+   lowering; it does not choose a layout or install an adapter at runtime. Inner layout operands
+   and remaining compatibility-checking mechanics remain open.
 
    Source type grammar provides a signature-bearing type for first-class function values. Its
    signature records parameter restrictions, argument transport, declared source result type
-   (or `void`), and fixed return footprint; its spelling, type equivalence, and runtime
-   representation remain open. This type does not make a nested function that needs a live
-   parent's locals into a first-class closure.
+   (or `void`), and fixed return footprint. These function types are structurally equivalent
+   when their resolved parameter types in order, argument transport, source result type
+   (or `void`), and return footprint match; parameter variable names do not distinguish
+   types. Their spelling remains open. A first-class function value itself occupies one
+   opaque 32-bit register, independently of its function's return footprint; its bits are
+   not a source-visible raw code address. Its physical encoding and further lifetime
+   rules remain open. A nested function reading parent locals is ineligible as a
+   first-class value until a capture/lifetime contract exists; direct nested calls
+   still use their implicit activation link.
 
    More generally, an indirect call requires one statically usable invocation contract across its
    possible retained callees: parameter count and restrictions, argument transport, source result
    type (or `void`), and fixed return-register footprint. Their declared parameter restrictions
-   need not be identical if every possible value of each argument on every reachable invocation
-   path is provably accepted by every possible retained callee's corresponding restriction. A
-   nonempty overlap of restrictions alone is insufficient. Each argument needs one representation
-   accepted by all callees; the call uses one transport contract, including register layout or
+   need not be identical if, on every reachable invocation, the actual retained callee accepts
+   each argument value. The proof may exploit correlations between the retained callee and
+   argument values; impossible combinations need not be accepted. A nonempty overlap of
+   restrictions alone is insufficient. Each argument needs one representation usable at
+   the call site, and the call uses one transport contract, including register layout or
    stack-block fields, and one result contract. All possible retained callees must declare the
    same source result type (or all declare `void`) and identical fixed return-register footprints,
    even if the call's result is ignored. Equal footprints alone do not suffice, and a later view or
@@ -232,10 +241,10 @@ other body-bearing forms remains open.
    conversion, adapter, layout, or result interpretation at runtime. Failure to establish this
    common contract before lowering is a source error at the call site, not a runtime signature
    choice. Each callable value preserves its own declared signature; the common invocation contract
-   is site-specific. **Open indirect-call questions:** Define restriction syntax and accepted type
-   kinds, and what constitutes sufficient proof of universal argument acceptance with one
-   representation. The site-specific rule above settles whether identical declared parameter
-   restrictions are required; the
+   is site-specific. **Open indirect-call questions:** Define accepted type kinds, proof
+   mechanisms, and remaining compatibility details without imposing an impossible
+   callee–argument cross-product. The site-specific rule above settles whether
+   identical declared parameter restrictions are required; the
    [indirect-call result design](superpowers/specs/2026-12-18-lang0-indirect-call-result-identity-design.md)
    settles the result-type requirement.
 
@@ -249,10 +258,10 @@ other body-bearing forms remains open.
    Declared parameter restrictions still apply to their bindings; this rule does not excuse
    independently invalid assignments.
 
-   Each parameter explicitly declares its accepted type beside its variable name instead of
+   Each parameter explicitly declares its accepted type after its variable name instead of
    deriving it only from uses or call sites. A fixed-width wide-value restriction identifies
-   the accepted width. CLIPS-style restriction subexpressions motivate the direction, but
-   their exact grammar, side of the name, and accepted type vocabulary remain open. The
+   the accepted width. The restriction is a bare source-type designator, not an enclosing
+   `(type ...)` form; its accepted type vocabulary and type-designator grammar remain open. The
    callee-local parameter binding retains the declaration as an invariant: each later `bind`
    must satisfy its type and any fixed wide width, and `replace-lane` preserves that width.
    In the initial design, each parameter restriction admits exactly one source type. Future
@@ -363,12 +372,13 @@ other body-bearing forms remains open.
    patterns. They denote floating-point values rather than ordinary symbol data.
    Runtime exception behavior beyond the mask rule and other precision-conversion rules
    remain open.
-   The inner result-declaration and external-declaration grammar, type vocabulary, other
-   type-to-footprint assignments, alias resolution, and other literal typing remain open. Cross-unit
-   function declarations compare resolved canonical source-type identity, not textual spelling:
+   Type vocabulary, other type-to-footprint assignments, alias declaration and resolution
+   mechanics, and other literal typing remain open. Cross-unit function declarations
+   compare resolved canonical source-type identity, not textual spelling:
    different spellings of one resolved type may match, while identical text resolving to different
-   types or equal register footprints alone do not suffice. Exact linkage and identity-resolution
-   mechanics remain open. The
+   types or equal register footprints alone do not suffice. A type alias is transparent
+   to canonical source-type identity, not a new nominal type. Exact linkage and
+   identity-resolution mechanics remain open. The
    [fixed result-footprint design](superpowers/specs/2026-12-18-lang0-fixed-result-footprint-design.md)
    details this mapping rule; the
    [exact body-result design](superpowers/specs/2026-12-18-lang0-exact-body-result-types-design.md)
@@ -378,8 +388,9 @@ other body-bearing forms remains open.
    locals uses an implicit activation link to that parent; no source operand supplies the link,
    and the call's explicit argument count and order stay unchanged. It requires the relevant
    parent activation to be live, does not create a first-class closure, and fixes no machine
-   register or frame representation. Other activation and register-frame behavior, and the
-   representation and lifetime of eligible first-class function values remain open.
+   register or frame representation. Other activation and register-frame behavior,
+   and the physical encoding and further lifetime rules for eligible first-class
+   function values remain open.
    An otherwise resolvable call with known arguments needs no separate evaluation-intent
    annotation to be evaluated at compile time; the function's result declaration remains
    mandatory. Its reached path must be fully evaluable without runtime-mandatory operations or
@@ -396,20 +407,24 @@ other body-bearing forms remains open.
    resolution. The
    [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md)
    identifies each source file as a translation unit. Layer 0 `global` is the translation-unit
-   declaration head: `constant` or `mutable` precedes the source type, which precedes the binding
-   name. Each declaration supplies a compile-time initializer whose result has that type. Mutable
+   declaration head: an optional `export` immediately follows `global`, then `constant` or
+   `mutable` precedes the source type, which precedes the binding name. An unmarked global
+   stays private. Each declaration supplies a compile-time initializer of the declared type. Mutable
    global updates preserve the declared type; neither initialization nor update inserts an
    implicit view or conversion. All defined fixed-width values are eligible when their global
    representation and lifetime are established, subject to existing exclusions for transient
    machine items.
    Each source-file unit has one instance per program execution for now, not per body entry;
    remaining declaration grammar, typed-cell operations and startup mechanics, physical
-   placement, and cross-unit linkage remain open. Globals are private to their source-file unit
-   unless an export marker appears on their `global` declaration; no separate export form is used.
-   Another unit declares an `import` at translation-unit level to refer to an export. Imports
-   permit a local alias and explicitly state the source type and `constant` or `mutable` status,
-   both of which must match the export. Their exact grammar, alias spelling, exporter
-   identification, other name-collision rules, and cross-unit type-identity mechanics remain open.
+   placement, and cross-unit linkage remain open. `export` belongs to the Layer 0 global
+   declaration, not a separate unit-level form. Another unit declares an `import` at
+   translation-unit level to refer to an export. The initial unaliased form is
+   `(import (from "shared.l0") mutable <source-type> ?*name*)`: the quoted source-file
+   path identifies the exporting unit explicitly, rather than searching by global name.
+   Imports permit a local alias and explicitly state the source type and `constant` or
+   `mutable` status, both of which must match the export. Path resolution, alias syntax,
+   other import operands and name-collision rules, and cross-unit type-identity mechanics
+   remain open. Revisit path-based unit naming if it causes problems or excessive wordiness.
    An imported global's local name, aliased or unchanged, cannot collide with a same-unit `global`
    declaration; neither shadows the other.
    `bind` may update an explicitly imported mutable global, subject to its declared type, and
@@ -425,7 +440,7 @@ other body-bearing forms remains open.
    unit is a required future abstraction feature, so downstream users need not know the
    originating unit.
 
-   Remaining import/export syntax and cross-unit body/function naming remain open. The initial
+   Remaining import alias syntax and cross-unit body/function naming remain open. The initial
    global contract assumes single-threaded access; concurrent behavior needs a separate design.
    Layer 0 typed persistent cells have fixed source types and program-execution identity;
    ordinary mutable global reads and `bind` updates use separate Layer 0 typed-cell read and
@@ -606,9 +621,10 @@ other body-bearing forms remains open.
     eager ordered body, with or without a source-visible name. `body` is the established head
     specifically for a branch-if's inline deferred taken body, not a general deferred-body form.
     Their optional `[name]` follows the head immediately. Functions use `routine [name]` followed
-    by a mandatory result declaration before typed parameters, with an optional
-    `(declare (register-layout ...))` header block before the function body. Finalize the
-    declaration's inner grammar, names in other body-bearing forms, conditional heads other than
+    by mandatory `(result <source-type-or-void> <register-count>)` before typed parameters,
+    with optional `(declare (register-layout ...))` before the body. `extern-routine` uses
+    the same header without a body. Finalize type designators and layout operands, names in
+    other body-bearing forms, conditional heads other than
     equal-condition `be`, remaining operand positions, and which scanner tokens are valid in each
     position. Assign the remaining constructs to language layers and identify the lower-layer
     capabilities they need; other example heads and selectors remain provisional. A general lazy

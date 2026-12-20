@@ -22,6 +22,15 @@ ordinal. Boolean `FALSE` has the 32-bit encoding `0x00000000`, and `TRUE` has
 `0x00000001`; normal completions must still yield a Boolean value, not merely a
 different one-register source type or a numeric 0/1 result.
 
+An eligible first-class function value is opaque and occupies one 32-bit register.
+Its source type carries the function's signature; its own value footprint is not
+the return footprint declared by that signature. If an eligible function value is
+returned, its value occupies `g0`. This does not expose a raw code address or
+specify its machine encoding, cross-unit linkage, or lifetime beyond the current
+eligibility rules. A nested function needing parent-local bindings is not eligible
+as a first-class value until a capture and lifetime contract exists; direct calls
+to it still use the implicit activation link.
+
 The following numeric source types are admitted as declared function results with
 fixed return-register footprints:
 
@@ -56,12 +65,14 @@ separate rule requiring the same source result type and footprint across possibl
 callees remains in force; it does not infer a common type from equal counts.
 
 ## Boundaries
-Apart from the address, Boolean, and numeric types assigned above, other accepted source
-result types and their individual type-to-footprint assignments remain open. Source type
-grammar provides a signature-bearing type for first-class function values, but this decision
-does not assign that type its own value representation or return footprint. Type-alias
-resolution, extended-real representation details beyond the `movre` transfer and zeroed
-upper half of `g2`, and the spelling of the explicit declaration also remain open.
+Apart from the address, Boolean, eligible first-class function values, and numeric types
+assigned above, other accepted source result types and their individual type-to-footprint
+assignments remain open. Function values have an opaque one-register footprint; their
+physical encoding and further lifetime rules remain open. Type aliases are transparent
+to canonical source-type identity, while their declaration and resolution mechanics
+remain open. Extended-real representation details beyond the `movre` transfer and
+zeroed upper half of `g2` remain open. The explicit declaration uses
+`(result <source-type-or-void> <register-count>)`.
 A result type without a single defined footprint cannot be admitted to this return contract
 until its representation is specified.
 
@@ -74,5 +85,7 @@ bare integral literal may take a compatible concrete type and width from the res
 instead of its ordinary word-width default, within its sign-determined category; see the
 [integral literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 Cross-unit function declarations compare resolved canonical source-type identities rather
-than textual type spellings or equal footprints. Identity-resolution and linkage mechanics,
-other literal typing, and function-type equivalence remain open.
+than textual type spellings or equal footprints. Signature-bearing function types are
+structurally equivalent when their resolved parameter types, argument transport, source
+result type (or `void`), and fixed return footprint match. Identity-resolution and
+linkage mechanics, and other literal typing, remain open.

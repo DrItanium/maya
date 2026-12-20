@@ -143,11 +143,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
 ## Current structural direction
 - Programmers write compact headed forms, rather than verbose internal `op`/`source`/`result`
   records. `routine` is the function-definition head. Its `[name]` immediately follows
-  the head, then its required result declaration precedes the parameter list. Each
-  parameter's type restriction appears immediately beside its variable; restriction
-  order and inner grammar remain open. An optional `(declare (register-layout ...))`
-  appears in the header after parameters and before body forms; the internal register
-  mapping remains open. The final form's value supplies the function's result when one exists.
+  the head, then required `(result <source-type-or-void> <register-count>)` precedes the
+  parameter list. Each parameter has a bare source-type designator after its variable,
+  as in `(?value <source-type>)`. An optional `(declare (register-layout ...))` appears
+  after parameters and before body forms; layout entries identify parameters by variable
+  name, while their exact inner syntax remains open. An `extern-routine` declares the same
+  header without a body. The final form's value supplies a routine result when one exists.
   When its final form is `void` or the body is empty, the routine has no return
   value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
   symbols; `FALSE` is not a general fallback for missing routine results or `void` forms.
@@ -171,12 +172,12 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   frame is not an alternative return transport. Every reachable normally completing value path
   must yield the declared source result type itself; a different type with the same footprint
   cannot satisfy it without an explicit source view or conversion yielding the declared type.
-  Matching return counts alone do not allow implicit bit reinterpretation by callers. Exact
-  result declaration grammar, remaining individual type-to-footprint assignments,
-  alias resolution, and other literal typing remain open. An explicitly obtained
-  mutable-global address has a distinct source address type and a fixed one-register,
-  32-bit footprint in `g0`; its type does not become ordinal just because the
-  footprint is equal. Ordinary bare integral literals default to a word-width
+  Matching return counts alone do not allow implicit bit reinterpretation by callers.
+  Type-designator grammar, remaining individual type-to-footprint assignments, alias
+  declaration and resolution mechanics, and other literal typing remain open. An
+  explicitly obtained mutable-global address has a distinct source address type and a
+  fixed one-register, 32-bit footprint in `g0`; its type does not become ordinal just
+  because the footprint is equal. Ordinary bare integral literals default to a word-width
   type: nonnegative values are 32-bit ordinal and negative values are
   32-bit integer. A directly final bare integral literal may instead take a compatible concrete
   result type and width if representable; this does not type nested literals through `bind` or
@@ -229,11 +230,14 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   callers need not initialize them, and parameter access uses only its own field.
 
   Argument transport is part of the function's call contract: its declared register layout,
-  sequential default, or default-only all-stack mode. An external declaration exposes that
+  sequential default, or default-only all-stack mode. An `extern-routine` exposes that
   contract when the body is unavailable, and a callable function value preserves it. Source type
   grammar provides a signature-bearing type for such values, recording parameter restrictions,
-  transport, source result type (or `void`), and fixed return footprint. Its spelling, equivalence,
-  and runtime representation remain open. An indirect call must have one known compatible
+  transport, source result type (or `void`), and fixed return footprint. Function types are
+  structurally equivalent when those resolved components match; aliases are transparent to
+  canonical type identity. An eligible function value itself occupies one opaque 32-bit
+  register, not a source-visible code address. Its type spelling, physical encoding,
+  and further lifetime rules remain open. An indirect call must have one known compatible
   transport contract across its possible callees before lowering; it does not choose a layout
   or install an adapter at runtime. Inner register-layout operands and how compatibility is
   established and checked remain open.
@@ -241,17 +245,18 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   More generally, an indirect call requires one statically usable invocation contract across its
   possible retained callees: parameter count and restrictions, argument transport, source result
   type (or `void`), and fixed return-register footprint. Declared parameter restrictions may differ
-  if every possible value of each argument on every reachable invocation path is provably accepted
-  by every possible retained callee's restriction for that parameter; overlapping restrictions
-  alone do not suffice. Each argument needs one representation accepted by all callees; one
-  transport contract, including layout or stack-block fields, and one usable result contract must
-  work without callee-specific conversion, adapter, layout, or result interpretation. Failure to
-  prove this before lowering is a source error at the call site. Each callable value preserves
-  its own declared signature; the common contract is site-specific. Every possible retained
-  callee must declare the same source result type (or all `void`) and fixed return footprint, even
-  if the result is ignored. Equal footprints do not suffice for different types; an explicit view
-  or conversion after the call cannot repair this mismatch. Exact restriction syntax, alias
-  resolution, function-type equivalence, other compatibility rules, and proof rules remain open.
+  if, on every reachable invocation, the actual retained callee accepts each actual argument
+  value. The proof may exploit correlations; impossible callee–argument combinations need
+  not be accepted. Overlap alone does not suffice. Each argument needs one representation
+  usable at the site; one transport contract, including layout or stack-block fields,
+  and one usable result contract must work without callee-specific conversion, adapter,
+  layout, or result interpretation. Failure to prove this before lowering is a source error
+  at the call site. Each callable value preserves its own declared signature; the common
+  contract is site-specific. Every possible retained callee must declare the same source
+  result type (or all `void`) and fixed return footprint, even if the result is ignored.
+  Equal footprints do not suffice for different types; an explicit view
+  or conversion after the call cannot repair this mismatch. Type-designator vocabulary,
+  alias-resolution mechanics, other compatibility rules, and proof mechanisms remain open.
   Cross-unit function declarations compare resolved canonical source-type identities, not textual
   spellings or shared register footprints. See the
   [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
@@ -267,10 +272,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   independently invalid assignments.
 
   Variadic parameters and explicit expansion require separate designs.
-  Parameter-list and result-type grammar remain open. Each parameter explicitly declares its
-  accepted type immediately beside its variable; a fixed-width wide-value restriction includes
-  its width. Initially one parameter restriction admits exactly one source type. The restriction's
-  side of the variable, precise CLIPS-inspired subform, and type vocabulary are not specified.
+  Type-designator and remaining parameter-list grammar remain open. Each parameter explicitly
+  declares its accepted type bare after its variable; a fixed-width wide-value restriction
+  includes its width. Initially one parameter restriction admits exactly one source type.
   Future differentiation of functions by input or return types remains open; method overloading
   is not introduced. The declaration stays invariant for the callee's parameter binding: later
   `bind` updates must meet the same type and fixed width. Ordinary locals may still change kinds
@@ -286,7 +290,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   mutable target before the value and yields the value supplied for writing.
   Target-type spellings and other viewable kinds remain open. A direct nested call uses an implicit
   activation link for live parent-local bindings, without an additional source argument or
-  first-class closure. Its machine representation and other activation details remain open.
+  first-class closure. Such a nested function is not first-class until capture and lifetime
+  rules are defined. Its link's machine representation and other activation details remain open.
 - A head is the initial symbol in a form, not an optional body name following it. `progn` is the
   established layer-0 head for an eager ordered body, whether anonymous or named; its optional
   `[name]` appears immediately after the head, before the ordered forms. It owns its body's bindings
@@ -504,18 +509,20 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   restoring an earlier snapshot. This leaves `lane` read-only and does not prescribe physical
   register allocation or lowering.
 
-Illustrative source, **not finalized grammar**. `<result-declaration>` and `<type-restriction>`
-stand in for required but incompletely specified syntax. The address operands follow
-the [effective-address draft](2026-12-05-lang0-mem-format-effective-address-arguments.md):
+Illustrative source, **not finalized type designators**. Result declarations use
+`(result <source-type-or-void> <register-count>)`; parameters use bare type designators
+after their variables. The address operands follow the
+[effective-address draft](2026-12-05-lang0-mem-format-effective-address-arguments.md):
 `abase` selects the current register-valued address, not the address of the variable's storage.
 
 ```lisp
-(routine [first-two] <result-declaration> ((?address <type-restriction>))
+(routine [first-two] (result <source-result-type> <register-count>)
+  ((?address <source-type>))
   (bind $?words (ldq (effective-address (abase ?address))))
   (addo (lane 0 ?words) (lane 1 ?words)))
 
-(routine [copy-quad] <result-declaration>
-  ((?source <type-restriction>) (?destination <type-restriction>))
+(routine [copy-quad] (result <source-result-type> <register-count>)
+  ((?source <source-type>) (?destination <source-type>))
   (stq (ldq (effective-address (abase ?source)))
        (effective-address (abase ?destination))))
 ```
@@ -564,10 +571,11 @@ and returns the loaded four-word value as the routine's result.
   and future wider widths remain open.
 - How are the settled left-to-right effect dependencies represented during lowering, including
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
-- `routine` is the settled function-definition head; its `[name]`, result declaration, typed
-  parameters, and optional `(declare (register-layout ...))` header block have settled order.
-  Specify their still-open inner grammar and register mappings. The value-then-address store
-  order is also settled.
+- `routine` and `extern-routine` are settled function heads; result declarations use
+  `(result <source-type-or-void> <register-count>)`, parameters use bare type designators
+  after variable names, and optional layout mappings identify variables by name.
+  Specify type-designator grammar and inner register mappings. The value-then-address
+  store order is also settled.
 - How are nonlocal bindings declared and resolved across a unit versus external linkage? How should
   the earlier `$?*…*` direct-register idea relate to the discussion's multifield-global convention?
 - Which [operand uses](2026-12-03-lang0-contracts.md#1-binding-versus-operand) still need a separate

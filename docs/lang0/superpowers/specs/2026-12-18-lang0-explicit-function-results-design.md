@@ -1,6 +1,7 @@
 # Lang0 explicit function result contracts — working design
-Status: Agreed source-level direction for discussion; the routine-header ordering is established,
-but its result-declaration and parameter-restriction grammar remain open.
+Status: Agreed source-level direction for discussion; the routine-header order, result form,
+bare parameter restriction, and external-declaration head are established. Type designators
+and some declaration details remain open.
 This design extends the
 [lang0 contracts](2026-12-03-lang0-contracts.md) and
 [structured-language draft](2026-12-02-i960-structured-language-design.md).
@@ -11,11 +12,17 @@ footprint. The declaration is required even when the function's body is availabl
 of the contract exposed for a function whose body is unavailable. A missing result declaration is
 a source error, not a request to infer the programmer's intent from final forms or call sites.
 The function-definition head is `routine`, immediately followed by its `[name]`. The mandatory
-result declaration precedes the parameter list; each parameter's type restriction appears
-immediately beside its variable. An optional `(declare (register-layout ...))` block follows
-the parameter list within the header, before body forms. The result-declaration grammar,
-the parameter restriction's side and grammar, register-mapping operands, external-declaration
-syntax, type vocabulary, and remaining individual type-to-footprint assignments remain open.
+result declaration is `(result <source-type-or-void> <register-count>)`, preceding the
+parameter list. For `void`, the count is `0`; for an admissible value type, it must match
+that type's fixed footprint. Each parameter has a bare source-type designator after its
+variable name, as in `(?value <source-type>)`; there is no enclosing `(type ...)` restriction
+form. An optional `(declare (register-layout ...))` block follows the parameter list within
+the header, before body forms. Its mappings identify parameters by variable name, not by
+position; the mapping operands and exact inner syntax remain open. A declaration with no
+body uses `extern-routine` instead of `routine` and exposes the same `[name]`, result,
+parameter, and optional layout header. It has no executable body; an empty `routine` is
+not an external declaration. Type-designator spellings, remaining parameter-list and
+external-declaration details, and other individual type-to-footprint assignments remain open.
 A declared Boolean result uses one 32-bit return register (`g0`). Boolean `FALSE` has the 32-bit
 encoding `0x00000000`, and `TRUE` has `0x00000001`, but Boolean remains distinct from an ordinal.
 Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`; binary64
@@ -68,18 +75,25 @@ a direct mutable global token, not an arbitrary expression. Its permissions and 
 remain open; ordinary global references do not themselves yield address values.
 
 ## Boundaries
-An external declaration must expose the same source result type (or `void`) and footprint to its
+An `extern-routine` must expose the same source result type (or `void`) and footprint to its
 callers as the function's definition. Across units, compare resolved canonical source-type
-identity, not textual type spelling or equal register footprints. Different spellings that
-resolve to the same type may match; identical spelling resolving to different types does not.
-Alias resolution, function-type equivalence, and cross-unit linkage mechanics remain open.
+identity, not textual type spelling or equal register footprints. A type alias is transparent:
+it names the same canonical source type rather than establishing a new nominal type.
+Different spellings that resolve to the same type may match; identical spelling resolving
+to different types does not. Signature-bearing function types are structurally equivalent
+when their resolved parameter types in order, argument transport, source result type
+(or `void`), and fixed return footprint match. Parameter variable names do not distinguish
+the types, but an explicit register layout still contributes its effective transport
+mapping. This equivalence concerns types, not the identity of callable functions.
+Alias declaration syntax, identity-resolution mechanics, and cross-unit linkage remain open.
 At an indirect call with more than one possible callee, the existing requirement for one usable
 site-specific result contract now requires the same declared source result type (or all `void`) and
 the same fixed footprint for every possible retained callee, even if the result is ignored. See the
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md). The type
-vocabulary, alias resolution, other literal typing, return representation beyond the existing
-register prefix, and the remaining routine header grammar remain open; its head and field order
-are established.
+vocabulary, alias declaration and resolution mechanics, other literal typing, and return
+representation beyond the existing register prefix remain open. The result form, bare
+parameter-restriction placement, and external-declaration head are established; exact inner
+register-layout syntax and remaining declaration details are not.
 
 Automatic compile-time evaluation of an eligible call still needs no separate **evaluation-intent**
 annotation. That is distinct from the required result declaration on every function.

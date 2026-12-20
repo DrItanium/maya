@@ -702,11 +702,13 @@ addresses.
 ## 5. Function-call source shape
 **Direction established for function definitions:** `routine` is the function-definition
 head, not just an illustrative spelling. Its `[name]` immediately follows the head.
-The required result declaration, specifying source result type (or `void`) and fixed
-return-register footprint, precedes the parameter list. Each parameter has its
-explicit type restriction immediately beside its variable name. The restriction's
-side of the name, the type vocabulary, the result declaration's internal grammar,
-and the remaining parameter-list syntax are open.
+The required `(result <source-type-or-void> <register-count>)` declaration precedes the
+parameter list. `void` requires count `0`; a value type requires its fixed count. Each
+parameter has one bare source-type designator after its variable, as in
+`(?value <source-type>)`, without an enclosing `(type ...)` restriction form.
+The type-designator vocabulary and remaining parameter-list syntax remain open.
+An `extern-routine` uses the same header without a body to declare an external function;
+an empty `routine` is not an external declaration.
 
 An explicit argument-register layout, when present, is declared in an optional
 `(declare (register-layout ...))` block in the function header, after the parameter
@@ -714,8 +716,9 @@ list and before body forms. `declare` and its nested `register-layout` head are
 established for this purpose; the register-mapping operands remain open. Omission
 retains the established sequential register placement and default-only all-stack
 fallback. No call-site layout annotation exists: only the function's contract determines
-transport, without an alternate call-site layout. External declarations must expose the
-same transport contract.
+transport, without an alternate call-site layout. Mappings identify parameters by
+variable name rather than position; their exact inner syntax remains open.
+`extern-routine` declarations must expose the same transport contract.
 
 **Direction established:** Lang0 exposes one `call` operation for both a named function and a
 variable holding an eligible callable function value: `(call [function] <arguments>...)` or
@@ -781,26 +784,36 @@ remaining runtime argument-expression code in written expression order, not regi
 The declared layout does not change source argument order or evaluation order.
 
 Argument transport is part of the function's call contract: its declared register layout,
-sequential default, or default-only all-stack mode. An external declaration exposes this contract
-when the body is unavailable; a callable function value preserves it without prescribing a runtime
-representation. An indirect call must have one known compatible transport contract across its
-possible callees before lowering; it does not select a layout or install an adapter at runtime.
+sequential default, or default-only all-stack mode. An `extern-routine` exposes this contract
+when the body is unavailable; a callable function value preserves it. Its source value is
+an opaque 32-bit one-register value, not a source-visible machine address; its physical
+encoding remains open. An indirect call must have one known compatible transport contract
+across its possible callees before lowering; it does not select a layout or install an adapter
+at runtime.
 The inner layout operands and how transport compatibility is established and checked remain open.
 
 **Direction established for first-class function types:** Source type grammar provides a
 signature-bearing type for a function value, carrying its declared parameter restrictions,
 argument transport, source result type (or `void`), and fixed return footprint. The type's
-spelling, equivalence rules, and runtime representation remain open; it does not provide
-captured parent-local state for a nested function.
+spelling remains open. These types are structurally equivalent when their resolved
+parameter types in order, argument transport, source result type (or `void`), and fixed
+return footprint match. Parameter variable names do not distinguish function types;
+an explicit layout's effective transport mapping does. An eligible function value
+occupies one opaque 32-bit register, independently of the return footprint of the
+function it names. It is not a raw source-level code address. A nested function that
+reads parent-local bindings is ineligible as a first-class value until a capture and
+lifetime contract exists; a direct nested call retains its implicit activation link.
+Further eligible-value lifetime rules and physical encoding remain open.
 
 **Direction established for indirect-call signatures:** An indirect call requires one statically
 usable invocation contract across its possible retained callees before lowering: parameter count
 and restrictions, argument transport, source result type (or `void`), and fixed return-register
-footprint. The callees need not declare identical parameter restrictions if every possible value
-of each argument on every reachable invocation path can be proven to satisfy every possible
-retained callee's corresponding restriction. A nonempty intersection of restrictions alone does
-not prove the call safe. All possible callees must accept the same representation for each argument
-and the same transport, including register layout or stack-block field placement. All possible
+footprint. The callees need not declare identical parameter restrictions if, on every reachable
+invocation, the actual retained callee accepts the actual value of each corresponding argument.
+The proof may use correlations between the retained callee and arguments; impossible
+combinations need not be accepted. A nonempty intersection of restrictions alone does
+not prove the call safe. One representation per argument and one transport contract
+must work at the site, including register layout or stack-block field placement. All possible
 retained callees must declare the same source result type (or all `void`) and the same fixed
 return-register footprint, even when the call result is ignored. Equal footprints do not make
 different source types interchangeable; a later view or conversion cannot repair the call-site
@@ -810,8 +823,8 @@ site, not a runtime choice among signatures.
 Each callable function value still preserves its own declared signature; the common invocation
 contract belongs to this call site, not to the function value's declaration. Each restriction
 admits one source type in the initial design; two different restrictions still require the
-universal argument-acceptance proof above. Exact restriction syntax, function-type equivalence,
-other compatibility rules, and proof mechanisms remain open. The
+reachable-invocation acceptance proof above. Type-designator vocabulary, other compatibility
+rules, and proof mechanisms remain open. The
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md)
 details the result-type requirement.
 
@@ -852,12 +865,13 @@ not initialize padding, and callee parameter access reads only the corresponding
 This does not specify an optional padding-initialization mechanism.
 
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
-type of argument value it accepts beside its variable name; the compiler/interpreter does not infer
+type of argument value it accepts after its variable name; the compiler/interpreter does not infer
 the entire call contract solely from uses within the body or from call sites. If it accepts a
 fixed-width wide value, its restriction identifies the accepted width. A wide value and a
 multifield remain different kinds regardless of `?name` or `$?name` spelling. Type restrictions
-in CLIPS functions and methods motivate the source direction, but no particular restriction form,
-side of the name, or vocabulary is established here. At a call, each argument must meet its
+in CLIPS functions and methods motivate the source direction, but this restriction is a bare
+source-type designator after the variable name; its accepted type vocabulary and inner type
+grammar remain open. At a call, each argument must meet its
 corresponding parameter's declared restriction; the variable token's spelling does not imply
 conversion or expansion.
 Initially, one parameter restriction admits exactly one source type. Differentiating functions
@@ -885,8 +899,8 @@ including signaling NaNs, without floating-point arithmetic or invalid-operation
 behavior at view time. `bit-view` and `convert` take the target type first; `write-through`
 takes the viewed mutable target before the value and yields the value written. Target-type
 spellings and other supported type kinds remain open. This does not add CLIPS-style method
-overloading. Accepted type vocabulary, restriction grammar and side of the variable, remaining
-proof criteria for indirect calls, inner layout operands and checking details, and return details
+overloading. Accepted type vocabulary and type-designator grammar, remaining proof
+mechanics for indirect calls, inner layout operands and checking details, and return details
 beyond the fixed footprint and declared source result type remain open. Each admissible source
 result type has exactly one return-register footprint; a declared count inconsistent with that
 type is a source error at the function declaration, not a call-site choice. `void` uses zero
@@ -913,12 +927,12 @@ operand or declared parameter. The link is not a first-class closure and has no 
 frame, or machine lowering here. Other activation details, precise relocations, range handling,
 address representation, and cross-unit connection remain open.
 
-**Still to settle:** Specify parameter-restriction syntax and accepted type kinds, the result
-declaration's inner grammar, other individual type-to-footprint assignments, remaining
-type-compatibility rules, cross-unit identity-resolution and linkage mechanics, remaining
-activation-link lowering, register-layout operands and remaining stack-block details, other
-register preservation, proof criteria for indirect calls, function-value lifetime, and details of
-dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
+**Still to settle:** Specify type-designator syntax and accepted type kinds, other individual
+type-to-footprint assignments, remaining type-compatibility rules, type-alias declaration
+and cross-unit identity-resolution and linkage mechanics, remaining activation-link lowering,
+register-layout operands and remaining stack-block details, other register preservation,
+proof mechanisms for indirect calls, function-value lifetime and physical encoding, and details
+of dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
 argument expansion remain separate deferred designs. The typed-value draft sketches viewing
 and conversion; their heads and operand orders are set, while target-type spellings and
 remaining accepted operands remain open.
