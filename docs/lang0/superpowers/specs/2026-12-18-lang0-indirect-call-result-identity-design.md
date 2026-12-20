@@ -33,6 +33,34 @@ the retained callee and argument values; it need not accept impossible combinati
 representation, transport contract, and result contract must still work at the call site, with no
 callee-specific adapter or runtime result interpretation.
 
+## Worked call-site result checks
+Each row checks one call site, not a complete function definition. Assume the possible callees
+are distinct eligible first-class functions with zero parameters and the same default argument
+transport. Their declarations and bodies are otherwise valid, except for the explicit declaration
+error row. `?target` is an unannotated local holding the retained callee when the target is
+evaluated; its earlier bindings need not have the same function signature. Angle-bracketed type
+names are descriptive placeholders, not established type-designator syntax. "Accept" concerns
+the result contract only; independent diagnostics and other call requirements still apply.
+
+| Possible retained callee result declarations | Use at this site | Result-contract check |
+| --- | --- | --- |
+| Two distinct callees each declare `(result <32-bit-ordinal-type> 1)` | `(call ?target)` | Accept: either returns the same source type in `g0`. |
+| One declares `(result <64-bit-ordinal-type> 2)`; the other declares `(result <alias-of-64-bit-ordinal> 2)` | `(call ?target)` | Accept if the alias resolves to that same canonical type; both use `g0`–`g1`. |
+| Two distinct callees each declare `(result void 0)` | Standalone `(call ?target)` | Accept: neither returns a value or defines a return register. |
+| One declares `(result <32-bit-ordinal-type> 1)`; the other `(result <32-bit-integer-type> 1)` | Ignored `(call ?target)` | Call-site error: the shared `g0` footprint does not equate ordinal and integer. |
+| One declares `(result <Boolean-type> 1)`; the other `(result <32-bit-ordinal-type> 1)` | `(discard (call ?target))` | Call-site error: discarding the value cannot supply a common result type. |
+| One declares `(result <64-bit-ordinal-type> 2)`; the other `(result <binary64-type> 2)` | `(call ?target)` | Call-site error: equal widths and `g0`–`g1` do not permit result reinterpretation. |
+| One declares `(result void 0)`; the other `(result <32-bit-ordinal-type> 1)` | Ignored `(call ?target)` | Call-site error: a `void` callee cannot alternate with a value-returning callee. |
+| An earlier binding of `?target` held a function returning Boolean; only a function declaring `(result <32-bit-ordinal-type> 1)` can reach this site | `(call ?target)` | Accept: the earlier unreachable-at-this-site callee does not enter this site's result proof. |
+| One possible callee declares `(result <64-bit-ordinal-type> 1)` | `(call ?target)` | Declaration error before the call-site check: that type requires two registers. |
+
+In the first seven rows, both listed callees can reach the site when its target is evaluated.
+The eighth row instead contrasts an earlier binding with the callee that can actually reach this
+site; it does not claim that incompatible function signatures are forbidden in an unannotated
+local. A view or conversion applied after a call cannot repair any of the call-site errors above.
+The final row distinguishes a callee's invalid result declaration from an otherwise valid
+declaration that fails a multi-callee call-site identity check.
+
 ## Boundaries
 The type vocabulary and mechanics for declaring aliases and resolving type names to canonical
 source-type identities remain open. An alias denotes its resolved canonical type; different
