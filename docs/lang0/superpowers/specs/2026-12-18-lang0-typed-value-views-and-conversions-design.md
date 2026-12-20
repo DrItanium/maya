@@ -130,8 +130,14 @@ positive or negative infinity to infinity with the same sign in the target forma
 Binary32-to-binary64 conversion of a quiet NaN preserves its 23-bit fraction
 at corresponding significance and appends 29 zero low-order fraction bits in
 binary64, retaining its quiet bit and payload rather than using a canonical
-source NaN. Its NaN sign and other exceptional effects, and other pairs'
-quiet-NaN payload rules, remain open.
+source NaN. Its sign is preserved. A binary32 signaling NaN is quieted by this
+conversion, sets the floating invalid-operation flag under the established
+mask rather than faulting, and retains its sign. Its fraction bits keep their
+corresponding significance, the binary64 quiet bit is set, and 29 zero
+low-order fraction bits are appended. Neither case substitutes a designated
+source NaN. This sign guarantee is specific to conversion; arithmetic NaN
+results have an unspecified sign. Other exceptional effects and other pairs'
+quiet-NaN payload rules remain open.
 When a finite runtime operand exceeds the destination range or a nonzero finite
 operand rounds to zero, its result, flags, and faults are deferred to the pair's or
 instruction's contract; source-decimal overflow and underflow errors do not decide
@@ -190,7 +196,7 @@ with mismatched result declarations valid or introduce callee-specific adapters.
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.
 - Finish binary32-to-binary64 exceptional behavior and lowering beyond its finite
-  exact-value/no-new-flags guarantee and quiet-NaN payload rule, then specify other
+  exact-value/no-new-flags guarantee and quiet/signaling-NaN rules, then specify other
   legal conversion pairs, signedness and numeric meanings, rounding for other
   conversion kinds, finite runtime overflow and nonzero-to-zero underflow behavior,
   other quiet-NaN payload conversions, and possible machine faults or other effects.

@@ -19,8 +19,11 @@ the bare literal, rather than a suffix, general ascription, or implicit conversi
 Initial supported types have defined result footprints: 32-, 64-, 96-, and 128-bit
 ordinals and a 32-bit integer. Narrower types, wider signed integers, and concrete
 type-designator spellings remain open. This does not change the defaults or the
-direct-final bare-literal exception below, or independently decide whether the wrapper
-may change a bare literal's category.
+direct-final bare-literal exception below. The explicit wrapper may give a
+representable nonnegative literal the 32-bit integer type:
+`(integral-literal <32-bit-integer-type> 7)` is valid with a placeholder type
+designator. The bare `7` remains ordinal by default, and the category-preserving
+direct-final rule does not silently give a bare `7` an integer type.
 
 An ordinary bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source value.
 A 32-bit floating-point value uses the IEEE 754 binary32 format when explicitly selected.
@@ -75,11 +78,17 @@ or negative infinity, the destination is infinity with the same sign in the targ
 Binary32-to-binary64 conversion of a quiet NaN preserves the binary32 fraction bits
 at corresponding significance and appends 29 zero low-order fraction bits to form
 the binary64 fraction. This retains the quiet bit and payload rather than substituting
-the designated source NaN. NaN sign and other exceptional effects remain open;
-other directed pairs need their own payload contracts. For finite runtime values that exceed
-the destination's range or round from
-nonzero to zero, results, flags, and faults remain deferred to per-pair or instruction
-contracts. The source errors for finite decimal text do not establish runtime
+the designated source NaN. Its sign bit is preserved. A binary32 signaling NaN
+is quieted by the conversion, sets the floating invalid-operation flag under
+the established mask rather than faulting, and preserves its sign. Its fraction
+bits remain at corresponding significance; the binary64 quiet bit is set and
+29 zero low-order fraction bits are appended. This retains its payload instead
+of substituting a designated source NaN. Unlike these conversions, the sign
+of an arithmetic NaN result remains unspecified. Other exceptional effects and
+other directed pairs' payload contracts remain open. For finite runtime values
+that exceed the destination's range or round from nonzero to zero, results,
+flags, and faults remain deferred to per-pair or instruction contracts.
+The source errors for finite decimal text do not establish runtime
 conversion outcomes. Other exceptional-value conversion behavior remains open.
 
 If rounding a finite decimal literal directly to its selected format would overflow to
@@ -211,9 +220,10 @@ Neither rule defines a source spelling for signaling NaNs.
 
 ## Boundaries
 Ordinal widths of 32, 64, 96, and 128 bits and the 32-bit integer type have established function
-result footprints. Type names, additional admissible widths, category-changing wrapper
-behavior, and the treatment of unsupported wider values remain open. The wrapper uses
-`(integral-literal <source-type> <bare-integral-literal>)` for the types above.
+result footprints. Type names, additional admissible widths, other wrapper type
+permissions, and the treatment of unsupported wider values remain open. The wrapper
+uses `(integral-literal <source-type> <bare-integral-literal>)` for the types above
+and permits representable nonnegative literals as 32-bit integers.
 For floating-point literals, other diagnostics, other special-value spellings, remaining
 exceptional operation behavior, other widths, and explicit precision-change rules beyond
 runtime rounding remain open. The binary32, binary64, and Intel 80-bit extended formats

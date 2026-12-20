@@ -68,8 +68,10 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   `(integral-literal <source-type> <bare-integral-literal>)`, not a suffix,
   general ascription, or implicit conversion. Initial supported types are
   32-, 64-, 96-, and 128-bit ordinals and a 32-bit integer with defined
-  result footprints; concrete type names and category-changing behavior
-  remain open. Bare defaults and direct-final result typing are unaffected.
+  result footprints; concrete type names remain open. The explicit wrapper
+  permits a representable nonnegative literal as a 32-bit integer, for example
+  `(integral-literal <32-bit-integer-type> 7)`. Bare defaults and the
+  category-preserving direct-final rule are unaffected.
   Designated source symbols provide explicit positive and negative infinity and
   quiet NaN values in binary32, binary64, and Intel 80-bit extended real. Bare
   `POSITIVE-INFINITY` and `NEGATIVE-INFINITY` denote the respective binary64 values;
@@ -100,8 +102,13 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Supported conversions of zero preserve its sign, and those of infinity preserve
   its sign and infinity value in the target format. Binary32-to-binary64 conversion
   of a quiet NaN retains its 23 fraction bits at corresponding significance,
-  appending 29 zero low-order fraction bits in binary64. NaN sign and other
-  exceptional effects, and other pairs' payload rules, remain open.
+  appending 29 zero low-order fraction bits in binary64 and preserving its sign.
+  A signaling NaN is quieted by conversion and sets the floating invalid-operation
+  flag under the established mask rather than faulting. Its fraction bits keep
+  corresponding significance, the binary64 quiet bit is set, 29 zero low-order
+  bits are appended, and its sign is preserved. This does not fix arithmetic
+  NaN result signs. Other exceptional effects and other pairs' payload rules
+  remain open.
   Finite runtime overflow and nonzero-to-zero underflow have deferred result,
   flag, and fault behavior, distinct from source-decimal errors.
   The explicit conversion is target-first

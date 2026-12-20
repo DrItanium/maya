@@ -371,7 +371,11 @@ rather than inferred for the whole catalog.
   pair's contract. Finite binary32-to-binary64 conversion yields the exact numerical
   value, including subnormals, without newly setting floating-status flags. A quiet
   NaN retains its binary32 fraction bits at corresponding significance with 29
-  zero low-order bits appended in binary64. NaN sign, other exceptional effects,
+  zero low-order bits appended in binary64, preserving its sign. A signaling
+  NaN is quieted, sets the floating invalid-operation flag under the established
+  mask rather than faulting, and preserves its sign and fraction bits at corresponding
+  significance with the destination quiet bit set and 29 zero low-order bits appended.
+  Arithmetic NaN result signs remain unspecified. Other exceptional effects
   and machine lowering remain open; denormal operands may fault on the i960MC
   with normalizing mode clear. Other conversion pairs are not implicitly legal.
 - `write-through` changes the original mutable location's bits through the view
@@ -404,9 +408,11 @@ rather than inferred for the whole catalog.
 ### `integral-literal` — explicitly typed integral literal
 - `(integral-literal <source-type> <bare-integral-literal>)` puts the type before
   the bare literal. Initial supported types are 32-, 64-, 96-, and 128-bit ordinals
-  and a 32-bit integer with defined result footprints. Concrete type spellings,
-  category-changing behavior, and exact language layer remain open. Bare integral
-  defaults and the direct-final result-declaration exception remain unchanged;
+  and a 32-bit integer with defined result footprints. Concrete type spellings
+  and exact language layer remain open. An explicit wrapper may give a
+  representable nonnegative literal a 32-bit integer type, as in
+  `(integral-literal <32-bit-integer-type> 7)`. Bare integral defaults and the
+  category-preserving direct-final result-declaration exception remain unchanged;
   this is not an implicit conversion or general type-ascription form. See the
   [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 

@@ -380,10 +380,14 @@ an ordinary consumer does not silently widen an unrepresentable literal. Explici
 integral literals use `(integral-literal <source-type> <bare-integral-literal>)`, with
 the type first, rather than suffixes or a general ascription. Initial supported types
 are 32-, 64-, 96-, and 128-bit ordinals and a 32-bit integer; concrete type spellings
-and category-changing wrapper behavior remain open. The scanner distinguishes
-floating-point literals from integral literals, regardless of sign. An ordinary
-bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source
-value, not an ordinal or integer. An explicitly selected 32-bit floating-point value
+remain open. The explicit wrapper permits a representable nonnegative literal
+to use the 32-bit integer type, as in
+`(integral-literal <32-bit-integer-type> 7)` with a placeholder type spelling.
+Bare defaults and their category-preserving direct-final exception remain unchanged.
+The scanner distinguishes floating-point literals from integral literals,
+regardless of sign. An ordinary bare floating-point literal defaults to a
+64-bit IEEE 754 binary64 source value, not an ordinal or integer. An explicitly
+selected 32-bit floating-point value
 uses IEEE 754 binary32. Explicitly selected `extended real` uses the Intel 80-bit extended
 floating-point format. A directly final bare floating-point literal retains its binary64
 type; its function's result declaration does not choose another width, even when the value
@@ -419,11 +423,15 @@ A supported floating-format conversion of positive or negative zero preserves it
 a supported conversion of positive or negative infinity yields infinity with the same
 sign in the target format. Binary32-to-binary64 conversion of a quiet NaN preserves
 its fraction bits at corresponding significance and appends 29 zero low-order
-fraction bits, retaining its quiet bit and payload. NaN sign and other exceptional
-effects, and other pairs' payload rules, remain open. Finite runtime values
-too large for the destination or rounding from nonzero to zero have deferred
-result, flag, and fault contracts; source-decimal overflow and underflow errors
-do not apply to conversions.
+fraction bits, retaining its quiet bit, payload, and sign. A binary32 signaling NaN
+is quieted by conversion and sets the floating invalid-operation flag under the
+established mask rather than faulting. Its fraction bits retain corresponding
+significance, the binary64 quiet bit is set, and 29 zero low-order fraction bits
+are appended; its sign is preserved. Arithmetic NaN result signs remain
+unspecified. Other exceptional effects and other pairs' payload rules remain open.
+Finite runtime values too large for the destination or rounding from nonzero
+to zero have deferred result, flag, and fault contracts; source-decimal
+overflow and underflow errors do not apply to conversions.
 Target-type spellings and other exceptional cases remain open; `convert` puts its target first.
 
 If the selected-format rounding of a finite decimal would overflow to infinity, the

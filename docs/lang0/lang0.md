@@ -316,6 +316,9 @@ other body-bearing forms remains open.
    integral literals use `(integral-literal <source-type> <bare-integral-literal>)`, not a
    suffix, general ascription, or implicit conversion. Initially supported types have
    defined result footprints: 32-, 64-, 96-, and 128-bit ordinals and a 32-bit integer.
+   The explicit wrapper may give a representable nonnegative literal a 32-bit integer
+   type, as in `(integral-literal <32-bit-integer-type> 7)`; this does not change the
+   ordinal default or category-preserving direct-final rule for bare literals.
    Concrete type-designator spellings and further types remain open. Floating-point
    literals are separately recognizable and ordinarily default to IEEE 754 binary64;
    explicitly selected 32-bit floating-point values use IEEE 754 binary32, and explicitly
@@ -351,11 +354,17 @@ other body-bearing forms remains open.
    A supported conversion of zero preserves its sign, and a supported conversion
    of infinity yields infinity with the same sign in the target format. Binary32-to-binary64
    conversion of a quiet NaN retains its 23 fraction bits at corresponding significance,
-   appending 29 zero low-order fraction bits in binary64. NaN sign and other exceptional
-   effects, and other pairs' payload conversions, remain open. Results, flags, and
-   faults for finite runtime conversion overflow or nonzero-to-zero underflow are
-   deferred; source-decimal errors do not determine them. The target-first `convert`
-   form is established, but target-type spellings and other exceptional cases remain open.
+   appending 29 zero low-order fraction bits in binary64 and preserving its sign.
+   A signaling NaN instead becomes quiet and sets the floating invalid-operation flag
+   under the established mask rather than faulting. Its binary32 fraction bits are
+   retained at corresponding significance, the destination quiet bit is set, 29 zero
+   low-order bits are appended, and its sign is preserved. This conversion rule does
+   not change the separate unspecified-sign rule for arithmetic NaN results.
+   Other exceptional effects and other pairs' payload conversions remain open.
+   Results, flags, and faults for finite runtime conversion overflow or
+   nonzero-to-zero underflow are deferred; source-decimal errors do not determine
+   them. The target-first `convert` form is established, but target-type spellings
+   and other exceptional cases remain open.
    A finite decimal literal whose
    selected-format rounding would overflow to infinity is a source error, not
    an infinity or an implicitly widened value. An extended-real literal must be
