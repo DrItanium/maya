@@ -453,10 +453,10 @@ named `progn`, without granting the branch-if itself a forward named destination
 (progn
   (be (cc (cmpi ?left ?right))
       (body
-        (store ?matched (address-value ?out))
+        (st ?matched (effective-address (abase ?out)))
         (b [after])))
   (progn [after]
-    (store ?marker (address-value ?trace)))
+    (st ?marker (effective-address (abase ?trace))))
   (progn))
 ```
 
@@ -478,10 +478,10 @@ active body, while only the selected arm branches forward:
   (progn [retry]
     (be (cc (cmpi ?left ?right))
         (body (b [after])))
-    (store ?miss (address-value ?out))
+    (st ?miss (effective-address (abase ?out)))
     (b [retry]))
   (progn [after]
-    (store ?hit (address-value ?out)))
+    (st ?hit (effective-address (abase ?out))))
   (progn))
 ```
 
@@ -500,18 +500,19 @@ is unused, without first entering a selected branch-if arm:
   (bind ?x 42)
   (progn [first]
     (b [after]))
-  (store ?x (address-value ?out))
+  (st ?x (effective-address (abase ?out)))
   (progn [after]
-    (store ?x (address-value ?trace)))
+    (st ?x (effective-address (abase ?trace))))
   (progn))
 ```
 
-Assuming the address operands are available, `[first]` transfers directly to `[after]`, skipping
-the middle store on that path. `[after]` reads the already established enclosing `?x` and executes
-for effects; the final empty `progn` makes the enclosing result `void`. The branch does not
-complete `[first]` normally or turn `[after]` into a call. The store skipped on every valid path
-here receives the existing unreachable-form warning; an alternate valid route could make it
-reachable. The `store` and `address-value` spellings are illustrative.
+Assuming `?out` and `?trace` have usable register-valued address results, `[first]` transfers
+directly to `[after]`, skipping the middle store on that path. `[after]` reads the already
+established enclosing `?x` and executes for effects; the final empty `progn` makes the enclosing
+result `void`. The branch does not complete `[first]` normally or turn `[after]` into a call.
+The store skipped on every valid path here receives the existing unreachable-form warning; an
+alternate valid route could make it reachable. `st` is working instruction notation; the inline
+`effective-address` and `abase` fields use the established EFA shape.
 
 ## Entry past a required binding
 A body name being visible does not make every path to its entrance valid. In the following

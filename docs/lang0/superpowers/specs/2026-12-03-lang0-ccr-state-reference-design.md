@@ -82,15 +82,15 @@ must satisfy the fixed-target proof and do not request dynamic instruction re-en
 (progn
   (be (cc (cmpo ?left ?right))
       (body
-        (store ?equal-value (address-value ?out))
+        (st ?equal-value (effective-address (abase ?out)))
         (b [after])))
   (bind ?comparison (cmpi ?left ?right))
   (be (cc ?comparison)
       (body
-        (store ?equal-value (address-value ?out))
+        (st ?equal-value (effective-address (abase ?out)))
         (b [after])))
   (progn [after]
-    (store ?after-value (address-value ?marker)))
+    (st ?after-value (effective-address (abase ?marker))))
   (progn))
 ```
 
@@ -104,6 +104,9 @@ illustrative, not required for a valid forward exit. These examples do **not** d
 names for the taken bodies. The head does not define a general lazy ordered-body form. An ordinary
 bare symbol remains a symbol value, not an implicit label; reserved `TRUE` and `FALSE` are Boolean
 values.
+
+Here and in the examples below, `st` is working instruction notation; address variables used in
+`abase` are assumed to have usable register-valued results, not constant-valued literals.
 
 In contrast, a bare `(cmpo ?left ?right)` as a discarded body form is invalid even though the
 hardware would write AC.cc. Binding that result without ever using `(cc ?comparison)` as a
@@ -163,14 +166,14 @@ Successive tests are written in execution order and name the same earlier CCR va
   (bind ?comparison (cmpi ?left ?right))
   (be (cc ?comparison)
       (body
-        (store ?equal-value (address-value ?out))
+        (st ?equal-value (effective-address (abase ?out)))
         (b [after])))
   (bg (cc ?comparison)
       (body
-        (store ?greater-value (address-value ?out))
+        (st ?greater-value (effective-address (abase ?out)))
         (b [after])))
   (progn [after]
-    (store ?after-value (address-value ?marker)))
+    (st ?after-value (effective-address (abase ?marker))))
   (progn))
 ```
 
@@ -180,6 +183,8 @@ body and reaches `bg` as the next sibling form. `bg` tests the same C0 through a
 `(cc ?comparison)`; neither branch has produced or forwarded a CCR value. If neither test is taken,
 ordinary sequencing reaches `[after]`. The compiler may use the failed `be` test to reason about
 reachability, but cannot replace explicit source control flow or infer an ambient CCR value.
+
+`bg` is a provisional conditional-head illustration; only `be` and `bne` are established here.
 
 The `be` instruction consumes the CCR reference by **performing its test**, regardless of whether
 the branch is taken. Its fallthrough can represent the remaining conditions the program does not
@@ -296,11 +301,12 @@ exists as a binding, but the second compare replaces its physical AC.cc state:
 
 ```lisp
 (bind ?first (cmpo ?a ?b))
+(discard (teste (cc ?first)))
 (bind ?second (cmpi ?c ?d))
-(bind ?tested (teste (cc ?second)))
+(discard (teste (cc ?second)))
 (be (cc ?first)
     (body
-      (store ?value (address-value ?out))
+      (st ?value (effective-address (abase ?out)))
       (b [after]))) ; invalid: AC.cc belongs to ?second
 (progn [after] ?value)
 (progn)
@@ -311,9 +317,10 @@ provisional. It does not change the AC.cc state established by `?second` or make
 CCR-valued. The compiler must not replay `?first`'s defining expression tree to restore its CCR
 state: its operands or nested expressions may have effects, and repeating them later may be invalid.
 It must not silently change the branch to use `?second` either. The error concerns the attempted
-use of the stale reference; an unused CCR-only binding would separately be an error, never a reason
-to replay its expression. Any future *explicit* save/restore operation would require its own
-contract and real instructions, unlike `(cc ...)` selection.
+use of the stale reference: both comparisons already have qualifying tests. An unused CCR-only
+binding would separately be an error, never a reason to replay its expression. Any future
+*explicit* save/restore operation would require its own contract and real instructions, unlike
+`(cc ...)` selection.
 
 ### Worked CCR-version traces
 The arrows below denote execution order of sibling forms, not a new source operator. The
