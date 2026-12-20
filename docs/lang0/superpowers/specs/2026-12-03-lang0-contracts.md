@@ -218,18 +218,21 @@ warn. The warning does not change the selected mode or make the source invalid.
 **Deferred:** No general address-value selector has a specified use outside EFA at present. A
 future operation that converts a symbol or named body to a machine address would require its own
 rules for resolution, representation, and validity; this discussion does not add one or make a body
-reference a raw address. Layer 0 `address-of-global` explicitly obtains a mutable global's address,
-requiring stable addressable backing when used; constants are not eligible. Its operand syntax and
-lowering remain open, but its result-type and return-footprint rules are established.
+reference a raw address. Layer 0 `(address-of-global ?*name*)` takes a direct global-variable token
+to obtain a mutable global's address, not an arbitrary expression. This requires stable addressable
+backing when used; constants are not eligible. Lowering remains open, but the result-type and
+return-footprint rules are established.
 
 An explicitly imported mutable global is also eligible when the exporter supplies stable
 addressable backing: the address identifies that exporting unit's binding, not a copy. Its
-operand syntax, permissions, and cross-unit lowering remain open. The explicit result has a
+permissions and cross-unit lowering remain open. The explicit result has a
 distinct address source type, not an ordinal, and a fixed one-register, 32-bit footprint; a
 function declaring that type and footprint may return it in `g0`. It remains valid for the
 originating unit instance's program-execution lifetime and exposes shared binding access, not
 a re-export of the global's name. Two address values may be tested for equality by location
-without conversion to ordinals; address ordering and subtraction are unsupported for now.
+without conversion to ordinals. Address equality has its own source head, distinct from Layer 1
+Boolean equality; its spelling and layer remain open. Address ordering and subtraction are
+unsupported for now.
 No designated null address value exists. Despite their equal footprint, address and ordinal
 do not permit bitwise views in either direction without a further contract. Ordinary integer
 and ordinal arithmetic does not accept addresses. Ordinary global references are not storage

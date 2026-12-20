@@ -87,11 +87,12 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    Layer 0 `address-of-global` explicitly obtains a mutable global's address and produces a
    distinct address source type rather than an ordinal, although each has a one-register, 32-bit
    footprint. Ordinary integer and ordinal arithmetic rejects address operands. Two address
-   values may be tested for equality by the location they identify, without ordinal conversion;
-   ordering and subtraction are unsupported for now. No designated null address exists. Bitwise
-   views between address and ordinal in either direction are unsupported pending a
-   further contract. Address subtraction would need its own layout, unit, and
-   provenance rules; equality does not define physical address order.
+   values may be tested for equality by the location they identify, without ordinal conversion.
+   Address equality uses a head distinct from Layer 1 Boolean equality; its spelling and layer
+   remain open. Ordering and subtraction are unsupported for now. No designated null address
+   exists. Bitwise views between address and ordinal in either direction are unsupported pending a
+   further contract. Address subtraction would need its own layout, unit, and provenance rules;
+   equality does not define physical address order.
 
 2. **Results and `void`:** An empty eager `progn` is valid and normally completes as `void`, not an
    ordinary value or `FALSE`, whether named or anonymous. An empty branch-if `(body)` or
@@ -359,17 +360,21 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    of the translation-unit scope for top-level named bodies is deferred, not settled by lexical name
    resolution. The
    [global-variable design](superpowers/specs/2026-12-10-lang0-global-variables-design.md)
-   identifies each source file as a translation unit. `global` is the translation-unit declaration
-   head; its language layer remains open. Each declaration explicitly designates constant or
-   mutable, declares a source type, and supplies a compile-time initializer whose result has that
-   type. Mutable global updates preserve the declared type; neither initialization nor update
-   inserts an implicit view or conversion. All defined fixed-width values are eligible when their
-   global representation and lifetime are established, subject to existing exclusions for transient
+   identifies each source file as a translation unit. Layer 0 `global` is the translation-unit
+   declaration head: `constant` or `mutable` precedes the source type, which precedes the binding
+   name. Each declaration supplies a compile-time initializer whose result has that type. Mutable
+   global updates preserve the declared type; neither initialization nor update inserts an
+   implicit view or conversion. All defined fixed-width values are eligible when their global
+   representation and lifetime are established, subject to existing exclusions for transient
    machine items.
    Each source-file unit has one instance per program execution for now, not per body entry;
-   exact declaration grammar, typed-cell operations and startup mechanics, physical placement,
-   and cross-unit linkage remain open. Globals are private to their source-file unit unless
-   explicitly exported; another unit must explicitly import an export to refer to it.
+   remaining declaration grammar, typed-cell operations and startup mechanics, physical
+   placement, and cross-unit linkage remain open. Globals are private to their source-file unit
+   unless an export marker appears on their `global` declaration; no separate export form is used.
+   Another unit declares an `import` at translation-unit level to refer to an export. Imports
+   permit a local alias and explicitly state the source type and `constant` or `mutable` status,
+   both of which must match the export. Their exact grammar, alias spelling, exporter
+   identification, local-name collision rules, and cross-unit type-identity mechanics remain open.
    `bind` may update an explicitly imported mutable global, subject to its declared type, and
    updates the exporting unit's shared binding rather than a copy. A global initializer may use
    same-unit constant globals but may not depend on imported constants for now, even if their
@@ -383,22 +388,22 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    unit is a required future abstraction feature, so downstream users need not know the
    originating unit.
 
-   Import/export syntax and cross-unit body/function naming remain open. The initial global
-   contract assumes single-threaded access; concurrent behavior needs a separate design.
+   Remaining import/export syntax and cross-unit body/function naming remain open. The initial
+   global contract assumes single-threaded access; concurrent behavior needs a separate design.
    Layer 0 typed persistent cells have fixed source types and program-execution identity;
    ordinary mutable global reads and updates use those cells, not raw storage operations.
    Cell creation, initialization, reads, and updates still need detailed Layer 0 contracts.
-   Layer 0 `address-of-global` is for mutable globals only; taking an address requires stable
-   addressable backing throughout that unit instance. Constants are not eligible. An imported
-   mutable global is eligible when its exporting unit provides stable addressable backing; its
-   address identifies the same binding, not an imported copy. Its operand syntax, permissions,
-   and cross-unit lowering remain open. `address-of-global` yields a distinct address-typed result
-   with a fixed one-register, 32-bit footprint. A function declaring that type and footprint may
-   return it in `g0`. It remains valid for the originating unit instance's program-execution
-   lifetime and exposes shared binding access, not the global's name. The result may directly
-   supply EFA `abase` without `ldconst`, but cannot supply EFA `index`, whose contribution is a
-   scaled numeric offset.
-   The declaration's qualifier/type order and other grammar remain deferred.
+   Layer 0 `(address-of-global ?*name*)` takes a direct mutable global-variable token, not an
+   arbitrary expression; taking its address requires stable addressable backing throughout that
+   unit instance. Constants are not eligible. An imported mutable global is eligible when its
+   exporting unit provides stable addressable backing; its address identifies the same binding,
+   not an imported copy. Its permissions and cross-unit lowering remain open. The operation
+   yields a distinct address-typed result with a fixed one-register, 32-bit footprint. A function
+   declaring that type and footprint may return it in `g0`. It remains valid for the originating
+   unit instance's program-execution lifetime and exposes shared binding access, not the global's
+   name. The result may directly supply EFA `abase` without `ldconst`, but cannot supply EFA
+   `index`, whose contribution is a scaled numeric offset.
+   The global type vocabulary, remaining declaration grammar, and address lowering remain open.
    This design does not support runtime-computed initializers.
 
 ### Machine-facing semantics
@@ -409,13 +414,13 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    catalog.
 8. **Constants, symbols, and relocations:** Define the remaining compile-time eligibility rules,
    the full `ldconst` constant domain and lowering contract, symbol/address resolution,
-   relocations, and the operand syntax and lowering of Layer 0 `address-of-global` for mutable
-   globals. Address-of for other variable storage remains open. The established MEM
-   effective-address modes and field ranges do not settle these questions. The direction is staged
-   evaluation: evaluate eligible known portions of ordinary expressions at compile time, leaving
-   unresolved portions for runtime. This does not remove reached explicit Layer 0 instructions or
-   EFA `abase`/`index` runtime computations, even with known inputs. Positions requiring a
-   compile-time constant still have no runtime fallback. User-defined calls are evaluated
+   relocations, and the lowering of Layer 0 `address-of-global` for mutable globals. Address-of
+   for other variable storage remains open. The established MEM effective-address modes and field
+   ranges do not settle these questions. The direction is staged evaluation: evaluate eligible
+   known portions of ordinary expressions at compile time, leaving unresolved portions for
+   runtime. This does not remove reached explicit Layer 0 instructions or EFA `abase`/`index`
+   runtime computations, even with known inputs. Positions requiring compile-time constants
+   still have no runtime fallback. User-defined calls are evaluated
    automatically when their arguments are known and their reached path is fully eligible and has a
    determined result. Otherwise ordinary calls retain runtime work, while static-only positions
    remain invalid if unresolved. Partial call-site specialization is a provisional direction under

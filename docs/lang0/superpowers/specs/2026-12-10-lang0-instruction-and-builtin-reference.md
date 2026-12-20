@@ -346,16 +346,17 @@ rather than inferred for the whole catalog.
 - Source-decimal rounding and exceptional-value rules remain those of the
   [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
-### `address-of-global` — Layer 0 head, open operand syntax and lowering
-- **Source direction:** Explicitly obtaining the address of a mutable global requires stable
-  backing, including when the global is imported from an exporter providing that backing.
-  It produces a distinct address-typed value, not an ordinal or an EFA item. The head is
-  `address-of-global`; its operand syntax and lowering remain open. Ordinary global
-  references do not yield addresses.
+### `address-of-global` — Layer 0 direct mutable-global operand, open lowering
+- **Source:** `(address-of-global ?*name*)` names a mutable global binding directly, not an
+  arbitrary expression. Obtaining its address requires stable backing, including when the
+  global is imported from an exporter providing that backing. It produces a distinct
+  address-typed value, not an ordinal or an EFA item. Lowering remains open; ordinary
+  global references do not yield addresses.
 - **Result and uses:** The address occupies one 32-bit register and may be returned in `g0`
   from a function declaring that source type and footprint. It may supply EFA `abase`
   directly without `ldconst`, but not the numeric `index`. Address equality compares
   whether two address values identify the same location without ordinal conversion.
+  Its source head is distinct from Boolean equality; its spelling and layer remain open.
 - **Boundaries:** Ordinary integer and ordinal arithmetic, address ordering, address
   subtraction, and bitwise address/ordinal views in either direction are unsupported for
   now. There is no designated null address. A future view or `ptrdiff_t`-like operation

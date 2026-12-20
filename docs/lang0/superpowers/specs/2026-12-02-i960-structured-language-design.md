@@ -302,7 +302,13 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   convert its current value into a multifield or change an operand's accepted value kinds.
   `?*name*` and `$?*name*` designate bindings outside the current routine, irrespective of whether
   the corresponding i960 physical registers are called “global.” The translation-unit declaration
-  head for globals is `global`; its language layer and remaining declaration grammar are open.
+  head for globals is Layer 0 `global`: the constant/mutable qualifier precedes the declared
+  type, which precedes the global binding name. The type vocabulary and other declaration
+  grammar remain open. Export visibility is marked on that declaration. The separate
+  translation-unit `import` head permits a local alias and explicitly states the source type and
+  constant/mutable status, which must match the export; import grammar and layer remain open.
+  Layer 0 `(address-of-global ?*name*)` takes a direct mutable global token, not an arbitrary
+  expression; address lowering and permissions remain open.
   Declarations can eventually distinguish nonlocal data, constants, and routines, as well as
   linkage. The same variable token can occur in two roles: a target of `bind` defines or updates
   the variable, while an occurrence as an expression operand uses its current value. Later parsing

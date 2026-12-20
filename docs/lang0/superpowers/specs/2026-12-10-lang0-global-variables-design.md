@@ -1,7 +1,8 @@
 # lang0 global variables — discussion design
-Status: Agreed source-level direction for discussion, not an approved grammar or implementation
-specification. The `global` declaration head is settled; other declaration details below are
-illustrative. This design extends the
+Status: Agreed source-level direction for discussion, not a complete grammar or implementation
+specification. The Layer 0 `global` head, qualifier/type/name order, export placement on the
+declaration, and translation-unit `import` head are settled; other declaration details below
+remain illustrative. This design extends the
 [lang0 contracts](2026-12-03-lang0-contracts.md),
 [structured-language draft](2026-12-02-i960-structured-language-design.md), and
 [named-body draft](2026-12-09-lang0-named-body-entrances-design.md).
@@ -23,15 +24,15 @@ references or requiring a mutable global initialized from a constant to use a pa
 layout.
 
 ## Declaration and resolution
-A `global` declaration occurs at translation-unit level, outside all executable bodies. Its
-language layer remains open. It names a `?*name*` binding, explicitly designates that binding
-**constant** or **mutable**, declares its source value type, and supplies an initializer that must
-be a compile-time-constant expression. Neither the designation nor the type is inferred from the
-initializer's spelling or value; a mutable global initialized to `42` remains mutable with its
-declared type. Both constant and mutable globals require a declared type. An omitted designation,
-type, or initializer is invalid in this initial design. Qualifier/type order and other operand
-positions remain deferred; type vocabulary and the remaining declaration grammar within a source
-file remain open.
+A Layer 0 `global` declaration occurs at translation-unit level, outside all executable bodies.
+Its qualifier (`constant` or `mutable`) precedes the declared source type, which precedes the
+`?*name*` binding. It supplies an initializer that must be a compile-time-constant expression.
+Neither the designation nor the type is inferred from the initializer's spelling or value; a
+mutable global initialized to `42` remains mutable with its declared type. Both constant and
+mutable globals require a declared type. An omitted designation, type, or initializer is invalid
+in this initial design. Export visibility is marked on the global's own declaration, not by a
+separate unit-level export form. The export marker's spelling and position, type vocabulary,
+and remaining declaration grammar remain open.
 
 Within that unit, the declared name resolves in every body, including nested bodies, regardless of
 whether its use precedes the declaration in source order. `$?*name*` denotes the same binding as
@@ -41,16 +42,27 @@ converts the global's value into a multifield. Local `?name`/`$?name` tokens are
 nearest body. Two declarations of the same global in one unit are a source error regardless of their
 qualifiers, positions, or whether any body uses them.
 
-A global is private to its source-file unit unless that unit explicitly exports it. Another unit
-may refer to the global only after explicitly importing that export. Merely writing its name in
-another unit does not search other units, and an import cannot expose an unexported global. An import
-refers to the exporting unit's binding, not to a new global or a copy of its initial value.
+A global is private to its source-file unit unless its declaration explicitly marks it as
+exported. Another unit may refer to the global only after declaring an `import` at translation-unit
+level, outside executable bodies. Merely writing its name in another unit does not search other
+units, and an import cannot expose an unexported global. An import refers to the exporting unit's
+binding, not to a new global or a copy of its initial value. It must permit a local alias so an
+importer can refer to the export under a different global-variable name; an alias is not required
+when the exporter name is usable locally.
+
+Each imported global explicitly states its source type and `constant` or `mutable` designation;
+both must match the export. The importing unit does not infer either from the export or from the
+imported binding's current value. Type matching concerns source type identity, not necessarily
+identical spelling if future type aliases denote the same type. Exact type identity and cross-unit
+checking mechanics remain open; an incompatible import is a source error, not a conversion or a
+new binding with independent storage. The import form's language layer, exact operands and alias
+syntax, exporter identification, and local-name collision rules remain open.
+
 Reads of an imported mutable global observe that exporting unit's shared state for the program
 execution. An importer may `bind` to that explicitly imported mutable global; the update changes
 the exporting unit's same binding, not an independent imported copy, and must satisfy its declared
 source type. Importing a constant global does not permit updates. This rule applies to globals,
-not to the separate naming and linkage of bodies or functions. Import/export forms, unit
-identification, aliasing, collisions, type checking at imports, and linkage remain open.
+not to the separate naming and linkage of bodies or functions. Import/export linkage remains open.
 
 For now an importing unit cannot re-export an imported global; another unit imports it
 from its originating exporter instead. Re-exporting a value through an intermediate unit
@@ -90,7 +102,8 @@ function still declares its result contract. A call that cannot be fully resolve
 remains invalid here, even though it may run in an ordinary expression. A future explicit
 declaration of intent is a separate topic.
 
-The following is illustrative notation, **not final grammar**:
+The `global` examples use the settled qualifier → type → binding order. Their type placeholder
+is **not final type grammar**, and the `routine` notation remains illustrative:
 
 ```lisp
 (global constant <word-ordinal-type> ?*limit* 42)
@@ -102,9 +115,9 @@ The following is illustrative notation, **not final grammar**:
   ?*limit*)
 ```
 
-The declaration forms belong at unit level, not inside `[step]`. The illustrative `routine` omits
-its required result declaration because its syntax remains open. The angle-bracketed type name
-is a placeholder, not an approved type spelling. The example does not settle routine syntax,
+The declarations belong at unit level, not inside `[step]`. The illustrative `routine` omits its
+required result declaration because its syntax remains open. The angle-bracketed type name is a
+placeholder, not an approved type spelling. The example does not settle routine syntax,
 constant-expression operators, or all operand constraints of `addi`.
 
 ## Reading and updating
@@ -149,18 +162,19 @@ The existing `ldconst` rule still applies where an operand requires a register-v
 known constant: a constant global's value does not implicitly materialize a register for an EFA
 `abase` or `index`. Conversely, a mutable global is not an acceptable compile-time-constant input
 merely because it started with a known value. Global name and global value are distinct from an
-address of any storage chosen by an implementation. The separate Layer 0 `address-of-global`
-operation obtains a mutable global's address, but its operand syntax and lowering remain open.
-Ordinary global references do not produce addresses. Taking a mutable global's address requires a
-stable, addressable location for that binding throughout its unit instance; this does not require
+address of any storage chosen by an implementation. Layer 0 `(address-of-global ?*count*)`
+explicitly obtains a mutable global's address by naming its binding directly; its operand
+must be a global-variable token, not an arbitrary expression. Lowering remains open. Ordinary
+global references do not produce addresses. Taking a mutable global's address requires a stable,
+addressable location for that binding throughout its unit instance; this does not require
 unaddressed globals to use a particular physical layout. Constant globals are not eligible for
 this operation and need not have storage.
 
 An explicitly imported mutable global is also eligible for this address-of operation when its
 exporting unit supplies stable addressable backing. The address identifies the exporting unit's
-binding, not separate storage in the importing unit. Import/export linkage and the address value's
-permissions, operand syntax, and lowering remain open. The chosen lifetime is described below;
-this does not establish address-of for local bindings or arbitrary variable storage.
+binding, not separate storage in the importing unit. Import/export linkage, address permissions,
+and lowering remain open. The chosen lifetime is described below; this does not establish
+address-of for local bindings or arbitrary variable storage.
 
 An explicitly obtained address of a mutable global has a distinct source address type,
 not a 32-bit ordinal. Its fixed result and return footprint is one 32-bit register; a
@@ -174,17 +188,19 @@ The explicit address result may directly supply EFA `abase`, including after bei
 from a function; no separate `ldconst` is required to provide its register value. EFA `index`
 instead supplies a scaled numeric offset and does not accept an address-typed operand.
 Ordinary integer and ordinal arithmetic does not accept address-typed operands. These
-rules do not prescribe the operand syntax, machine lowering, or address-value permissions
-beyond the operations established here.
+rules do not prescribe machine lowering or address-value permissions beyond the operations
+established here.
 
 Two address-typed values may be compared for equality, testing whether they identify the
 same location without conversion to ordinals or exposing their numeric representation.
+Address equality has its own source head, distinct from Layer 1 Boolean equality; its spelling
+and layer remain open.
 Ordering comparisons between addresses are unsupported for now. There is no designated
 null address value. Address-to-ordinal and ordinal-to-address bitwise views are unsupported,
 despite the matching 32-bit footprints; a need for either would require a further contract.
 Subtracting addresses to obtain a `ptrdiff_t`-like distance is likewise unsupported for
-now, pending a layout, unit, and provenance contract. Source spellings, physical placement,
-linkage, remaining permissions, and future address operations remain open.
+now, pending a layout, unit, and provenance contract. Physical placement, linkage, remaining
+permissions, and future address operations remain open.
 
 Outside global initializers, an explicitly imported constant may supply `ldconst`
 or an encoded EFA `offset` or `displacement` when its value resolves before the
@@ -210,7 +226,8 @@ and lifetime.
 
 Declaration resolution, mutability, compile-time eligibility, and initializer cycles are checked
 before the invalid source has effects. An undeclared global use or `bind` target, duplicate
-declaration, missing qualifier, type, or initializer, mismatched initializer or assignment type,
+declaration, missing qualifier, type, or initializer, import whose explicit source type or
+constant/mutable designation disagrees with its export, mismatched initializer or assignment type,
 write to a constant global, unsupported initializer, or unprovable initializer value is rejected.
 A constant's source-level availability and a mutable global's pre-body readiness do not justify
 fabricated values or hidden execution of a user expression.

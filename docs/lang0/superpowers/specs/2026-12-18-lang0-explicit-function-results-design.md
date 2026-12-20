@@ -56,8 +56,9 @@ source type and a fixed one-register, 32-bit return footprint. A function declar
 and footprint may return the address in `g0`; it remains valid for the originating unit
 instance's program-execution lifetime and grants access to the shared binding, not a re-export
 of the global's name. Sharing a register footprint with an ordinal does not equate their types
-or provide a bitwise view in either direction. The address operation's source form, permissions,
-and lowering remain open; ordinary global references do not themselves yield address values.
+or provide a bitwise view in either direction. Layer 0 `(address-of-global ?*name*)` takes
+a direct mutable global token, not an arbitrary expression. Its permissions and lowering
+remain open; ordinary global references do not themselves yield address values.
 
 ## Boundaries
 An external declaration must expose the same source result type (or `void`) and footprint to its
