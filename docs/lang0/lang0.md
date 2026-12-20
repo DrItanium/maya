@@ -282,7 +282,9 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    nonzero values are integer. Integral `-0` has value zero without a distinct negative zero. A bare
    integral literal directly final in a function can instead take a compatible type and width
    from its result declaration if its value is representable. This does not convert an already
-   typed result or type a literal nested inside a final `bind` or store. Floating-point literals
+   typed result or type a literal nested inside a final `bind` or store. Explicitly typed
+   integral literals use a wrapper form, not a suffix; its head, operand grammar, and supported
+   type designators remain open. Floating-point literals
    are separately recognizable and ordinarily default to IEEE 754 binary64; an explicitly
    selected 32-bit floating-point value uses IEEE 754 binary32, and explicitly selected
    `extended real` uses the Intel 80-bit extended floating-point format. Even a directly
@@ -292,18 +294,22 @@ head, before the ordered forms; name placement in other body-bearing forms remai
    conversion of a binary64 literal. The same form directly selects
    a designated infinity or quiet-NaN symbol's source format, not by converting
    its binary64 default. Explicit binary64 selection for either source kind yields
-   the same value and source type as the bare default. A higher-layer wrapper expands
-   `(binary32 1.5)` to `(float-format binary32 1.5)` before rounding; analogous wrappers
-   for the other formats are intended, with their spellings and layers open. The binary32
-   selector and this expansion shape are established. In every `float-format` use the
-   selector precedes the decimal literal or designated special-value symbol; other
-   selector names remain open.
+   the same value and source type as the bare default. The Layer 0 selector for Intel
+   80-bit extended real is `extended-real`: `(float-format extended-real 1.5)`.
+   Higher-layer `binary32`, `binary64`, and `extended-real` wrappers expand to
+   `(float-format binary32 1.5)`, `(float-format binary64 1.5)`, and
+   `(float-format extended-real 1.5)`, respectively, before source rounding.
+   Their exact higher-layer placement remains open. In every `float-format` use,
+   the selector precedes the decimal literal or designated special-value symbol;
+   the `binary64` selector spelling remains open.
    Decimal floating-point literal text rounds directly to the nearest value in its selected
    format, breaking exact ties toward an even significand, independent of the runtime
    rounding mode; another format must not be double-rounded through binary64. Explicit
    runtime conversions between floating-point formats instead use the active i960 AC
    rounding mode at conversion time. Each directed format pair needs its own
-   conversion contract; all pairs are not implicitly supported. Lang0 inherits the
+   conversion contract; binary32-to-binary64 is the first pair chosen for
+   specification, not yet a complete permission for use. This does not approve
+   all pairs or fix `convert` target-type spellings. Lang0 inherits the
    active AC rounding mode at program entry and preserves it when enabling the
    floating invalid-operation mask; source-level control of that mode is deferred.
    A supported conversion of zero preserves its sign, and a supported conversion

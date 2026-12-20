@@ -370,7 +370,9 @@ the original location. It does not retag that location or create a persistent wr
 to a word-width type: values of zero or greater are 32-bit ordinal, and negative values are
 32-bit integer. Integral `-0` is accepted as value zero, defaults to a 32-bit ordinal, and has no
 distinct integral negative-zero value. A different type or width must be explicit where supported;
-an ordinary consumer does not silently widen an unrepresentable literal. The scanner distinguishes
+an ordinary consumer does not silently widen an unrepresentable literal. Explicitly typed
+integral literals use wrapper forms rather than suffixes; their head and operand grammar
+remain open. The scanner distinguishes
 floating-point literals from integral literals, regardless of sign. An ordinary bare
 floating-point literal defaults to a 64-bit IEEE 754 binary64 source value, not an ordinal
 or integer. A 32-bit floating-point value instead uses IEEE 754 binary32 when explicitly
@@ -383,10 +385,13 @@ result. The same form selects the format of a designated infinity or quiet-NaN s
 constructing its source value directly rather than converting the binary64 default.
 Explicit binary64 selection for either kind of source has the same value and source
 type as the bare default, not a conversion. A higher-layer `binary32` wrapper expands
-`(binary32 1.5)` to `(float-format binary32 1.5)` before rounding. Analogous wrappers
-for other formats are intended; their heads, layers, and other format-selector names
-remain open. Every `float-format` form puts its selector before the decimal literal
-or designated special-value symbol. Decimal floating-point literal text rounds
+`(binary32 1.5)` to `(float-format binary32 1.5)` before rounding. The higher-layer
+`binary64` and `extended-real` wrappers likewise select their format before rounding;
+`(extended-real 1.5)` expands to `(float-format extended-real 1.5)`. The Layer 0
+extended-real selector is `extended-real`, and the `binary64` selector's spelling
+remains open. Exact higher-layer wrapper placement also remains open. Every `float-format`
+form puts its selector before the decimal literal or designated special-value symbol.
+Decimal floating-point literal text rounds
 directly to the nearest value in its selected binary64, binary32, or Intel 80-bit
 extended format, breaking exact ties toward an even significand independently of
 the runtime rounding mode. Source rounding to another explicitly selected format
@@ -394,7 +399,10 @@ must not double-round through binary64.
 
 An explicit runtime conversion between floating-point formats instead rounds using the
 active i960 AC rounding mode at conversion time. Each directed source/target format
-pair requires its own contract; not all pairs are implicitly supported. Lang0
+pair requires its own contract; not all pairs are implicitly supported. Binary32-to-binary64
+is the first directed conversion pair chosen for specification, without treating its
+still-incomplete exceptional-value contract as a blanket authorization to use it.
+This does not settle the `convert` target-type spelling. Lang0
 inherits the active AC rounding mode at program entry; enabling the floating
 invalid-operation mask preserves that mode. A source operation for changing the
 rounding mode is deferred. A supported floating-format conversion of positive or

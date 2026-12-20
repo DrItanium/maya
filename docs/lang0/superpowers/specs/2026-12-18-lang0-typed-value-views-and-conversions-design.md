@@ -134,6 +134,12 @@ operand rounds to zero, its result, flags, and faults are deferred to the pair's
 instruction's contract; source-decimal overflow and underflow errors do not decide
 them. Other exceptional-value conversion behavior remains open.
 
+Binary32-to-binary64 is the first directed floating-format pair selected for
+specification. This selects the next contract to define; it does not yet establish
+all of that pair's results, flags, faults, and quiet-NaN payload behavior, or
+implicitly authorize the other conversion directions. The `float-format` selector
+and higher-layer literal wrappers do not settle `convert` target-type spellings.
+
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
 `TRUE`; the reverse conversion maps `FALSE` to 0 and `TRUE` to 1 as a 32-bit ordinal, regardless
 of the receiving context. Those results are instances of value transformation, not permission to
@@ -178,7 +184,8 @@ with mismatched result declarations valid or introduce callee-specific adapters.
 - Define the operations that may write through a view, their effects and diagnostics, and how they
   interact with mutable memory, typed parameters, aliasing, and any invalid representations.
   Existing `replace-lane` is not silently extended to accept a view as its target.
-- Specify the legal conversion pairs, signedness and numeric meanings, rounding for other
+- Specify the complete binary32-to-binary64 contract first, then other legal conversion
+  pairs, signedness and numeric meanings, rounding for other
   conversion kinds, finite runtime overflow and nonzero-to-zero underflow behavior,
   exceptional values beyond signed-zero and infinity preservation, quiet-NaN payload
   conversion, and possible machine faults or other effects.

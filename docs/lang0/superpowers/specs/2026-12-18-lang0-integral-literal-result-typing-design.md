@@ -13,6 +13,9 @@ integral value. This does not classify floating-point literals or the result
 of an arithmetic expression by the sign of its computed value. The scanner distinguishes
 floating-point literals from integral literals: a floating-point token has the floating-point
 category, regardless of its sign, not an ordinal or integer category inferred from its value.
+An explicitly typed integral literal uses a wrapper form, not a literal suffix. Its head,
+operand grammar, type-designator spellings, and supported typed-literal categories remain open;
+this choice does not change the defaults or the direct-final bare-literal exception below.
 
 An ordinary bare floating-point literal defaults to a 64-bit IEEE 754 binary64 source value.
 A 32-bit floating-point value uses the IEEE 754 binary32 format when explicitly selected.
@@ -24,18 +27,20 @@ source choice where supported. Neither a consuming operation nor a function boun
 implicitly reinterprets or changes the width of an already typed value.
 
 For finite decimal text, the Layer 0 `float-format` form chooses binary32, binary64,
-or extended real before source rounding. The same form selects the format of a
+or Intel 80-bit extended real before source rounding. Its extended-real selector
+is `extended-real`, as in `(float-format extended-real 1.5)`. The same form selects the format of a
 designated infinity or quiet-NaN symbol, constructing that source value directly in
 the chosen format. Explicitly selecting binary64 for either kind of source has the
 same value and source type as its bare binary64 default; no already typed binary64
 value is converted. The format selector comes first, followed by the decimal
 literal or designated special-value symbol; no reversed ordering is accepted.
-A higher-layer `binary32` wrapper expands before rounding as
-`(binary32 1.5)` → `(float-format binary32 1.5)`. Analogous higher-layer
-wrappers are intended for the other formats; their spellings and exact layer
-placements remain open. The example gives the binary32 selector and its expansion
-shape; the remaining selector names are open. No literal suffix or general
-type-ascription form is established here.
+Higher-layer wrappers `binary32`, `binary64`, and `extended-real` expand before
+rounding: `(binary32 1.5)` → `(float-format binary32 1.5)`,
+`(binary64 1.5)` → `(float-format <binary64-selector> 1.5)`, and
+`(extended-real 1.5)` → `(float-format extended-real 1.5)`. The
+binary64 selector spelling and the wrappers' exact higher-layer placements remain open.
+The binary64 wrapper selects the bare default format explicitly, not a conversion.
+No literal suffix or general type-ascription form is established here.
 
 The mathematical value denoted by decimal floating-point literal text is rounded directly
 to the nearest representable value in its selected format: binary64 by default, or
@@ -51,7 +56,10 @@ An explicit runtime conversion between floating-point formats instead rounds usi
 the active i960 AC rounding mode at the time of conversion. This does not change
 source decimal text's round-to-nearest, ties-to-even rule or settle conversion syntax,
 or make all directed format pairs legal: each supported source/target pair requires its
-own conversion contract. At program entry, lang0 inherits the active AC rounding mode
+own conversion contract. Binary32-to-binary64 is the first directed pair chosen for
+specification, but its complete conversion and exceptional-value contract is not yet
+established. That choice does not authorize the pair for arbitrary runtime values or
+settle the target-type spelling. At program entry, lang0 inherits the active AC rounding mode
 rather than resetting it; enabling the floating invalid-operation mask preserves that
 mode. Whether lang0 source can change the rounding mode later is deferred. For a
 supported floating-format conversion of positive or negative zero, the destination
@@ -193,8 +201,9 @@ Neither rule defines a source spelling for signaling NaNs.
 
 ## Boundaries
 Ordinal widths of 32, 64, 96, and 128 bits and the 32-bit integer type have established function
-result footprints. Type names, any additional admissible widths, source syntax for explicit
-literal typing, and the treatment of unsupported wider values remain open. For floating-point
+result footprints. Type names, any additional admissible widths, explicit integral-wrapper
+head and operand grammar, and the treatment of unsupported wider values remain open.
+For floating-point
 literals, other diagnostics, other special-value spellings, remaining exceptional
 operation behavior, other widths, and explicit precision-change rules beyond runtime
 rounding remain open. The binary32, binary64, and Intel 80-bit extended formats

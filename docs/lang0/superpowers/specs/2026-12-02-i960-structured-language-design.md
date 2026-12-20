@@ -39,11 +39,14 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Explicitly selected `extended real` uses the Intel 80-bit extended floating-point format.
   Finite decimal text selects binary32, binary64, or extended real with the Layer 0
   `float-format` form before rounding, not a conversion of a binary64 value. The same form
-  selects a designated infinity or quiet-NaN symbol's source format directly.
-  A higher-layer wrapper `(binary32 1.5)` expands to `(float-format binary32 1.5)` before
-  rounding; analogous wrappers for other formats are intended. Their names, layers,
-  and other format-selector names remain open. In every `float-format` form, the
-  format selector precedes the decimal literal or special-value symbol.
+  selects a designated infinity or quiet-NaN symbol's source format directly. The
+  Intel 80-bit selector is `extended-real`: `(float-format extended-real 1.5)`.
+  Higher-layer wrappers `binary32`, `binary64`, and `extended-real` select their
+  respective source formats before rounding. `(binary32 1.5)` expands to
+  `(float-format binary32 1.5)`, and `(extended-real 1.5)` expands to
+  `(float-format extended-real 1.5)`. The binary64 selector spelling and exact
+  higher-layer placement of these wrappers remain open. In every `float-format`
+  form, the format selector precedes the decimal literal or special-value symbol.
   Explicit binary64 selection for either source kind yields the same value and
   source type as the bare default, not a conversion.
   Decimal literal text rounds directly to the nearest value in that selected format,
@@ -60,6 +63,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   than erase it because its mathematical value is zero. Integral `-0` is accepted as
   ordinal zero without a distinct signed-zero value; a nonzero decimal rounding to
   zero is still a source error.
+  Explicitly typed integral literals use a wrapper rather than a suffix; the
+  wrapper head and operand grammar remain open. Bare integral defaults and
+  direct-final result typing are unaffected.
   Designated source symbols provide explicit positive and negative infinity and
   quiet NaN values in binary32, binary64, and Intel 80-bit extended real. Bare
   `POSITIVE-INFINITY` and `NEGATIVE-INFINITY` denote the respective binary64 values;
@@ -79,8 +85,10 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   value is already rounded to binary64. This does not specify a change to `next-token`
   or the tokenizer. An explicit runtime conversion between floating-point formats
   instead rounds using the active i960 AC rounding mode at conversion time. Each
-  directed source/target format pair needs its own contract; no blanket approval
-  of all pairs is implied. Lang0 inherits the active AC rounding mode at program
+  directed source/target format pair needs its own contract. Binary32-to-binary64
+  is the first pair chosen for specification; this does not by itself complete
+  its exceptional-value contract or authorize all directed pairs. Lang0 inherits
+  the active AC rounding mode at program
   entry, preserving it when enabling the floating invalid-operation mask. Whether
   lang0 source can change that mode later is deferred. Supported conversions of
   zero preserve its sign, and those of infinity preserve its sign and infinity

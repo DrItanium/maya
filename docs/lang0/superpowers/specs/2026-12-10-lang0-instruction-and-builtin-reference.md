@@ -332,7 +332,10 @@ rather than inferred for the whole catalog.
   interpretation; it never silently converts a numeric value. A view of a mutable
   location can be used immediately by `write-through`, but reading a view never writes.
 - `convert` computes a separate value under an individually supported source/target
-  pair's contract. Its head does not make every possible conversion pair legal.
+  pair's contract. Binary32-to-binary64 is the first directed floating-format pair
+  selected for specification; its full exceptional-value contract is still open,
+  so this choice alone does not make that conversion generally available. Its
+  head does not make every possible conversion pair legal.
 - `write-through` changes the original mutable location's bits through the view
   without retagging its binding; it creates no persistent writable alias and
   yields the supplied value, not `void` or a readback.
@@ -343,17 +346,28 @@ rather than inferred for the whole catalog.
 ### `float-format` — Layer 0 floating-point source-format selection
 - Select binary32, binary64, or Intel 80-bit extended real for finite decimal text
   before rounding, or construct a designated infinity or quiet-NaN source value
-  directly in that format. This is not conversion of an already typed binary64 value.
-- A higher-layer `binary32` wrapper expands `(binary32 1.5)` into
-  `(float-format binary32 1.5)` before rounding. Analogous higher-layer wrappers
-  for other formats are intended; their names and exact layer placements remain open.
-  In every `float-format` use the format selector precedes the decimal literal
-  or designated special-value symbol; other format-selector names remain open.
+  directly in that format. The Intel 80-bit selector is `extended-real`, as in
+  `(float-format extended-real 1.5)`. This is not conversion of an already typed
+  binary64 value.
+- Higher-layer `binary32`, `binary64`, and `extended-real` wrappers select the corresponding
+  source format before rounding. `(binary32 1.5)` expands to `(float-format binary32 1.5)`;
+  `(extended-real 1.5)` expands to `(float-format extended-real 1.5)`. The binary64 wrapper
+  explicitly chooses the bare default format, not a conversion. The binary64 selector spelling
+  and exact higher-layer placement of the wrappers remain open. In every `float-format` use
+  the format selector precedes the decimal literal or designated special-value symbol.
 - Bare `POSITIVE-INFINITY` and `NEGATIVE-INFINITY` are the designated binary64
   infinity symbols. Bare `QUIET-NAN` and `QNAN` are equivalent spellings for
   the same designated binary64 quiet NaN; `float-format` selects their source
   values in binary32 or extended real before construction.
 - Source-decimal rounding and exceptional-value rules remain those of the
+  [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
+
+### Explicitly typed integral literals — wrapper direction
+- Use a wrapper form rather than a literal suffix to choose an integral literal's
+  source type and width explicitly. Its head, operand grammar, supported types, and
+  exact language layer remain open. Bare integral defaults and the direct-final
+  result-declaration exception remain unchanged; the wrapper is not an implicit
+  conversion or a general type-ascription form. See the
   [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
 ### `address-of-global` — Layer 0 direct mutable-global operand, open lowering
