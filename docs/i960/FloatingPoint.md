@@ -108,23 +108,46 @@ It has to follow some rules though:
 6. If the destination is a GPR then it is considered to be a _conversion_ operation at the _end_ of computation. Full extended-real computation is performed with the result being converted to
    the appropriate format. This is useful when you want to _fuse_ two operations together (computation + conversion) without losing the intermediate result.
 
-Thus we can come up with the following example pseudo-instructions
+Thus we can come up with the following example pseudo-instructions for operations which _only_ operate in extended real mode.
 
-| operand  | `src1` kind | `src2` kind | `dest` kind | actual instruction         | notes |
-| -------  | ----------- | ----------- | ----------- | ------------------------   | ----- | 
-| addre    | FPR/FLIT    | FPR/FLIT    | FPR         | `addr ?src1, ?src2, ?dest` | GPRs are not accepted |
-| subre    | FPR/FLIT    | FPR/FLIT    | FPR         | `subr ?src1, ?src2, ?dest` | GPRs are not accepted |
-| mulre    | FPR/FLIT    | FPR/FLIT    | FPR         | `mulr ?src1, ?src2, ?dest` | GPRs are not accepted |
-| divre    | FPR/FLIT    | FPR/FLIT    | FPR         | `mulr ?src1, ?src2, ?dest` | GPRs are not accepted |
-| classre  | FPR         |             |             | `classr ?src1`             |                       |
-| cmpre    | FPR/FLIT    | FPR/FLIT    |             | `cmpr ?src1, ?src2`        | one of the arguments must be a FPR otherwise error |
-| cmpore   | FPR/FLIT    | FPR/FLIT    |             | `cmpor ?src1, ?src2`       | one of the arguments must be a FPR otherwise error |
-| cosre    | FPR/FLIT    |             | FPR         | `cosr ?src, ?dest`         | GPRs are not accepted |
-| sinre    | FPR/FLIT    |             | FPR         | `sinr ?src, ?dest`         | GPRs are not accepted |
-| cvtrei   | FPR         |             | GPR         | `cvtri ?src, ?dest`        |                       |
-| cvtreil  | FPR         |             | GPR         | `cvtril ?src, ?dest`       | dest is two registers |
-| cvtzrei  | FPR         |             | GPR         | `cvtzri ?src, ?dest`       |                       |
-| cvtzreil | FPR         |             | GPR         | `cvtzril ?src, ?dest`      | dest is two registers |
+
+| operand                 | `src1` kind | `src2` kind | `dest` kind | actual instruction           | notes |
+| -------                 | ----------- | ----------- | ----------- | ------------------------ --- | ----- |
+| addre                   | FPR/FLIT    | FPR/FLIT    | FPR         | `addr ?src1, ?src2, ?dest`   |       |
+| subre                   | FPR/FLIT    | FPR/FLIT    | FPR         | `subr ?src1, ?src2, ?dest`   |       |
+| mulre                   | FPR/FLIT    | FPR/FLIT    | FPR         | `mulr ?src1, ?src2, ?dest`   |       |
+| divre                   | FPR/FLIT    | FPR/FLIT    | FPR         | `mulr ?src1, ?src2, ?dest`   |       |
+| classre                 | FPR         |             |             | `classr ?src1`               |       |
+| cmpre                   | FPR/FLIT    | FPR/FLIT    |             | `cmpr ?src1, ?src2`          | one of the arguments must be a FPR otherwise error |
+| cmpore                  | FPR/FLIT    | FPR/FLIT    |             | `cmpor ?src1, ?src2`         | one of the arguments must be a FPR otherwise error |
+| cosre                   | FPR/FLIT    |             | FPR         | `cosr ?src, ?dest`           |       |
+| sinre                   | FPR/FLIT    |             | FPR         | `sinr ?src, ?dest`           |       |
+| cvtrei                  | FPR         |             | GPR         | `cvtri ?src, ?dest`          |       |
+| cvtreil                 | FPR         |             | GPR         | `cvtril ?src, ?dest`         | dest is two registers |
+| cvtzrei                 | FPR         |             | GPR         | `cvtzri ?src, ?dest`         |       |
+| cvtzreil                | FPR         |             | GPR         | `cvtzril ?src, ?dest`        | dest is two registers |
+| expre                   | FPR/FLIT    |             | FPR         | `expr ?src, ?dest`           |       |
+| logbnre                 | FPR/FLIT    |             | FPR         | `logbnr ?src, ?dest`         |       |
+| logepre                 | FPR/FLIT    |             | FPR         | `logepr ?src, ?dest`         |       |
+| logre                   | FPR/FLIT    |             | FPR         | `logr ?src, ?dest`           |       |
+| remre                   | FPR/FLIT    | FPR/FLIT    | FPR         | `remr ?src1, ?src2, ?dest`   | affects arithmetic status bits in AC register |
+| roundre                 | FPR/FLIT    |             | FPR         | `roundr ?src1, ?dest`        |       |
+| scalere                 | FPR/FLIT    | FPR/FLIT    | FPR         | `scaler ?src1, ?src2, ?dest` |       |
+| sqrtre                  | FPR/FLIT    |             | FPR         | `sqrtr ?src, ?dest`          |       |
+| tanre                   | FPR/FLIT    |             | FPR         | `tanr ?src, ?dest`           |       |
+| atanre                  | FPR/FLIT    | FPR/FLIT    | FPR         | `atanr ?src1, ?src2, ?dest`  |       |
+| cvtire                  | GPR/FLIT    |             | FPR         | `cvtir ?src, ?dest`          | 32-bit integer to extended-real |
+| cvtilre                 | GPR/FLIT    |             | FPR         | `cvtilr ?src, ?dest`         | 64-bit integer to extended-real |
+| incre                   | FPR/FLIT    |             | FPR         | `addr 1.0, ?src, ?dest`      |       |
+| decre                   | FPR/FLIT    |             | FPR         | `subr 1.0, ?src, ?dest`      |       |
+| minusre                 | FPR/FLIT    |             | FPR         | `cpyrsre ?src, 0.0, ?dest`   |       |
+| absre                   | FPR/FLIT    |             | FPR         | `cpysre ?src, 0.0, ?dest`    |       |
+| ldconstre -1.0          |             |             | FPR         | `cpyrsre 1.0, 0.0, ?dest`    |       |
+| ldconstre -0.0          |             |             | FPR         | `cpyrsre 0.0, 0.0, ?dest`    |       |
+| ldconstre [+2.0, +31.0] |             |             | FPR         | `cvtir ?src, ?dest`            literal value passed internally |
+
+NOTE: that FPR/FLIT is not the same as _freg/flit_ found in the manuals. It means a FPR or FLIT _only_.
+
 
 ## Numerics Operations which modify parts of the AC register
 
