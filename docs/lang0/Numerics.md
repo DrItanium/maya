@@ -14,17 +14,22 @@ yet what the default mode is.
 
 classification of numbers is interesting. Have to extract info out of ac to do anything with it. 
 
+For `classr` and `classrl`, the AC arithmetic-status field spans bits 6–3 and has the form
+`sXYZ`: bit 6 (`s`) is the sign of the source operand, while bits 5–3 (`XYZ`) encode its
+class. The [i960MC manual](../manuals/i960/271081-001_80960MC_Programmers_Reference_Manual_Jul88.pdf)
+lists class codes `000`–`110` on p. 17-32 but does not assign code `111`. This field
+is distinct from AC.cc in bits 0–2.
 
-| arithmetic status bits | meaning | 
-| ------                 | ------  |
+| class bits (AC 5–3) | meaning |
+| ------------------- | ------- |
 | 0b000 | zero |
 | 0b001 | denormal |
 | 0b010 | normal |
 | 0b011 | infinity |
 | 0b100 | qNaN |
 | 0b101 | sNaN |
-| 0b110 | Reserved |
-| 0b111 | Undefined |
+| 0b110 | reserved operand |
+| 0b111 | not assigned by the i960MC `classr`/`classrl` table |
 
 
 We use modac plus extract to quickly pull out the arithmetic status bits. 

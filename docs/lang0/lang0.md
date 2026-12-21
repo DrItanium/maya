@@ -603,9 +603,11 @@ other body-bearing forms remains open.
     zero-mask `modac 0, 0, <temp>`, then isolating arithmetic status with `extract`;
     this is a machine-level extraction direction, not a lang0 source form, result
     contract, or CCR dependency. `read-cc` extracts AC.cc, not arithmetic status.
-    The [i960 notes](../i960/FloatingPoint.md) report bits 3–6, whereas the
-    [numerics notes](Numerics.md) list three-bit codes; the additional bit's role,
-    exact extraction field, and status-code interpretation remain open.
+    As the [i960MC manual](../manuals/i960/271081-001_80960MC_Programmers_Reference_Manual_Jul88.pdf)
+    specifies, the four-bit field in AC bits 6–3 is `sXYZ`: bit 6 carries the
+    operand sign, and bits 5–3 carry the class code. Its table assigns codes
+    `000`–`110` but not `111`. This fixes the status field's position and width,
+    not a lang0 classification result or source operation.
 11. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Warn at the load site when its result is ignored without a direct `discard`. If its
