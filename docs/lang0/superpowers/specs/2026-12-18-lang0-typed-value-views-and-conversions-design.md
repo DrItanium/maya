@@ -123,7 +123,7 @@ regardless of that mode. Each directed floating-format source/target pair needs 
 own contract before it is supported; this draft does not authorize all pairs or fix
 target-type spellings or conversions with other types. Lang0 inherits the active AC
 rounding mode at program entry rather than resetting it; enabling floating normalizing
-mode and the floating invalid-operation mask preserves that rounding mode. A lang0 source
+mode and all five floating-exception masks preserves that rounding mode. A lang0 source
 operation for changing the rounding mode is deferred, not prohibited. A supported
 floating-format conversion preserves the sign of a positive or negative zero operand,
 and converts positive or negative infinity to infinity with the same sign in the target
@@ -140,16 +140,20 @@ source NaN. This sign guarantee is specific to conversion; arithmetic NaN
 results have an unspecified sign. Other exceptional effects and other pairs'
 quiet-NaN payload rules remain open.
 When a finite runtime operand exceeds the destination range or a nonzero finite
-operand rounds to zero, its result, flags, and faults are deferred to the pair's or
-instruction's contract; source-decimal overflow and underflow errors do not decide
-them. Other exceptional-value conversion behavior remains open.
+operand rounds to zero, its specific result and flag circumstances remain deferred
+to the pair's or instruction's contract. Maskable floating exceptions take the
+hardware's masked path rather than entering a handler; reserved-encoding and
+standard faults remain separate. Source-decimal overflow and underflow errors
+do not decide runtime conversion outcomes. Other exceptional-value conversion
+behavior remains open.
 
 Finite binary32-to-binary64 conversion yields the exact numerical value, including
 for binary32 subnormals, without newly setting floating-status flags. This is a
 source-level guarantee. Compiled and interpreted lang0 ensure i960 floating normalizing
-mode is enabled for this conversion, even if it was clear at program entry. A denormal
-operand can cause a reserved-encoding fault when that mode is clear, but that is not the
-lang0 execution state; machine lowering and other exceptional effects remain open.
+mode and all five floating-exception masks are enabled for this conversion, even if
+they were clear at program entry. A denormal operand can cause a reserved-encoding
+fault when that mode is clear, but that is not the lang0 execution state; machine
+lowering and other exceptional effects remain open.
 This does not authorize other conversion directions. The `float-format` selector and
 higher-layer literal wrappers do not settle `convert` target-type spellings.
 

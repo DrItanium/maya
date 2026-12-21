@@ -354,11 +354,12 @@ other body-bearing forms remains open.
    rounding mode at conversion time. Each directed format pair needs its own
    conversion contract. Finite binary32-to-binary64 conversion yields the exact numerical
    value, including for subnormals, without newly setting floating-status flags. Lang0
-   enables i960 floating normalizing mode for this runtime conversion even if it was clear
-   at program entry; the exact machine lowering remains open. This does not approve all
-   pairs or fix `convert` target-type spellings. Lang0 inherits the active AC rounding
-   mode at program entry and preserves it when enabling floating normalizing mode and
-   the floating invalid-operation mask; source-level control of rounding is deferred.
+   enables i960 floating normalizing mode and all five floating-exception masks for this
+   runtime conversion even if they were clear at program entry; machine lowering
+   remains open. This does not approve all pairs or fix `convert` target-type
+   spellings. Lang0 inherits the active AC rounding mode at program entry and preserves
+   it when enabling floating normalizing mode and all five floating-exception masks;
+   source-level control of rounding is deferred.
    A supported conversion of zero preserves its sign, and a supported conversion
    of infinity yields infinity with the same sign in the target format. Binary32-to-binary64
    conversion of a quiet NaN retains its 23 fraction bits at corresponding significance,
@@ -397,8 +398,8 @@ other body-bearing forms remains open.
    integer bit), with all-one exponents.
    Each source NaN has sign bit zero; these symbols assign no other quiet-NaN bit
    patterns. They denote floating-point values rather than ordinary symbol data.
-   Runtime exception behavior beyond the mask rule and other precision-conversion rules
-   remain open.
+   Instruction-specific runtime results and flags beyond existing contracts, and other
+   precision-conversion rules, remain open.
    Type vocabulary, other type-to-footprint assignments, alias declaration and resolution
    mechanics, and other literal typing remain open. Cross-unit function declarations
    compare resolved canonical source-type identity, not textual spelling:
@@ -649,26 +650,37 @@ other body-bearing forms remains open.
     [on-device interactive environment](superpowers/specs/2026-12-02-i960-structured-language-design.md#interactive-target),
     including its assembler and loader, needs a separate architecture contract.
 
-    Compiled and interpreted lang0 execution ensure i960 AC floating normalizing mode is
-    enabled whenever a lang0 floating-point operation runs, including supported runtime
-    format conversions, regardless of its setting at program entry. Enabling the mode
-    preserves the inherited AC rounding mode. Denormal operands therefore do not cause
-    reserved-encoding faults solely because normalizing mode was clear; other floating
-    faults, remaining exception masks, AC setup mechanics, and source-level mode control
-    remain open.
+    Compiled and interpreted lang0 execution ensure i960 AC floating normalizing mode
+    (bit 29) and all five floating-exception masks (bits 24–28) are enabled whenever
+    a lang0 floating-point operation runs, including supported runtime format
+    conversions, regardless of their settings at program entry. Enabling them
+    preserves the inherited AC rounding mode (bits 30–31) and does not clear
+    sticky floating flags (bits 16–20). Masked invalid operation, zero divide,
+    overflow, underflow, and inexact conditions follow the hardware's masked path
+    without invoking a floating-point fault handler. Exact denormalization under
+    the underflow mask does not signal underflow; inexact denormalization can set
+    both the underflow and inexact flags. Denormal operands do not cause
+    reserved-encoding faults solely because normalizing mode was clear, but an
+    invalid extended-real encoding can still cause an unmaskable
+    floating-reserved-encoding fault. Standard faults also remain possible. No
+    lang0 handler, guaranteed resumption, source-level mask control, or flag-clearing
+    operation is specified; AC setup mechanics and instruction-specific results
+    outside existing contracts remain open. See the [numerics notes](Numerics.md).
 
-    Lang0 execution enables the i960 floating invalid-operation mask (AC bit 26) for
-    floating-point arithmetic. When an arithmetic floating-point instruction encounters a
-    signaling NaN operand, the masked operation quiets it and sets the floating
-    invalid-operation flag. Where the operation produces a floating-point result, a quiet NaN
-    result is stored in its destination. A load, store, or mere possession of a signaling NaN
-    does not itself perform this conversion; quiet-only source NaNs do not exclude signaling
-    NaNs encountered at runtime. Compiled and interpreted execution must honor this
-    operation-time rule. Floating-point comparisons are outside this arithmetic rule; their
-    signaling-NaN flag, result, and fault behavior is deferred to instruction-specific
-    contracts. Other invalid-operation causes and operation-specific floating-point
-    contracts remain open. For arithmetic operations producing a floating-point NaN result,
-    follow the i960 quiet-NaN result rules rather than canonicalizing to a source-symbol NaN:
+    In particular, lang0 keeps the i960 floating invalid-operation mask (AC bit 26)
+    enabled for floating-point arithmetic. When an arithmetic floating-point
+    instruction encounters a signaling NaN operand, the masked operation quiets it
+    and sets the floating invalid-operation flag. When it produces a floating-point
+    result, a quiet NaN result is stored in its destination. Loading, storing, or merely
+    holding a signaling NaN does not itself perform this conversion; quiet-only source
+    NaNs do not exclude signaling NaNs encountered at runtime. Compiled and
+    interpreted execution must honor this operation-time rule. Floating-point
+    comparisons are outside this arithmetic rule; their signaling-NaN flag and
+    result behavior are deferred to instruction-specific contracts; maskable
+    floating exceptions do not enter a handler. Other invalid-operation causes
+    and operation-specific floating-point results remain open. For arithmetic
+    operations producing a floating-point NaN result, follow the i960 quiet-NaN
+    result rules rather than canonicalizing to a source-symbol NaN:
     one NaN source propagates with its fraction retained, zero-extended, or truncated to
     destination width; with two NaN sources, take the quieted fraction of the source with the
     greatest fraction field and adjust it to destination width. A quiet NaN produced without

@@ -9,8 +9,30 @@ See the i960 FloatingPoint.md (docs/i960/FloatingPoint.md) file for more generic
 
 When it comes to lang0, we could generate NaNs that are signalling via ldconst if fraction is non zero but MSB of fraction is zero! bit 23, 52, and 63 respectively (for each format).
 
-All floating point faults/exceptions should be handled in hardware and not a kick off to a fault handler! May change this later on. Normalizing mode should be active. Rounding mode? Not sure
-yet what the default mode is. 
+Compiled and interpreted lang0 ensure that floating normalizing mode (AC bit 29) and all five
+maskable floating-exception masks (AC bits 24–28) are enabled whenever a lang0 floating-point
+operation runs. This preserves the active rounding mode (AC bits 30–31), inherited at program
+entry, and does not clear the sticky floating exception flags (AC bits 16–20). There is no
+source-level mask, flag-clearing, or fault-handler operation established here.
+
+| Exception | AC flag | AC mask | Masked hardware behavior |
+| --- | --- | --- | --- |
+| Overflow | 16 | 24 | Round for the destination format under the active rounding mode; set the overflow flag. |
+| Underflow | 17 | 25 | Produce a denormalized result. Exact denormalization does not signal underflow; inexact denormalization sets the underflow flag and also follows the inexact-mask rule. |
+| Invalid operation | 18 | 26 | Set the invalid-operation flag and use the instruction's masked result; existing arithmetic signaling-NaN rules remain in force. |
+| Zero divide | 19 | 27 | Produce correctly signed infinity and set the zero-divide flag. |
+| Inexact | 20 | 28 | Store the rounded result and set the inexact flag when an inexact condition is signaled. |
+
+With all five masks set, these floating exceptions use the processor's masked path rather than
+diverting to a floating-point fault handler. This does not define every instruction-specific
+result or every condition that raises a flag. Floating reserved encoding has **no mask or flag**
+and can still fault, including for an invalid extended-real encoding; normalizing mode only
+prevents a denormal operand from faulting solely because that mode was clear. Standard machine
+faults also remain possible. Lang0 does not install a software handler or promise handler
+resumption for those faults; their handling remains outside this mask policy. Source-decimal
+literal overflow and underflow remain source errors, not masked runtime results. See the
+[i960MC arithmetic controls and exception rules](../manuals/i960/271081-001_80960MC_Programmers_Reference_Manual_Jul88.pdf)
+(pp. 7-11 and 7-21–7-27).
 
 Layer 0 `classr` classifies a binary32 or extended-real operand; `classrl` classifies a binary64
 or extended-real operand. Each form evaluates one operand once and directly yields a 32-bit ordinal
@@ -47,7 +69,3 @@ changing it, and `extract` selects AC bits 6–3 into the low four bits of the o
 read must follow the corresponding `classr` or `classrl` before another arithmetic-status
 writer; the compiler/interpreter must preserve the same single-execution result. A normal
 result therefore preserves the operand sign as bit 3 and its class code as bits 2–0.
-
-
-We need to mask as many of the floating point faults since our CPU should not stall when the value is not allowed. Normalizing mode _must_ be on since it prevents a whole class of hard to
-diagnose and fix issues around normal and denormal values.

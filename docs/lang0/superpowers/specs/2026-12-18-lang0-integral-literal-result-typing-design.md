@@ -67,15 +67,16 @@ or make all directed format pairs legal: each supported source/target pair requi
 own conversion contract. Finite runtime binary32-to-binary64 conversion yields the
 exact numerical value, including subnormals, without newly setting floating-status
 flags. This is a source guarantee. Compiled and interpreted lang0 ensure i960 floating
-normalizing mode is enabled for this conversion, even if it was clear at program entry;
-machine lowering and other cases remain open. This does not authorize other pairs or
-settle the target-type spelling. At program entry, lang0 inherits the active AC rounding
-mode rather than resetting it; enabling floating normalizing mode and the floating
-invalid-operation mask preserves that rounding mode. Whether lang0 source can change
-the rounding mode later is deferred. For a supported floating-format conversion of
-positive or negative zero, the destination is zero with the same sign. For a supported
-conversion of positive or negative infinity, the destination is infinity with the same
-sign in the target format.
+normalizing mode and all five floating-exception masks are enabled for this conversion,
+even if they were clear at program entry; machine lowering and other cases remain open.
+This does not authorize other pairs or settle the target-type spelling. At program
+entry, lang0 inherits the active AC rounding mode rather than resetting it;
+enabling floating normalizing mode and all five floating-exception masks preserves
+that rounding mode. Whether lang0 source can change the rounding mode later is
+deferred. For a supported floating-format conversion of positive or negative zero,
+the destination is zero with the same sign. For a supported conversion of positive
+or negative infinity, the destination is infinity with the same sign in the target
+format.
 Binary32-to-binary64 conversion of a quiet NaN preserves the binary32 fraction bits
 at corresponding significance and appends 29 zero low-order fraction bits to form
 the binary64 fraction. This retains the quiet bit and payload rather than substituting
@@ -87,8 +88,9 @@ bits remain at corresponding significance; the binary64 quiet bit is set and
 of substituting a designated source NaN. Unlike these conversions, the sign
 of an arithmetic NaN result remains unspecified. Other exceptional effects and
 other directed pairs' payload contracts remain open. For finite runtime values
-that exceed the destination's range or round from nonzero to zero, results,
-flags, and faults remain deferred to per-pair or instruction contracts.
+that exceed the destination's range or round from nonzero to zero, specific
+results and flag circumstances remain deferred to per-pair or instruction
+contracts; maskable floating exceptions do not enter a handler.
 The source errors for finite decimal text do not establish runtime
 conversion outcomes. Other exceptional-value conversion behavior remains open.
 
@@ -184,16 +186,26 @@ have the function's declared source result type and fixed footprint. Explicit so
 and conversions remain available where their own rules permit them.
 
 ## Runtime signaling-NaN boundary
-The lang0 execution model enables the i960 floating invalid-operation mask (AC bit 26)
-for floating-point arithmetic. When an arithmetic floating-point instruction encounters
-a signaling NaN operand, the masked operation quiets it and sets the floating
-invalid-operation flag. Where the operation produces a floating-point result, a quiet
-NaN result is stored in the destination. This is an operation-time rule, not an
-assertion that loading, storing, or merely holding a signaling NaN converts it. Source
-NaN symbols constructing only quiet NaNs does not assert that signaling NaNs cannot
-be encountered at runtime. Floating-point comparisons are outside this arithmetic
-rule: their behavior on signaling NaNs, including invalid-operation flags, results,
-and faults, is deferred to instruction-specific contracts.
+Compiled and interpreted lang0 ensure the i960 floating normalizing mode (AC bit 29)
+and all five floating-exception masks (bits 24–28) are enabled for runtime floating
+operations. The mask bits cover overflow, underflow, invalid operation, zero divide,
+and inexact; their sticky flags (bits 16–20) are not cleared, and the inherited
+rounding mode (bits 30–31) is preserved. Maskable floating exceptions use hardware
+masked results rather than a software handler. Reserved encoding has no mask and may
+still fault for an invalid extended-real operand; standard faults also remain
+possible. No lang0 handler or guaranteed resumption is established. See the
+[numerics notes](../../Numerics.md) for the mask and flag mapping.
+
+In particular, the lang0 execution model enables the i960 floating invalid-operation
+mask (AC bit 26) for floating-point arithmetic. When an arithmetic floating-point
+instruction encounters a signaling NaN operand, the masked operation quiets it and
+sets the floating invalid-operation flag. When it produces a floating-point result,
+a quiet NaN result is stored in the destination. This is an operation-time rule, not
+an assertion that loading, storing, or merely holding a signaling NaN converts it.
+Source NaN symbols constructing only quiet NaNs do not imply that signaling NaNs
+cannot be encountered at runtime. Floating-point comparisons are outside this
+arithmetic rule: their flag and result behavior on signaling NaNs is deferred to
+instruction-specific contracts; maskable floating exceptions do not enter a handler.
 
 For arithmetic floating-point instructions producing a floating-point quiet-NaN
 result from NaN operands, lang0 follows the i960 QNaN result rules in the
@@ -217,8 +229,8 @@ tie-break or replacement by the canonical source NaN. These result rules do not
 establish a NaN result for instructions without a floating-point destination or
 specify which operations produce NaNs with no NaN operands.
 
-Other invalid-operation causes, operation-specific floating-point results and faults
-beyond the rules above, and runtime overflow and underflow behavior remain open. The
+Other invalid-operation causes, operation-specific floating-point results beyond the
+rules above, and runtime overflow and underflow results remain open. The
 source-symbol choice does not require every runtime NaN result to use that bit pattern.
 Neither rule defines a source spelling for signaling NaNs.
 

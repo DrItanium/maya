@@ -526,11 +526,12 @@ active i960 AC rounding mode at conversion time. Each directed source/target for
 pair requires its own contract; not all pairs are implicitly supported. Finite
 binary32-to-binary64 conversion yields the exact numerical value, including for
 subnormals, without newly setting floating-status flags. Compiled and interpreted
-lang0 ensure i960 floating normalizing mode is enabled for this operation, even
-if it was clear at program entry; the exact lowering remains open.
+lang0 ensure i960 floating normalizing mode and all five floating-exception masks
+are enabled for this operation, even if they were clear at program entry; the exact
+lowering remains open.
 This does not settle the `convert` target-type spelling. Lang0 inherits the active AC
-rounding mode at program entry; enabling floating normalizing mode and the floating
-invalid-operation mask preserves it. A source operation for changing rounding is deferred.
+rounding mode at program entry; enabling floating normalizing mode and all five
+floating-exception masks preserves it. A source operation for changing rounding is deferred.
 A supported floating-format conversion of positive or negative zero preserves its sign;
 a supported conversion of positive or negative infinity yields infinity with the same
 sign in the target format. Binary32-to-binary64 conversion of a quiet NaN preserves
@@ -542,8 +543,9 @@ significance, the binary64 quiet bit is set, and 29 zero low-order fraction bits
 are appended; its sign is preserved. Arithmetic NaN result signs remain
 unspecified. Other exceptional effects and other pairs' payload rules remain open.
 Finite runtime values too large for the destination or rounding from nonzero
-to zero have deferred result, flag, and fault contracts; source-decimal
-overflow and underflow errors do not apply to conversions.
+to zero have deferred instruction-specific result and flag details; maskable
+floating exceptions take the hardware's masked path rather than faulting.
+Source-decimal overflow and underflow errors do not apply to conversions.
 Target-type spellings and other exceptional cases remain open; `convert` puts its target first.
 
 If the selected-format rounding of a finite decimal would overflow to infinity, the
@@ -571,22 +573,40 @@ exponent `0xff` and fraction `0x400000`, binary64 has exponent `0x7ff` and
 fraction `0x8000000000000`, and Intel 80-bit extended real has exponent `0x7fff`
 and significand `0xc000000000000000` (including its explicit integer bit). The
 quiet bit is set and all lower fraction bits are zero.
-Each source NaN has sign bit zero. Other literal diagnostics, runtime overflow and
-underflow behavior, and explicit precision-change rules beyond runtime rounding remain
-open. These source symbols assign no other quiet-NaN bit patterns; other sign and
-payload combinations remain available for future uses.
+Each source NaN has sign bit zero. Other literal diagnostics, instruction-specific
+runtime overflow and underflow results and flags, and explicit precision-change
+rules beyond runtime rounding remain open. These source symbols assign no other
+quiet-NaN bit patterns; other sign and payload combinations remain available
+for future uses.
 
-**Direction established for signaling NaNs in execution:** Lang0 enables the i960
-floating invalid-operation mask (AC bit 26) for floating-point arithmetic. When an
-arithmetic floating-point instruction encounters a signaling NaN operand, the masked
-operation quiets it and sets the floating invalid-operation flag. Where the operation
+**Direction established for floating-exception masks in execution:** Compiled and
+interpreted lang0 enable AC normalizing mode (bit 29) and all five floating-exception
+masks (bits 24–28) whenever a lang0 floating-point operation runs, including supported
+runtime format conversions. The masks cover overflow (bit 24), underflow (25),
+invalid operation (26), zero divide (27), and inexact (28). Their corresponding
+sticky flags occupy bits 16–20 and are not cleared as part of enabling the masks.
+The inherited rounding mode in bits 30–31 is preserved. Maskable floating exceptions
+use hardware masked results and flags without entering a software fault handler.
+Exact denormalization under the underflow mask does not signal underflow; inexact
+denormalization may set both the underflow and inexact flags. Reserved encoding has
+no mask or flag and can still fault for invalid extended-real encodings; normalizing
+mode prevents a denormal operand from faulting solely because that mode was clear.
+Standard faults also remain possible. No lang0 handler or resumption guarantee,
+source-level mask control, or flag-clearing operation is established. AC setup
+mechanics and instruction-specific results remain open; see the
+[numerics notes](../../Numerics.md).
+
+**Direction established for signaling NaNs in execution:** In particular, lang0 enables
+the i960 floating invalid-operation mask (AC bit 26) for floating-point arithmetic.
+When an arithmetic floating-point instruction encounters a signaling NaN operand,
+the masked operation quiets it and sets the floating invalid-operation flag. Where it
 produces a floating-point result, a quiet NaN result is stored in its destination.
 Neither a load nor a store nor merely holding such a value performs this conversion.
 Quiet-only source NaNs do not exclude signaling NaNs encountered at runtime.
 Floating-point comparisons are outside this arithmetic rule; their signaling-NaN
-flag, result, and fault behavior is deferred to instruction-specific contracts.
-Other invalid-operation causes and instruction-specific floating-point result and
-fault contracts remain open. See the
+flag and result behavior are deferred to instruction-specific contracts, but
+maskable floating exceptions do not enter a handler. Other invalid-operation
+causes and instruction-specific floating-point results remain open. See the
 [numeric literal design](2026-12-18-lang0-integral-literal-result-typing-design.md#runtime-signaling-nan-boundary).
 
 **Direction established for runtime quiet-NaN results:** A floating-result arithmetic
