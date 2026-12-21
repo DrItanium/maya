@@ -112,10 +112,10 @@ Thus we can come up with the following example pseudo-instructions
 
 | operand | `src1` kind | `src2` kind | `dest` kind | actual instruction       | meaning |
 | ------- | ----------- | ----------- | ----------- | ------------------------ | ------- | 
-| addre   | FPR/FLIT    | FPR/FLIT    | FPR         | addr ?src1, ?src2, ?dest |         |
-| subre   | FPR/FLIT    | FPR/FLIT    | FPR         | subr ?src1, ?src2, ?dest |         |
-| mulre   | FPR/FLIT    | FPR/FLIT    | FPR         | mulr ?src1, ?src2, ?dest |         |
-| divre   | FPR/FLIT    | FPR/FLIT    | FPR         | mulr ?src1, ?src2, ?dest |         |
+| addre   | FPR/FLIT    | FPR/FLIT    | FPR         | addr ?src1, ?src2, ?dest | GPRs are not accepted |
+| subre   | FPR/FLIT    | FPR/FLIT    | FPR         | subr ?src1, ?src2, ?dest | GPRs are not accepted |
+| mulre   | FPR/FLIT    | FPR/FLIT    | FPR         | mulr ?src1, ?src2, ?dest | GPRs are not accepted |
+| divre   | FPR/FLIT    | FPR/FLIT    | FPR         | mulr ?src1, ?src2, ?dest | GPRs are not accepted |
 | classre | FPR         |             |             | classr ?src1             | must be in a FPR otherwise error |
 | cmpre   | FPR/FLIT    | FPR/FLIT    |             | cmpr ?src1, ?src2        | one of the arguments must be a FPR otherwise error |
 | cmpore  | FPR/FLIT    | FPR/FLIT    |             | cmpor ?src1, ?src2       | one of the arguments must be a FPR otherwise error |
