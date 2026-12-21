@@ -78,191 +78,206 @@
         (storage shared)
         (visibility public)
         (access read-only)
-        (default FALSE))
+        (default FALSE)))
 
-  (defclass lang0::MEM-format-operation
-    (is-a builtin-operation)
-    (slot class
-          (source composite)
-          (default MEM)))
-  (defclass lang0::REG-format-operation
-    (is-a builtin-operation)
-    (slot class
-          (source composite)
-          (default REG)))
-  (defclass lang0::CTRL-format-operation
-    (is-a builtin-operation)
-    (slot class
-          (source composite)
-          (default CTRL)))
-  (defclass lang0::COBR-format-operation
-    (is-a builtin-operation)
-    (slot class
-          (source composite)
-          (default COBR)))
+(defclass lang0::MEM-format-operation
+  (is-a builtin-operation)
+  (slot class
+        (source composite)
+        (default MEM)))
+(defclass lang0::REG-format-operation
+  (is-a builtin-operation)
+  (slot class
+        (source composite)
+        (default REG)))
+(defclass lang0::CTRL-format-operation
+  (is-a builtin-operation)
+  (slot class
+        (source composite)
+        (default CTRL)))
+(defclass lang0::COBR-format-operation
+  (is-a builtin-operation)
+  (slot class
+        (source composite)
+        (default COBR)))
+(defclass lang0::named-body-reference
+  (is-a atom))
+
+;----
+(defrule lang0::identify-effective-address-form
+         (object (is-a MEM-format-operation)
+                 (contents $? ?efa $?))
+         ?f <- (object (is-a expression&~effective-address-computation)
+                       (name ?efa)
+                       (parent ?p)
+                       (contents effective-address|efa $?rest))
+         =>
+         (unmake-instance ?f)
+         (make-instance ?efa of effective-address-computation
+                        (parent ?p)
+                        (contents $?rest)))
+
+(defrule lang0::populate-offset-field
+         ?q <- (object (is-a effective-address-computation)
+                       (offset)
+                       (contents $? ?offset $?))
+         (object (is-a expression)
+                 (name ?offset)
+                 (contents offset
+                           ?value))
+         =>
+         (modify ?q
+                 (offset ?value)))
+
+(defrule lang0::populate-abase-field
+         ?q <- (object (is-a effective-address-computation)
+                       (abase)
+                       (contents $? ?offset $?))
+         (object (is-a expression)
+                 (name ?offset)
+                 (contents abase
+                           ?value))
+         =>
+         (modify ?q
+                 (abase ?value)))
 
 
-  ;----
-  (defrule lang0::identify-effective-address-form
-           (object (is-a MEM-format-operation)
-                   (contents $? ?efa $?))
-           ?f <- (object (is-a expression&~effective-address-computation)
-                         (name ?efa)
+
+
+
+(defrule lang0::populate-displacement-field
+         ?q <- (object (is-a effective-address-computation)
+                       (displacement)
+                       (contents $? ?offset $?))
+         (object (is-a expression)
+                 (name ?offset)
+                 (contents displacement
+                           ?value))
+         =>
+         (modify ?q
+                 (displacement ?value)))
+
+(defrule lang0::populate-index-field
+         ?q <- (object (is-a effective-address-computation)
+                       (index-register)
+                       (index-scale)
+                       (contents $? ?offset $?))
+         (object (is-a expression)
+                 (name ?offset)
+                 (contents index
+                           ?value ?scale))
+         =>
+         (modify ?q
+                 (index-register ?value)
+                 (index-scale ?scale)))
+(defrule lang0::rewrite-expression-to-builtin-operator
+         "At layer 0, each operator has a unique name"
+         ?obj <- (object (is-a expression)
+                         (name ?expr)
                          (parent ?p)
-                         (contents effective-address|efa $?rest))
-           =>
-           (unmake-instance ?f)
-           (make-instance ?efa of effective-address-computation
-                          (parent ?p)
-                          (contents $?rest)))
+                         (contents ?title
+                                   $?rest))
+         (builtin-operator-class-association (instructions $? ?title $?)
+                                             (target-class ?class-kind))
+         =>
+         (unmake-instance ?obj)
+         (make-instance ?expr of ?class-kind
+                        (parent ?parent)
+                        (title ?title)
+                        (contents $?rest)))
 
-  (defrule lang0::populate-offset-field
-           ?q <- (object (is-a effective-address-computation)
-                         (offset)
-                         (contents $? ?offset $?))
-           (object (is-a expression)
-                   (name ?offset)
-                   (contents offset
-                             ?value))
-           =>
-           (modify ?q
-                   (offset ?value)))
+(deffacts lang0::builtin-operator-associations
+          (builtin-operator-class-association (target-class MEM-format-operation)
+                                              (instructions ldob stob
+                                                            ldos stos
+                                                            ld st
+                                                            ldl stl
+                                                            ldt stt
+                                                            ldq stq
+                                                            ldib stib
+                                                            ldis stis
+                                                            lda callx
+                                                            balx bx))
+          (builtin-operator-class-association (target-class CTRL-format-operation)
+                                              (instructions b
+                                                            call
+                                                            ret
+                                                            bal
+                                                            bno
+                                                            bg
+                                                            be
+                                                            bge
+                                                            bl
+                                                            bne
+                                                            ble
+                                                            bo
+                                                            faultno
+                                                            faultg
+                                                            faulte
+                                                            faultge
+                                                            faultl
+                                                            faultne
+                                                            faultle
+                                                            faulto))
+          (builtin-operator-class-association (target-class COBR-format-operation)
+                                              (instructions testno
+                                                            testg
+                                                            teste
+                                                            testge
+                                                            testl
+                                                            testne
+                                                            testle
+                                                            testo
+                                                            bbc
+                                                            cmpobg
+                                                            cmpobe
+                                                            cmpobge
+                                                            cmpobl
+                                                            cmpobne
+                                                            cmpoble
+                                                            bbs
+                                                            cmpibno
+                                                            cmpibg
+                                                            cmpibe
+                                                            cmpibge
+                                                            cmpibl
+                                                            cmpible
+                                                            cmpibne
+                                                            cmpible
+                                                            cmpibo))
+          (builtin-operator-class-association (target-class REG-format-operation)
+                                              (instructions notbit and andnot setbit notand xor or nor xnor not ornot clrbit notor nand alterbit
+                                                            addo addi subo subi shro shrdi shri shlo rotate shli
+                                                            cmpo cmpi concmpo concmpi cmpinco cmpinci cmpdeco cmpdeci scanbyte chkbit
+                                                            addc subc
+                                                            mov movl movt movq
+                                                            synmov synmovl synmovq cmpstr movqstr movstr
+                                                            atmod atadd inspacc ldphy synld fill
+                                                            spanbit scanbit daddc dsubc dmovt modac condrec
+                                                            modify extract modtc modpc receive
+                                                            calls send sendserv resumprcs schedprcs saveprcs condwait wait signal mark fmark flushreg syncf
+                                                            emul ediv ldtime cvtir cvtilr scalerl scaler
+                                                            atanr logepr logr remr cmpor cmpr sqrtr expr logbnr roundr sinr cosr tanr classr
+                                                            atanrl logeprl logrl remrl cmporl cmprl sqrtrl exprl logbnrl roundrl sinrl cosrl tanrl classrl
+                                                            cvtri cvtril cvtzri cvtzril
+                                                            movr movrl movre cpysre cpyrsre
+                                                            mulo remo divo
+                                                            muli remi modi divi
+                                                            divr muir subr addr
+                                                            divrl mulrl subrl addrl))
+          )
+; ----
 
-  (defrule lang0::populate-abase-field
-           ?q <- (object (is-a effective-address-computation)
-                         (abase)
-                         (contents $? ?offset $?))
-           (object (is-a expression)
-                   (name ?offset)
-                   (contents abase
-                             ?value))
-           =>
-           (modify ?q
-                   (abase ?value)))
-
-
-
-
-
-  (defrule lang0::populate-displacement-field
-           ?q <- (object (is-a effective-address-computation)
-                         (displacement)
-                         (contents $? ?offset $?))
-           (object (is-a expression)
-                   (name ?offset)
-                   (contents displacement
-                             ?value))
-           =>
-           (modify ?q
-                   (displacement ?value)))
-
-  (defrule lang0::populate-index-field
-           ?q <- (object (is-a effective-address-computation)
-                         (index-register)
-                         (index-scale)
-                         (contents $? ?offset $?))
-           (object (is-a expression)
-                   (name ?offset)
-                   (contents index
-                             ?value ?scale))
-           =>
-           (modify ?q
-                   (index-register ?value)
-                   (index-scale ?scale)))
-  (defrule lang0::rewrite-expression-to-builtin-operator
-           "At layer 0, each operator has a unique name"
-           ?obj <- (object (is-a expression)
-                           (name ?expr)
-                           (parent ?p)
-                           (contents ?title
-                                     $?rest))
-           (builtin-operator-class-association (instructions $? ?title $?)
-                                               (target-class ?class-kind))
-           =>
-           (unmake-instance ?obj)
-           (make-instance ?expr of ?class-kind
-                          (parent ?parent)
-                          (title ?title)
-                          (contents $?rest)))
-
-  (deffacts lang0::builtin-operator-associations
-            (builtin-operator-class-association (target-class MEM-format-operation)
-                                                (instructions ldob stob
-                                                              ldos stos
-                                                              ld st
-                                                              ldl stl
-                                                              ldt stt
-                                                              ldq stq
-                                                              ldib stib
-                                                              ldis stis
-                                                              lda callx
-                                                              balx bx))
-            (builtin-operator-class-association (target-class CTRL-format-operation)
-                                                (instructions b
-                                                              call
-                                                              ret
-                                                              bal
-                                                              bno
-                                                              bg
-                                                              be
-                                                              bge
-                                                              bl
-                                                              bne
-                                                              ble
-                                                              bo
-                                                              faultno
-                                                              faultg
-                                                              faulte
-                                                              faultge
-                                                              faultl
-                                                              faultne
-                                                              faultle
-                                                              faulto))
-            (builtin-operator-class-association (target-class COBR-format-operation)
-                                                (instructions testno
-                                                              testg
-                                                              teste
-                                                              testge
-                                                              testl
-                                                              testne
-                                                              testle
-                                                              testo
-                                                              bbc
-                                                              cmpobg
-                                                              cmpobe
-                                                              cmpobge
-                                                              cmpobl
-                                                              cmpobne
-                                                              cmpoble
-                                                              bbs
-                                                              cmpibno
-                                                              cmpibg
-                                                              cmpibe
-                                                              cmpibge
-                                                              cmpibl
-                                                              cmpible
-                                                              cmpibne
-                                                              cmpible
-                                                              cmpibo))
-            (builtin-operator-class-association (target-class REG-format-operation)
-                                                (instructions notbit and andnot setbit notand xor or nor xnor not ornot clrbit notor nand alterbit
-                                                              addo addi subo subi shro shrdi shri shlo rotate shli
-                                                              cmpo cmpi concmpo concmpi cmpinco cmpinci cmpdeco cmpdeci scanbyte chkbit
-                                                              addc subc
-                                                              mov movl movt movq
-                                                              synmov synmovl synmovq cmpstr movqstr movstr
-                                                              atmod atadd inspacc ldphy synld fill
-                                                              spanbit scanbit daddc dsubc dmovt modac condrec
-                                                              modify extract modtc modpc receive
-                                                              calls send sendserv resumprcs schedprcs saveprcs condwait wait signal mark fmark flushreg syncf
-                                                              emul ediv ldtime cvtir cvtilr scalerl scaler
-                                                              atanr logepr logr remr cmpor cmpr sqrtr expr logbnr roundr sinr cosr tanr classr
-                                                              atanrl logeprl logrl remrl cmporl cmprl sqrtrl exprl logbnrl roundrl sinrl cosrl tanrl classrl
-                                                              cvtri cvtril cvtzri cvtzril
-                                                              movr movrl movre cpysre cpyrsre
-                                                              mulo remo divo
-                                                              muli remi modi divi
-                                                              divr muir subr addr
-                                                              divrl mulrl subrl addrl))
-    )
-
+(defrule lang0::identify-named-body-references
+         ?f <- (object (is-a expression)
+                       (contents $?a ?contents $?b)
+                       (name ?name))
+         (test (instance-namep ?contents))
+         =>
+         (modify-instance ?f 
+                          (contents $?a 
+                                    (make-instance of atom
+                                                   (parent ?name)
+                                                   (kind NAMED-BODY)
+                                                   (value ?contents))
+                                    $?b)))

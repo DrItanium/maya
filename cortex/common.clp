@@ -106,3 +106,8 @@
           (case INTEGER then TRUE)
           (case FLOAT then TRUE)
           (default FALSE)))
+
+(defclass common::atom
+  (is-a has-parent
+        has-kind
+        has-single-value))
