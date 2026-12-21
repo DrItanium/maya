@@ -110,16 +110,21 @@ It has to follow some rules though:
 
 Thus we can come up with the following example pseudo-instructions
 
-| operand | `src1` kind | `src2` kind | `dest` kind | actual instruction       | meaning |
-| ------- | ----------- | ----------- | ----------- | ------------------------ | ------- | 
-| addre   | FPR/FLIT    | FPR/FLIT    | FPR         | addr ?src1, ?src2, ?dest | GPRs are not accepted |
-| subre   | FPR/FLIT    | FPR/FLIT    | FPR         | subr ?src1, ?src2, ?dest | GPRs are not accepted |
-| mulre   | FPR/FLIT    | FPR/FLIT    | FPR         | mulr ?src1, ?src2, ?dest | GPRs are not accepted |
-| divre   | FPR/FLIT    | FPR/FLIT    | FPR         | mulr ?src1, ?src2, ?dest | GPRs are not accepted |
-| classre | FPR         |             |             | classr ?src1             | must be in a FPR otherwise error |
-| cmpre   | FPR/FLIT    | FPR/FLIT    |             | cmpr ?src1, ?src2        | one of the arguments must be a FPR otherwise error |
-| cmpore  | FPR/FLIT    | FPR/FLIT    |             | cmpor ?src1, ?src2       | one of the arguments must be a FPR otherwise error |
-
+| operand  | `src1` kind | `src2` kind | `dest` kind | actual instruction         | notes |
+| -------  | ----------- | ----------- | ----------- | ------------------------   | ----- | 
+| addre    | FPR/FLIT    | FPR/FLIT    | FPR         | `addr ?src1, ?src2, ?dest` | GPRs are not accepted |
+| subre    | FPR/FLIT    | FPR/FLIT    | FPR         | `subr ?src1, ?src2, ?dest` | GPRs are not accepted |
+| mulre    | FPR/FLIT    | FPR/FLIT    | FPR         | `mulr ?src1, ?src2, ?dest` | GPRs are not accepted |
+| divre    | FPR/FLIT    | FPR/FLIT    | FPR         | `mulr ?src1, ?src2, ?dest` | GPRs are not accepted |
+| classre  | FPR         |             |             | `classr ?src1`             |                       |
+| cmpre    | FPR/FLIT    | FPR/FLIT    |             | `cmpr ?src1, ?src2`        | one of the arguments must be a FPR otherwise error |
+| cmpore   | FPR/FLIT    | FPR/FLIT    |             | `cmpor ?src1, ?src2`       | one of the arguments must be a FPR otherwise error |
+| cosre    | FPR/FLIT    |             | FPR         | `cosr ?src, ?dest`         | GPRs are not accepted |
+| sinre    | FPR/FLIT    |             | FPR         | `sinr ?src, ?dest`         | GPRs are not accepted |
+| cvtrei   | FPR         |             | GPR         | `cvtri ?src, ?dest`        |                       |
+| cvtreil  | FPR         |             | GPR         | `cvtril ?src, ?dest`       | dest is two registers |
+| cvtzrei  | FPR         |             | GPR         | `cvtzri ?src, ?dest`       |                       |
+| cvtzreil | FPR         |             | GPR         | `cvtzril ?src, ?dest`      | dest is two registers |
 
 ## Numerics Operations which modify parts of the AC register
 
