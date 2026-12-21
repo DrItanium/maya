@@ -380,8 +380,9 @@ rather than inferred for the whole catalog.
   mask rather than faulting, and preserves its sign and fraction bits at corresponding
   significance with the destination quiet bit set and 29 zero low-order bits appended.
   Arithmetic NaN result signs remain unspecified. Other exceptional effects
-  and machine lowering remain open; denormal operands may fault on the i960MC
-  with normalizing mode clear. Other conversion pairs are not implicitly legal.
+  and machine lowering remain open. Compiled and interpreted lang0 ensure i960
+  floating normalizing mode is enabled for the conversion, even if it was clear
+  at program entry; other conversion pairs are not implicitly legal.
 - `write-through` changes the original mutable location's bits through the view
   without retagging its binding; it creates no persistent writable alias and
   yields the supplied value, not `void` or a readback.

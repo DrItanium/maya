@@ -345,12 +345,12 @@ other body-bearing forms remains open.
    runtime conversions between floating-point formats instead use the active i960 AC
    rounding mode at conversion time. Each directed format pair needs its own
    conversion contract. Finite binary32-to-binary64 conversion yields the exact numerical
-   value, including for subnormals, without newly setting floating-status flags. This
-   source guarantee may require more than one floating instruction: with i960 normalizing
-   mode clear, encountering a denormal operand may fault. This does not approve
-   all pairs or fix `convert` target-type spellings. Lang0 inherits the
-   active AC rounding mode at program entry and preserves it when enabling the
-   floating invalid-operation mask; source-level control of that mode is deferred.
+   value, including for subnormals, without newly setting floating-status flags. Lang0
+   enables i960 floating normalizing mode for this runtime conversion even if it was clear
+   at program entry; the exact machine lowering remains open. This does not approve all
+   pairs or fix `convert` target-type spellings. Lang0 inherits the active AC rounding
+   mode at program entry and preserves it when enabling floating normalizing mode and
+   the floating invalid-operation mask; source-level control of rounding is deferred.
    A supported conversion of zero preserves its sign, and a supported conversion
    of infinity yields infinity with the same sign in the target format. Binary32-to-binary64
    conversion of a quiet NaN retains its 23 fraction bits at corresponding significance,
@@ -619,6 +619,14 @@ other body-bearing forms remains open.
     handwritten assembly, and any inline assembly effect/clobber rules. The proposed
     [on-device interactive environment](superpowers/specs/2026-12-02-i960-structured-language-design.md#interactive-target),
     including its assembler and loader, needs a separate architecture contract.
+
+    Compiled and interpreted lang0 execution ensure i960 AC floating normalizing mode is
+    enabled whenever a lang0 floating-point operation runs, including supported runtime
+    format conversions, regardless of its setting at program entry. Enabling the mode
+    preserves the inherited AC rounding mode. Denormal operands therefore do not cause
+    reserved-encoding faults solely because normalizing mode was clear; other floating
+    faults, remaining exception masks, AC setup mechanics, and source-level mode control
+    remain open.
 
     Lang0 execution enables the i960 floating invalid-operation mask (AC bit 26) for
     floating-point arithmetic. When an arithmetic floating-point instruction encounters a

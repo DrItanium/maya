@@ -93,12 +93,13 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   instead rounds using the active i960 AC rounding mode at conversion time. Each
   directed source/target format pair needs its own contract. Finite
   binary32-to-binary64 conversion yields the exact numerical value, including
-  subnormals, without newly setting floating-status flags. One floating
-  instruction need not implement this guarantee: denormal operands may fault
-  when i960 normalizing mode is clear. Lowering and other cases remain open;
-  other directed pairs are not implicitly authorized. Lang0 inherits
-  the active AC rounding mode at program entry, preserving it when enabling the floating
-  invalid-operation mask. Whether lang0 source can change that mode later is deferred.
+  subnormals, without newly setting floating-status flags. Compiled and interpreted
+  lang0 ensure i960 floating normalizing mode is enabled for this conversion, even
+  if it was clear at program entry. Lowering and other cases remain open; other
+  directed pairs are not implicitly authorized. Lang0 inherits the active AC
+  rounding mode at program entry, preserving it when enabling floating normalizing
+  mode and the floating invalid-operation mask. Whether lang0 source can change
+  the rounding mode later is deferred.
   Supported conversions of zero preserve its sign, and those of infinity preserve
   its sign and infinity value in the target format. Binary32-to-binary64 conversion
   of a quiet NaN retains its 23 fraction bits at corresponding significance,

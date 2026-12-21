@@ -525,12 +525,12 @@ An explicit runtime conversion between floating-point formats instead rounds usi
 active i960 AC rounding mode at conversion time. Each directed source/target format
 pair requires its own contract; not all pairs are implicitly supported. Finite
 binary32-to-binary64 conversion yields the exact numerical value, including for
-subnormals, without newly setting floating-status flags. This source guarantee
-does not imply that one floating instruction implements it when i960 normalizing
-mode is clear and a denormal operand may fault. Lowering remains open.
+subnormals, without newly setting floating-status flags. Compiled and interpreted
+lang0 ensure i960 floating normalizing mode is enabled for this operation, even
+if it was clear at program entry; the exact lowering remains open.
 This does not settle the `convert` target-type spelling. Lang0 inherits the active AC
-rounding mode at program entry; enabling the floating invalid-operation mask preserves
-that mode. A source operation for changing the rounding mode is deferred.
+rounding mode at program entry; enabling floating normalizing mode and the floating
+invalid-operation mask preserves it. A source operation for changing rounding is deferred.
 A supported floating-format conversion of positive or negative zero preserves its sign;
 a supported conversion of positive or negative infinity yields infinity with the same
 sign in the target format. Binary32-to-binary64 conversion of a quiet NaN preserves

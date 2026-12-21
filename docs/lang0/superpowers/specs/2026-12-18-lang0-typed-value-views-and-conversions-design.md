@@ -122,11 +122,12 @@ text, which rounds directly to its selected format using round-to-nearest, ties-
 regardless of that mode. Each directed floating-format source/target pair needs its
 own contract before it is supported; this draft does not authorize all pairs or fix
 target-type spellings or conversions with other types. Lang0 inherits the active AC
-rounding mode at program entry rather than resetting it; enabling the floating
-invalid-operation mask preserves that mode. A lang0 source operation for changing
-the rounding mode is deferred, not prohibited. A supported floating-format
-conversion preserves the sign of a positive or negative zero operand, and converts
-positive or negative infinity to infinity with the same sign in the target format.
+rounding mode at program entry rather than resetting it; enabling floating normalizing
+mode and the floating invalid-operation mask preserves that rounding mode. A lang0 source
+operation for changing the rounding mode is deferred, not prohibited. A supported
+floating-format conversion preserves the sign of a positive or negative zero operand,
+and converts positive or negative infinity to infinity with the same sign in the target
+format.
 Binary32-to-binary64 conversion of a quiet NaN preserves its 23-bit fraction
 at corresponding significance and appends 29 zero low-order fraction bits in
 binary64, retaining its quiet bit and payload rather than using a canonical
@@ -145,11 +146,12 @@ them. Other exceptional-value conversion behavior remains open.
 
 Finite binary32-to-binary64 conversion yields the exact numerical value, including
 for binary32 subnormals, without newly setting floating-status flags. This is a
-source-level guarantee. The i960MC may fault on a denormal operand when floating
-normalizing mode is clear, so one floating instruction is not necessarily a valid
-lowering for the whole domain. Machine lowering and other exceptional effects remain
-open; this does not authorize other conversion directions. The `float-format` selector
-and higher-layer literal wrappers do not settle `convert` target-type spellings.
+source-level guarantee. Compiled and interpreted lang0 ensure i960 floating normalizing
+mode is enabled for this conversion, even if it was clear at program entry. A denormal
+operand can cause a reserved-encoding fault when that mode is clear, but that is not the
+lang0 execution state; machine lowering and other exceptional effects remain open.
+This does not authorize other conversion directions. The `float-format` selector and
+higher-layer literal wrappers do not settle `convert` target-type spellings.
 
 The existing explicit numeric-word-to-Boolean conversion maps zero to `FALSE` and nonzero to
 `TRUE`; the reverse conversion maps `FALSE` to 0 and `TRUE` to 1 as a 32-bit ordinal, regardless

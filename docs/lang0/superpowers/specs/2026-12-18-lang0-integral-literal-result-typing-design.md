@@ -66,15 +66,16 @@ source decimal text's round-to-nearest, ties-to-even rule or settle conversion s
 or make all directed format pairs legal: each supported source/target pair requires its
 own conversion contract. Finite runtime binary32-to-binary64 conversion yields the
 exact numerical value, including subnormals, without newly setting floating-status
-flags. This is a source guarantee, not an assertion that a single floating instruction
-can implement it: on the i960MC, denormal operands may fault with normalizing mode clear.
-Other cases and machine lowering remain open; this does not authorize other pairs or
-settle the target-type spelling. At program entry, lang0 inherits the active AC
-rounding mode rather than resetting it; enabling the floating invalid-operation
-mask preserves that mode. Whether lang0 source can change the rounding mode later
-is deferred. For a supported floating-format conversion of positive or negative zero,
-the destination is zero with the same sign. For a supported conversion of positive
-or negative infinity, the destination is infinity with the same sign in the target format.
+flags. This is a source guarantee. Compiled and interpreted lang0 ensure i960 floating
+normalizing mode is enabled for this conversion, even if it was clear at program entry;
+machine lowering and other cases remain open. This does not authorize other pairs or
+settle the target-type spelling. At program entry, lang0 inherits the active AC rounding
+mode rather than resetting it; enabling floating normalizing mode and the floating
+invalid-operation mask preserves that rounding mode. Whether lang0 source can change
+the rounding mode later is deferred. For a supported floating-format conversion of
+positive or negative zero, the destination is zero with the same sign. For a supported
+conversion of positive or negative infinity, the destination is infinity with the same
+sign in the target format.
 Binary32-to-binary64 conversion of a quiet NaN preserves the binary32 fraction bits
 at corresponding significance and appends 29 zero low-order fraction bits to form
 the binary64 fraction. This retains the quiet bit and payload rather than substituting
