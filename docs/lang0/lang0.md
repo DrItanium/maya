@@ -17,6 +17,14 @@ above the CLIPS/C++ compiler/interpreter and requires each higher-layer construc
 through the layer below it. Programs may use several layers together; a missing lower-layer
 capability must be resolved there rather than bypassed in the compiler/interpreter.
 
+The current lang0 numerics specifications focus on the i960 floating-point formats:
+IEEE 754 binary32 and binary64, and Intel 80-bit extended real. The separate decimal
+arithmetic component of the Numerics architecture is outside this scope for now, not
+permanently prohibited or restricted in the separate handwritten-assembly path; see
+the [numerics notes](Numerics.md). Decimal source text for floating-point literals is
+still supported: it rounds into the selected binary format under the existing
+[numeric literal design](superpowers/specs/2026-12-18-lang0-integral-literal-result-typing-design.md).
+
 ## Missing specifications
 
 This is a working inventory of design questions, not approved syntax or a change to contracts
