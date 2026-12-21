@@ -13,9 +13,25 @@ The FPU supports IEEE754 binary32 (real) and binary64 (long real) formats in add
 ## Numerics Operations which modify parts of the AC register
 
 - classr : classify real | bits [3, 6] are affected by this routine. The field is known as arithmetic status
-- classrl : classify long real | bits [3, 6] are affected by this routine. The field is known as arithmetic status
+- classrl : classify long real | bits [3, 6] are affected by this routine. The field is known as arithmetic status. 
 
 `classr 0.0` will zero the arithmetic status bits
+
+The arithmetic status bits with classr/rl are sXYZ where s is the sign bit of the number being classified and the MSB of the field. 
+These bits take a different form for the other instructions that affect the arithmetic status bits.
+
+Here is the table for classr/rl's output:
+
+| class bits (AC 6–3) | meaning |
+| ------------------- | ------- |
+| s000 | zero |
+| s001 | denormal |
+| s010 | normal |
+| s011 | infinity |
+| s100 | qNaN |
+| s101 | sNaN |
+| s110 | reserved operand |
+| s111 | not assigned by the i960MC `classr`/`classrl` table |
 
 
 - signalling NaNs (sNaN) has MSB of fraction portion clear
