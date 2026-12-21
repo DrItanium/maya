@@ -10,6 +10,90 @@ The Numerics Architecture also expands the arithmetic controls (ac) register to 
 
 The FPU supports IEEE754 binary32 (real) and binary64 (long real) formats in addition to the 80-bit intel extended format.
 
+Internally, the FPU operates exclusively on 80-bit extended real format instructions. 
+
+
+## Constants and Arguments to floating point instructions
+
+Unlike the normal instructions, the i960 floating point instructions support
+using GPRs, FPRs, and FP literals. This is found in [Instruction Reference](InstructionList.md).
+
+What is important to note is that if you ever mix a FPR into the instruction
+encoding then you are denoting a conversion to do an extended-real/80-bit
+operation in some form.
+
+If one of the source registers is a FPR then you telling the processor that you
+want to do a full 80-bit operation. The documents state that this is _mixed
+precision_. The following combinations denote what is possible and not:
+
+| `src1` kind   | `src2` kind   | valid? |
+| -----------   | -----------   | ------ |
+| binary32      | binary32      | Yes    |
+| binary64      | binary32      | Not possible     |
+| binary32      | binary64      | Not possible     |
+| binary32      | extended real | Yes |
+| binary64      | binary64      | Yes |
+| extended real | binary64      | Yes |
+| binary64      | extended real | Yes |
+| extended real | extended real | Yes |
+| extended real | binary32      | Yes |
+
+
+This is why there are no extended-real versions of instructions as you can just leverage mixed precision to do the same thing. 
+
+When the destination is an FPR then the result will be in valid 80-bit format.
+From what I can tell the processor will convert the result to 80-bit if the
+source operands were both in GPRs or FP literals. Let's extend the table some more because of this.
+
+| execution kind | `src1` kind   | `src2` kind   | `dest` kind | computation   | saves as |
+| -------------- | -----------   | -----------   | ----------- | -----------   | -------- |
+| binary32       | GPR           | GPR           | GPR         | binary32      | binary32 |
+| binary32       | FP Literal    | GPR           | GPR         | binary32      | binary32 |
+| binary32       | GPR           | FP Literal    | GPR         | binary32      | binary32 |
+| binary32       | FP Literal    | FP Literal    | GPR         | binary32      | binary32 |
+| binary32       | FPR           | GPR           | GPR         | extended-real | binary32 |
+| binary32       | GPR           | FPR           | GPR         | extended-real | binary32 |
+| binary32       | FPR           | FPR           | GPR         | extended-real | binary32 |
+| binary32       | FP Literal    | FPR           | GPR         | extended-real | binary32 |
+| binary32       | FPR           | FP Literal    | GPR         | extended-real | binary32 |
+| binary32       | GPR           | GPR           | FPR         | extended-real | extended-real |
+| binary32       | FP Literal    | GPR           | FPR         | extended-real | extended-real |
+| binary32       | GPR           | FP Literal    | FPR         | extended-real | extended-real |
+| binary32       | FPR           | GPR           | FPR         | extended-real | extended-real |
+| binary32       | GPR           | FPR           | FPR         | extended-real | extended-real |
+| binary32       | FPR           | FPR           | FPR         | extended-real | extended-real |
+| binary32       | FP Literal    | FPR           | FPR         | extended-real | extended-real |
+| binary32       | FPR           | FP Literal    | FPR         | extended-real | extended-real |
+| binary32       | FP Literal    | FP Literal    | FPR         | extended-real | extended-real |
+| binary64       | GPR           | GPR           | GPR         | binary64      | binary64 |
+| binary64       | FP Literal    | GPR           | GPR         | binary64      | binary64 |
+| binary64       | GPR           | FP Literal    | GPR         | binary64      | binary64 |
+| binary64       | FP Literal    | FP Literal    | GPR         | binary64      | binary64 |
+| binary64       | FPR           | GPR           | GPR         | extended-real | binary64 |
+| binary64       | GPR           | FPR           | GPR         | extended-real | binary64 |
+| binary64       | FPR           | FPR           | GPR         | extended-real | binary64 |
+| binary64       | FP Literal    | FPR           | GPR         | extended-real | binary64 |
+| binary64       | FPR           | FP Literal    | GPR         | extended-real | binary64 |
+| binary64       | GPR           | GPR           | FPR         | extended-real | extended-real |
+| binary64       | FP Literal    | GPR           | FPR         | extended-real | extended-real |
+| binary64       | GPR           | FP Literal    | FPR         | extended-real | extended-real |
+| binary64       | FPR           | GPR           | FPR         | extended-real | extended-real |
+| binary64       | GPR           | FPR           | FPR         | extended-real | extended-real |
+| binary64       | FPR           | FPR           | FPR         | extended-real | extended-real |
+| binary64       | FP Literal    | FPR           | FPR         | extended-real | extended-real |
+| binary64       | FPR           | FP Literal    | FPR         | extended-real | extended-real |
+| binary64       | FP Literal    | FP Literal    | FPR         | extended-real | extended-real |
+
+
+A good rule is that if the FP instruction has a FPR as its destination then the
+result will be in extended-real format.  If you ever _use_ an FPR as a source
+operand then the instruction will become an extended-real operation. If the
+destination is a GPR then the result will be converted to match the instruction
+kind regardless of how it is computed internally. This _mixed precision_ is the
+reason why there are almost no extended-real specific instructions. This means
+that the operands define the style of computation not the action to apply (the
+operation itself describes that).
+
 ## Numerics Operations which modify parts of the AC register
 
 - classr : classify real | bits [3, 6] are affected by this routine. The field is known as arithmetic status
@@ -34,9 +118,41 @@ Here is the table for classr/rl's output:
 | s111 | not assigned by the i960MC `classr`/`classrl` table |
 
 
+Doing an extended real classification is as simple as doing `classr fp0`
+instead of a gpr.  Technically classrl will do the exact same thing but I see
+that classrl is slower but I don't know if that applies to extended-real. 
+
+So if you use a floating point register instead of a gpr, classr will do extended real classification. 
+
+## comparisons
+
+new instructions `cmpr`, `cmprl`, `cmpor`, and `cmporl` are introduced to allow
+one to compare floating point values.  The difference between them is that the
+`cmpor*` forms will generate a `floating invalid-operation exception` if there
+is a NaN in either operand.  The `cmpr*` forms are the same but do not generate
+the exception. 
+
+Unlike the integer/ordinal compare operations there is a fourth state that can be recorded into the ac.cc field.
+
+| condition code | comparison |
+| -------------- | ---------- |
+| 100            | `src1` < `src2` |
+| 010            | `src1` == `src2` |
+| 001            | `src1` > `src2` |
+| 000            | if either `src1` or `src2` is a NaN |
+
+
+This fourth state is where the `bo` and `bno` instructions get their names.
+`bo` stands for `branch if ordered` and `bno` stands for `branch if unordered`.
+This means we can easily identify NaN values by doing a sequence like:
+
+`cmpr 0.0, 
+
+
+## Other stuff 
+
 - signalling NaNs (sNaN) has MSB of fraction portion clear
 - quiet NaNs (qNaN) has MSB of fraction portion set
-
 
 An sNaN triggers an invalid-operation exception when used. Whereas, qNaNs are allowed to propagate through. 
 
