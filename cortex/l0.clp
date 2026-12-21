@@ -101,6 +101,11 @@
         (source composite)
         (default COBR)))
 (defclass lang0::named-body-reference
+  "In lang0, instance-name types are always named body references which are
+  ways to refer to a block of code by a safe handle. Functions are an exported
+  special form of a named-body which has an association with arguments. This
+  class is meant to be the first step is determining and connecting names in a
+  translation unit"
   (is-a atom))
 
 ;----
