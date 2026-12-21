@@ -24,6 +24,15 @@ The `classr`/`treat-as-ccr` forms in `cortex/condition-code-propagation.l0` are 
 draft does not establish how `classr` status would become a CCR value or whether `treat-as-ccr` is
 an operation; the examples below use specified CCR-producing comparisons.
 
+Machine `classr` and `classrl` write the AC arithmetic-status field, not AC.cc, as described in the
+[i960 floating-point notes](../../../i960/FloatingPoint.md). The
+[lang0 numerics notes](../../Numerics.md) propose using zero-mask `modac 0, 0, <temp>` to obtain
+the full AC word without changing AC, then `extract` to isolate arithmetic status. This
+machine-level direction does not define a lang0 classification form or result type; arithmetic
+status is not a CCR dependency. `read-cc` instead isolates AC.cc bits 0–2. The exact extraction
+field and status-code interpretation remain open: the notes describe bits 3–6 while listing
+three-bit classification codes without defining the additional bit's role.
+
 ## Results and the `(cc ...)` projection
 - A CCR-state reference identifies the AC.cc state established by a particular instruction. It is a
   compiler/interpreter dependency description, **not** a snapshot of the bits, an allocated general

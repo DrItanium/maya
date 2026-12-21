@@ -582,12 +582,22 @@ other body-bearing forms remains open.
     yields a 32-bit ordinal through `modac 0, 0, <temp>` followed by
     `and 7, <temp>, <result>`, isolating AC.cc bits 0–2, not a Boolean
     or CCR-bits type.
+
     Materialization physically reads AC.cc but does not satisfy a CCR-only producer's required
     meaningful condition-code use, even if its ordinal is read or returned. A compare used only
     for materialization is invalid; a conditional test (including test-if) or carry-dependent
     use qualifies. After a fault return, a pre-fault CCR reference remains live only
     on a resumed path proven to restore its saved CCR state with no intervening CCR
     writer before its next use.
+
+    Machine `classr` and `classrl` write AC arithmetic status, a separate field from
+    AC.cc. The [numerics notes](Numerics.md) propose reading the full AC word with
+    zero-mask `modac 0, 0, <temp>`, then isolating arithmetic status with `extract`;
+    this is a machine-level extraction direction, not a lang0 source form, result
+    contract, or CCR dependency. `read-cc` extracts AC.cc, not arithmetic status.
+    The [i960 notes](../i960/FloatingPoint.md) report bits 3–6, whereas the
+    [numerics notes](Numerics.md) list three-bit codes; the additional bit's role,
+    exact extraction field, and status-code interpretation remain open.
 11. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Warn at the load site when its result is ignored without a direct `discard`. If its
