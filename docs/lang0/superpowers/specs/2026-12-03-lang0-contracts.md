@@ -244,8 +244,14 @@ classified compile-time expression, or a binding known to be constant may supply
 the assembler pseudo-instruction's `src, dest` operands, lang0 does not expose a destination operand
 here: the compiler chooses the register and lowering sequence. Outside global initializers, an
 explicitly imported constant is eligible when resolved before execution; an unresolved import
-cannot defer this operand to runtime. This does not settle the complete constant domain, symbol
-handling, or machine lowering.
+cannot defer this operand to runtime. A typed binary32 or binary64 constant, including a
+signaling NaN built by an explicit same-width ordinal-to-floating `bit-view`, is eligible.
+The resulting value retains the input's type and exact bits; `ldconst` neither quiets a
+signaling NaN nor performs floating arithmetic, numeric conversion, or a floating-flag
+update. A reached `ldconst` remains explicit runtime work even when its operand is known.
+This does not add a signaling-NaN source symbol, implicit reinterpretation, a floating
+bit-pattern literal, or extended-real bit-pattern construction. Type-designator spelling,
+the remaining constant domain, symbol handling, and machine lowering remain open.
 
 **Direction established for staged evaluation:** Evaluate eligible known portions of ordinary
 expressions during compilation and leave unresolved portions for runtime, rather than requiring

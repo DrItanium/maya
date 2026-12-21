@@ -398,6 +398,14 @@ other body-bearing forms remains open.
    integer bit), with all-one exponents.
    Each source NaN has sign bit zero; these symbols assign no other quiet-NaN bit
    patterns. They denote floating-point values rather than ordinary symbol data.
+   Separately, `ldconst` can materialize a compile-time-known typed binary32 or
+   binary64 value, including a signaling NaN explicitly `bit-view`ed from a
+   same-width ordinal pattern. It preserves the value's type and exact bits,
+   including NaN sign and payload, without quieting it, converting numerically,
+   or setting a floating exception flag. The symbols remain quiet-only; no
+   signaling-NaN literal spelling, implicit ordinal interpretation, or
+   extended-real bit-pattern construction follows from this rule. Machine
+   lowering and target-type spelling remain open.
    Instruction-specific runtime results and flags beyond existing contracts, and other
    precision-conversion rules, remain open.
    Type vocabulary, other type-to-footprint assignments, alias declaration and resolution

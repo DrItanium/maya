@@ -31,6 +31,11 @@ rather than inferred for the whole catalog.
 - **Result:** A usable register-valued result, including when the input was a literal, a classified
   compile-time expression, or a binding whose value is provably constant. This is the explicit way
   to materialize a constant for EFA `abase` or `index`; merely binding a constant does not do so.
+  A compile-time-known typed binary32 or binary64 value is also accepted. It keeps its source
+  type and exact bits, including the sign and payload of a signaling NaN obtained by an explicit
+  same-width ordinal-to-floating `bit-view`. Materialization does not quiet that NaN, perform
+  floating arithmetic or numeric conversion, or set a floating exception flag. The floating
+  result is not thereby a legal numeric EFA `abase` or `index` operand.
   An explicit address-of-global result already supplies EFA `abase` as a register-valued address
   without `ldconst`; it is not a constant-valued operand needing this pseudo-instruction.
   An explicitly imported constant is eligible in ordinary code when its value is resolved before
@@ -38,10 +43,19 @@ rather than inferred for the whole catalog.
   initializers remain unable to depend on imported constants.
 - **Machine relationship:** The assembler pseudo-instruction takes `src, dest` and may lower through
   REG or MEM instructions. Lang0 chooses a destination register and lowering sequence without
-  requiring the programmer to write one. Its complete constant domain, symbolic operands, and
-  precise lowering remain open; its source arity and result kind do not.
+  requiring the programmer to write one. Floating constants require bit-preserving placement,
+  not an arithmetic operation or an FP immediate that changes their encoding. A reached `ldconst`
+  still executes under the established explicit-instruction rule; a constant operand does not
+  erase that runtime operation. Its remaining constant domain, symbolic operands, and precise
+  lowering remain open; no extended-real bit-pattern construction is established.
 - **Examples:** `(ldconst 4096)` and `(ldconst (+ 8 4))` produce register-valued results. Given
   `(bind ?n 4096)`, `(ldconst ?n)` explicitly materializes that known constant.
+  As a working illustration with a placeholder type designator,
+  `(classr (ldconst (bit-view <binary32-type> 2139095041)))` yields ordinal 5 on
+  normal completion without a floating exception: ordinal `2139095041` is
+  `0x7f800001`, a positive binary32 signaling NaN after the view. `ldconst`
+  retains those exact bits, and a later arithmetic consumer follows its own
+  signaling-NaN rule. The source spelling of `<binary32-type>` remains open.
 
 ### `addo` / `addi` — REG instructions; working source illustrations
 - **Machine:** The i960 list gives `src1, src2, dst` and marks neither instruction as a

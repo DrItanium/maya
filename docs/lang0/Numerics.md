@@ -7,7 +7,19 @@ See the i960 FloatingPoint.md (docs/i960/FloatingPoint.md) file for more generic
 
 ## lang0 choices
 
-When it comes to lang0, we could generate NaNs that are signalling via ldconst if fraction is non zero but MSB of fraction is zero! bit 23, 52, and 63 respectively (for each format).
+Lang0 `ldconst` accepts a compile-time-known binary32 or binary64 value, including a signaling
+NaN formed by explicitly viewing a same-width ordinal bit pattern as floating point. It
+materializes the value with exactly the same type and bits; it does not quiet a signaling NaN,
+perform numeric conversion, or set a floating exception flag. For either binary format, a
+signaling NaN has an all-ones exponent, a nonzero fraction, and a clear most-significant fraction
+bit. For example, the 32-bit ordinal pattern `0x7f800001` (decimal `2139095041`) viewed as
+binary32 is a positive signaling NaN. The view and `ldconst` preserve that pattern; a subsequent
+`classr` yields the ordinary ordinal `5` (`sXYZ = 0101`) on normal completion without a floating
+exception. An arithmetic operation that later consumes the value follows the established masked
+invalid-operation rule instead. The integer/ordinal bit pattern must be explicitly viewed as
+binary32 or binary64 before supplying it as a floating constant to `ldconst`; this is not a new
+floating literal spelling, an implicit bit reinterpretation, or an extended-real construction
+rule. Exact physical loading and the remaining `ldconst` constant domain stay open.
 
 Compiled and interpreted lang0 ensure that floating normalizing mode (AC bit 29) and all five
 maskable floating-exception masks (AC bits 24–28) are enabled whenever a lang0 floating-point

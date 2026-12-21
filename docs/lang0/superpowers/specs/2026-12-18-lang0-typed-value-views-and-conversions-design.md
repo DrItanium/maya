@@ -54,6 +54,15 @@ nor raises the floating invalid-operation flag. Later floating-point operations
 retain their own exceptional-value contracts. These permissions do not establish
 views between values of different widths.
 
+A compile-time-known binary32 or binary64 result of an ordinal-to-floating `bit-view`
+may be supplied to `ldconst`. The resulting floating value retains the view's exact
+bits and source type, even if it is a signaling NaN. Neither the view nor `ldconst`
+quiets it, converts it numerically, or sets a floating exception flag; a later
+floating operation follows its own signaling-NaN rule. The view's target type must
+be explicit, not inferred from ordinal bits. This does not establish an
+extended-real bit view, an extended-real `ldconst` construction, or a new literal
+syntax; type-designator spellings and machine lowering remain open.
+
 This rule concerns fixed-width machine values with a defined bit representation. It does not
 establish that a CCR dependency, an effective-address item, a body or function reference, a
 multifield, or an arbitrary higher-layer object is viewable as raw bits. Nor does it grant a raw

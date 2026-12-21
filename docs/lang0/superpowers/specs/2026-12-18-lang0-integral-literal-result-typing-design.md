@@ -143,6 +143,17 @@ These symbols assign no other quiet-NaN bit patterns; other sign and payload
 combinations remain available for future uses. Other causes of infinity or NaN at
 runtime and their operation-specific behavior remain open beyond the rules below.
 
+Separately from these quiet-only symbols, an explicit same-width `bit-view` of a
+compile-time-known 32-bit or 64-bit ordinal can form a typed binary32 or binary64
+signaling NaN. `ldconst` accepts that typed constant and materializes its bits
+unchanged, without quieting it, performing numeric conversion, or setting a
+floating exception flag. A signaling NaN has an all-ones exponent, a nonzero
+fraction, and a clear highest fraction bit; binary32 ordinal `2139095041`
+(`0x7f800001`) viewed as binary32 is one example. This does not introduce a bare
+signaling-NaN symbol, a decimal NaN literal, a format-inferred ordinal, or an
+extended-real bit-pattern construction. Target-type spelling and exact lowering
+remain open; a later arithmetic use follows the operation-time rule below.
+
 Outside the direct-final exception below, a bare integral literal used as an ordinary typed
 value defaults to a word-width type in its category: a 32-bit ordinal for zero or a positive
 value, or a 32-bit integer for a negative value. A literal that does not fit that default
@@ -232,7 +243,8 @@ specify which operations produce NaNs with no NaN operands.
 Other invalid-operation causes, operation-specific floating-point results beyond the
 rules above, and runtime overflow and underflow results remain open. The
 source-symbol choice does not require every runtime NaN result to use that bit pattern.
-Neither rule defines a source spelling for signaling NaNs.
+Neither rule defines a dedicated source symbol or literal spelling for signaling
+NaNs; the explicit `bit-view` and `ldconst` route above remains available.
 
 ## Boundaries
 Ordinal widths of 32, 64, 96, and 128 bits and the 32-bit integer type have established function
