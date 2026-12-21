@@ -25,16 +25,19 @@ draft does not establish how `classr` status would become a CCR value or whether
 an operation; the examples below use specified CCR-producing comparisons.
 
 Machine `classr` and `classrl` write the AC arithmetic-status field, not AC.cc, as described in the
-[i960 floating-point notes](../../../i960/FloatingPoint.md). The
-[lang0 numerics notes](../../Numerics.md) propose using zero-mask `modac 0, 0, <temp>` to obtain
-the full AC word without changing AC, then `extract` to isolate arithmetic status. This
-machine-level direction does not define a lang0 classification form or result type; arithmetic
-status is not a CCR dependency. `read-cc` instead isolates AC.cc bits 0–2. The
+[i960 floating-point notes](../../../i960/FloatingPoint.md). Layer 0
+`classr` accepts binary32 or extended real; `classrl` accepts binary64 or extended real.
+Either uses an FP-register operand for extended real, and each directly yields an ordinary
+32-bit ordinal containing the classified `sXYZ` field in bits 3–0. As the
+[lang0 numerics notes](../../Numerics.md) describe, zero-mask `modac 0, 0, <temp>` obtains the
+full AC word without changing AC; `extract` then isolates arithmetic status immediately after
+classification. The result is a stable value, not a live arithmetic-status or CCR dependency,
+and `read-cc` instead isolates AC.cc bits 0–2. The
 [i960MC manual](../../../manuals/i960/271081-001_80960MC_Programmers_Reference_Manual_Jul88.pdf)
 defines the four-bit arithmetic-status field in AC bits 6–3 as `sXYZ`: bit 6 carries the
 operand sign, and bits 5–3 carry the class code. Its `classr`/`classrl` table assigns
-codes `000`–`110` but not `111`. The field layout is settled; a lang0 classification
-result and source operation are not.
+codes `000`–`110` but not `111`. No separate arithmetic-status reference or read operation is
+established by these classification forms.
 
 ## Results and the `(cc ...)` projection
 - A CCR-state reference identifies the AC.cc state established by a particular instruction. It is a

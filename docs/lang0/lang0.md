@@ -598,16 +598,25 @@ other body-bearing forms remains open.
     on a resumed path proven to restore its saved CCR state with no intervening CCR
     writer before its next use.
 
-    Machine `classr` and `classrl` write AC arithmetic status, a separate field from
-    AC.cc. The [numerics notes](Numerics.md) propose reading the full AC word with
-    zero-mask `modac 0, 0, <temp>`, then isolating arithmetic status with `extract`;
-    this is a machine-level extraction direction, not a lang0 source form, result
-    contract, or CCR dependency. `read-cc` extracts AC.cc, not arithmetic status.
+    Layer 0 `classr` accepts binary32 or extended real, and `classrl` accepts binary64
+    or extended real. Each evaluates one operand once and directly returns a 32-bit
+    ordinal with its four-bit AC arithmetic status in bits 3–0, with bits 31–4 zero.
+    For extended real, either instruction must use an FP register rather than
+    interpreting the value as binary32 or binary64 in GPRs; bit-preserving `movre`
+    can transfer a three-register extended-real value into that FP register.
+    The [numerics notes](Numerics.md) describe the zero-mask `modac 0, 0, <temp>`
+    read and subsequent `extract` of AC bits 6–3; the read must follow the
+    classification instruction before another arithmetic-status writer. Its ordinary,
+    stable result is not a live arithmetic-status or CCR dependency. It may be bound
+    or returned after later AC changes; `read-cc` still extracts only AC.cc.
     As the [i960MC manual](../manuals/i960/271081-001_80960MC_Programmers_Reference_Manual_Jul88.pdf)
     specifies, the four-bit field in AC bits 6–3 is `sXYZ`: bit 6 carries the
     operand sign, and bits 5–3 carry the class code. Its table assigns codes
-    `000`–`110` but not `111`. This fixes the status field's position and width,
-    not a lang0 classification result or source operation.
+    `000`–`110` but not `111`. The low ordinal bit positions represent the
+    sign and class as `sXYZ`; no meaning is assigned to the unlisted class code.
+    Neither operation implicitly converts operand formats or supplies a Boolean.
+    The i960MC instruction reference says neither classification instruction raises
+    a floating-point exception; general standard faults remain a separate matter.
 11. **Observable effects and explicit operations:** Each reached load and store executes even if
     its result is unused, because its address might refer to memory-mapped I/O; loads wait for their
     bus value. Warn at the load site when its result is ignored without a direct `discard`. If its

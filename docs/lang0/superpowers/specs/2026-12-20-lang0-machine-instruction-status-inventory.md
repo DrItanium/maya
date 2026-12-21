@@ -6,7 +6,7 @@ instruction contract.
 The [i960 instruction list](../../../i960/InstructionList.md) records 201 machine-instruction rows.
 This inventory partitions those rows by what the
 [lang0 instruction and builtin reference](2026-12-10-lang0-instruction-and-builtin-reference.md)
-already says: 167 are **catalog-only**, 30 have some **source-level discussion**, and four are
+already says: 165 are **catalog-only**, 32 have some **source-level discussion**, and four are
 **lowering-only mentions**. A discussed instruction may still have only a working source
 illustration or a family-level result/effect rule; it need not have a complete lang0 form. A
 lowering mention does not establish a standalone lang0 operation. The catalog-only rows have no
@@ -20,7 +20,7 @@ columns, not lang0 CCR-provenance or consumer contracts. For operands, opcodes, 
 reference pages, consult the i960 list. Neither that list nor this inventory establishes
 lang0 availability, source arity, value type, result, fault behavior, or lowering for a candidate.
 
-## Catalog-only machine instructions (167)
+## Catalog-only machine instructions (165)
 No individual lang0 source form is established for the following machine mnemonics. `lda` also
 appears in the i960 list's non-exhaustive assembler `ldconst` lowering recipes, and `ret` is an
 i960 return instruction; neither fact defines a standalone lang0 form. The established lang0
@@ -36,13 +36,13 @@ machine instruction.
 | REG | Core | No/No | `notbit`, `andnot`, `setbit`, `notand`, `xor`, `or`, `nor`, `xnor`, `not`, `ornot`, `clrbit`, `notor`, `nand`, `subo`, `subi`, `shro`, `shrdi`, `shri`, `shlo`, `rotate`, `shli`, `mov`, `movl`, `movt`, `movq`, `atmod`, `atadd`, `modify`, `extract`, `modtc`, `modpc`, `calls`, `mark`, `fmark`, `flushreg`, `syncf`, `emul`, `ediv`, `mulo`, `remo`, `divo`, `muli`, `remi`, `modi`, `divi` |
 | REG | Core | No/Yes | `alterbit` |
 | REG | Core | Yes/No | `concmpo`, `concmpi`, `cmpinco`, `cmpinci`, `cmpdeco`, `cmpdeci`, `scanbyte`, `chkbit`, `synmov`, `synmovl`, `synmovq`, `synld`, `spanbit`, `scanbit` |
-| REG | Numerics | No/No | `cvtir`, `cvtilr`, `scalerl`, `scaler`, `atanr`, `logepr`, `logr`, `remr`, `sqrtr`, `expr`, `logbnr`, `roundr`, `sinr`, `cosr`, `tanr`, `classr`, `atanrl`, `logeprl`, `logrl`, `remrl`, `sqrtrl`, `exprl`, `logbnrl`, `roundrl`, `sinrl`, `cosrl`, `tanrl`, `classrl`, `cvtri`, `cvtril`, `cvtzri`, `cvtzril`, `movr`, `movrl`, `cpysre`, `cpyrsre`, `divr`, `muir`, `subr`, `addr`, `divrl`, `mulrl`, `subrl`, `addrl` |
+| REG | Numerics | No/No | `cvtir`, `cvtilr`, `scalerl`, `scaler`, `atanr`, `logepr`, `logr`, `remr`, `sqrtr`, `expr`, `logbnr`, `roundr`, `sinr`, `cosr`, `tanr`, `atanrl`, `logeprl`, `logrl`, `remrl`, `sqrtrl`, `exprl`, `logbnrl`, `roundrl`, `sinrl`, `cosrl`, `tanrl`, `cvtri`, `cvtril`, `cvtzri`, `cvtzril`, `movr`, `movrl`, `cpysre`, `cpyrsre`, `divr`, `muir`, `subr`, `addr`, `divrl`, `mulrl`, `subrl`, `addrl` |
 | REG | Numerics | Yes/No | `dmovt`, `cmpor`, `cmpr`, `cmporl`, `cmprl` |
 | REG | Numerics | Yes/Yes | `daddc`, `dsubc` |
 | REG | Protected | No/No | `movqstr`, `movstr`, `inspacc`, `ldphy`, `fill`, `condrec`, `receive`, `send`, `sendserv`, `resumprcs`, `schedprcs`, `saveprcs`, `wait`, `signal`, `ldtime` |
 | REG | Protected | Yes/No | `cmpstr`, `condwait` |
 
-## Machine instructions with source-level discussion (30)
+## Machine instructions with source-level discussion (32)
 These are *not* catalog-only. The scope of each lang0 discussion differs; individual source
 syntax, operand restrictions, and effects may still be open. The machine attributes below remain
 those of the i960 list, not additional lang0 promises.
@@ -57,6 +57,7 @@ those of the i960 list, not additional lang0 promises.
 | REG | Core | No/No | `addo`, `addi` | Two-operand working illustrations and ordinary word-result direction; full operand/fault contracts open. |
 | REG | Core | Yes/No | `cmpo`, `cmpi` | CCR-only result direction; full operand and condition-code semantics open. |
 | REG | Core | Yes/Yes | `addc`, `subc` | Word and successor-CCR result projections; final source arity open. |
+| REG | Numerics | No/No | `classr`, `classrl` | Unary binary32/binary64 or FP-register extended-real classification yields a materialized `sXYZ` ordinal; these write AC arithmetic status, not AC.cc. |
 
 The `be` and `bne` source heads do not settle the other conditional-branch heads. A family-level
 test-if or fault-if discussion does not automatically establish every machine mnemonic as a

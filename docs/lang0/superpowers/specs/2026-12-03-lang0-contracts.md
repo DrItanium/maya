@@ -792,6 +792,23 @@ conditional test (including test-if) or a
 carry-dependent operation is a qualifying use. This is not test-if's 1/0 predicate
 or a Boolean conversion.
 
+**Direction established for Layer 0 floating classification:** `classr` accepts a binary32
+or extended-real expression; `classrl` accepts a binary64 or extended-real expression. Each
+evaluates its sole operand once, executes the corresponding i960 classification instruction,
+and returns an ordinary 32-bit ordinal whose low four bits contain the resulting
+AC arithmetic-status field `sXYZ`, with all higher bits zero: bit 3 is the operand
+sign and bits 2–0 encode its class. On normal completion, zero-mask
+`modac 0, 0, <temp>` copies AC without changing it; `extract`
+selects AC bits 6–3 before another arithmetic-status writer. The materialized
+result remains valid across later AC changes and is not a Boolean or an AC.cc/CCR
+dependency. Extended-real classification by either instruction requires an FP-register
+operand; bit-preserving `movre` can move a three-register extended-real value into an
+FP register without numeric conversion. Binary32 and binary64 classification retain
+their respective GPR interpretations. No separate source arithmetic-status reference,
+read operation, or implicit format conversion is established. The i960MC class table
+does not assign class code `111`, and neither classification instruction raises a
+floating-point exception; general standard faults are separate.
+
 **Working fault-if boundary:** A fault-if is an effect-only conditional CCR consumer, not a
 predicate materialization. If triggered, it constructs a fault record containing the CCR and exits
 the function's normally trackable flow. The record permits a handler to return to the fault point

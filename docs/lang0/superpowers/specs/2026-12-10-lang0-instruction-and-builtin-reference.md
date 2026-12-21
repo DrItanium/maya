@@ -75,6 +75,35 @@ rather than inferred for the whole catalog.
 - **Still open:** Complete operand constraints and exact machine condition-code semantics belong to
   instruction-specific work and the CCR-state design.
 
+### `classr` / `classrl` — REG instructions; direct classification results
+- **Source:** `(classr <binary32-or-extended-real-expression>)` and
+  `(classrl <binary64-or-extended-real-expression>)` each accept exactly one
+  floating-point operand, evaluated once. Neither form implicitly converts its format.
+- **Result:** On normal completion, each form directly yields an ordinary 32-bit ordinal
+  whose low four bits contain `sXYZ`, with bits 31–4 zero. Bit 3 is the operand sign,
+  and bits 2–0 encode zero `000`, denormal `001`, normal `010`, infinity `011`,
+  quiet NaN `100`, signaling NaN `101`, or reserved operand `110`. The i960MC
+  table does not assign code `111`. The result is not a Boolean or a live AC.cc/CCR
+  or arithmetic-status dependency; it can be bound, returned, or used after later
+  AC changes.
+- **Machine relationship:** Each i960 instruction writes AC arithmetic status in bits
+  6–3, not AC.cc. Binary32 `classr` and binary64 `classrl` use their corresponding
+  GPR interpretations. Either instruction can instead classify an extended-real value
+  in an FP register; when its source value is in a three-register group, bit-preserving
+  `movre` can transfer it to an FP register without numeric conversion. The compiler
+  arranges this placement, not the programmer. Zero-mask `modac 0, 0, <temp>` copies
+  the full AC without changing it; `extract` moves bits 6–3 into the result's low
+  four bits before any intervening arithmetic-status writer. There is no separate
+  lang0 status-read form. Neither classification instruction raises a floating-point
+  exception; general standard faults are a separate machine concern.
+- **Examples:** `(classr (float-format binary32 -0.0))` yields ordinal 8 (`1000`);
+  `(classrl NEGATIVE-INFINITY)` and
+  `(classr (float-format extended-real NEGATIVE-INFINITY))` each yield ordinal 11
+  (`1011`) on normal completion. `classrl` also accepts an extended-real operand.
+- **Still open:** Exact physical register selection and general standard-fault details.
+  The compiler must respect machine operand constraints without adding a source
+  destination register.
+
 ### `addc` / `subc` — REG instructions; established result kinds, provisional source shapes
 - **Machine:** The i960 list marks both as reading and writing AC.cc, with two sources and a
   destination.
