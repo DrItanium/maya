@@ -94,6 +94,33 @@ reason why there are almost no extended-real specific instructions. This means
 that the operands define the style of computation not the action to apply (the
 operation itself describes that).
 
+We can actually come up with pseudo instructions that provide extended-real operations because of this design. 
+It has to follow some rules though:
+
+1. For the instruction to be considered an extended-real form it must involve a floating point register.
+2. If all arguments to the instruction are floating point registers then it is a true extended-real operation. It is recommended to use the binary32/real forms of instructions for this
+   purpose.
+3. Floating point literals assume the type of the other argument (if it is a register), otherwise it takes the type of the destination.
+4. If the destination is the only floating point register in the operation then view it as a converting operation where the result is computed with the type specified by the instruction and
+   then _converted_ to extended-real at the end. 
+5. If one of the source arguments is a FPR and the other is a GPR then the GPR is converted to 80-bit followed by the operation being performed at 80-bit precision. This _mixed precision_ form
+   is useful for allowing easy adding of binary32/binary64 values with extended real values.
+6. If the destination is a GPR then it is considered to be a _conversion_ operation at the _end_ of computation. Full extended-real computation is performed with the result being converted to
+   the appropriate format. This is useful when you want to _fuse_ two operations together (computation + conversion) without losing the intermediate result.
+
+Thus we can come up with the following example pseudo-instructions
+
+| operand | `src1` kind | `src2` kind | `dest` kind | actual instruction       | meaning |
+| ------- | ----------- | ----------- | ----------- | ------------------------ | ------- | 
+| addre   | FPR/FLIT    | FPR/FLIT    | FPR         | addr ?src1, ?src2, ?dest |         |
+| subre   | FPR/FLIT    | FPR/FLIT    | FPR         | subr ?src1, ?src2, ?dest |         |
+| mulre   | FPR/FLIT    | FPR/FLIT    | FPR         | mulr ?src1, ?src2, ?dest |         |
+| divre   | FPR/FLIT    | FPR/FLIT    | FPR         | mulr ?src1, ?src2, ?dest |         |
+| classre | FPR         |             |             | classr ?src1             | must be in a FPR otherwise error |
+| cmpre   | FPR/FLIT    | FPR/FLIT    |             | cmpr ?src1, ?src2        | one of the arguments must be a FPR otherwise error |
+| cmpore  | FPR/FLIT    | FPR/FLIT    |             | cmpor ?src1, ?src2       | one of the arguments must be a FPR otherwise error |
+
+
 ## Numerics Operations which modify parts of the AC register
 
 - classr : classify real | bits [3, 6] are affected by this routine. The field is known as arithmetic status
