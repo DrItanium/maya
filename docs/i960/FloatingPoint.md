@@ -406,6 +406,44 @@ cvtzril ?src, ?dest
 
 Where `?src` is an FPR, and `?dest` is a GPR pair.
 
+### Compare and Branch forms
+
+Unlike integer/ordinal types, there is no compare real and branch form as a single instruction. But we can demonstrate how they look as a
+sequence of instructions:
+
+#### branch if binary32 is unordered
+
+This one is pretty interesting, we do a compare of our target value with 0.0. If it is any form of NaN then we branch.
+
+```
+cmpr 0.0, ?value
+bno ?dest
+```
+
+where `?value` is a GPR
+
+#### branch if binary64 is unordered
+
+This one is pretty interesting, we do a compare of our target value with 0.0. If it is any form of NaN then we branch.
+
+```
+cmprl 0.0, ?value
+bno ?dest
+```
+
+where `?value` is a GPR register pair
+
+#### branch if extended-real is unordered
+
+This one is pretty interesting, we do a compare of our target value with 0.0. If it is any form of NaN then we branch.
+
+```
+cmpr 0.0, ?value
+bno ?dest
+```
+
+where `?value` is a FPR
+
 
 ## Numerics Operations which modify parts of the AC register
 

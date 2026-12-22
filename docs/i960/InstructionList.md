@@ -238,6 +238,58 @@ ldconst is a pseudo instruction which allows one to load a constant or symbol in
 
 From the gnu assembler perspective, the ldconst expression does not accept floating point numbers directly but the binary equivalent can be used safely for this.
 
+## Instruction sequences and concepts
+
+This section provides more information about various instruction sequences and concepts.
+
+### ordinal32 * ordinal32 -> ordinal64
+
+The extended multiply or `emul` instruction allows the multiplication of two 32-bit ordinals with the result being saved in a pair of
+registers. This is one part of an action set to perform a 64-bit multiply.
+
+### ordinal64 & ordinal64 -> ordinal64
+
+Doing a 64-bit bitwise and is trivial:
+
+```
+and ?src1:lo, ?src2:lo, ?dest:lo
+and ?src1:hi, ?src2:hi, ?dest:hi
+```
+
+Where `?src1`, `?src2`, and `?dest` are GPR pairs
+
+### ordinal64 | ordinal64 -> ordinal64
+
+Doing a 64-bit bitwise or is trivial:
+
+```
+or ?src1:lo, ?src2:lo, ?dest:lo
+or ?src1:hi, ?src2:hi, ?dest:hi
+```
+
+Where `?src1`, `?src2`, and `?dest` are GPR pairs
+
+### ordinal64 ^ ordinal64 -> ordinal64
+
+Doing a 64-bit bitwise xor is trivial:
+
+```
+xor ?src1:lo, ?src2:lo, ?dest:lo
+xor ?src1:hi, ?src2:hi, ?dest:hi
+```
+
+Where `?src1`, `?src2`, and `?dest` are GPR pairs
+
+### ~ordinal64 -> ordinal64
+
+Doing a 64-bit bitwise not is trivial:
+
+```
+not ?src:lo, ?dest:lo
+not ?src:hi, ?dest:hi
+```
+
+Where `?src`, and `?dest` are GPR pairs
 
 # Errata
 
