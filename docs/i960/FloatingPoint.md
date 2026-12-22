@@ -326,7 +326,21 @@ movr ?tmp, ?dest
 Where `?src` is a GPR pair or floating point literal. `?tmp` is a FPR, and `?dest` is a GPR.
 
 #### binary64 -> extended-real
+
+```
+movrl ?src, ?dest
+```
+
+Where `?src` is a GPR pair or floating point literal, `?dest` is a FPR
+
 #### binary64 -> 32-bit integer
+
+```
+movrl ?src, ?tmp
+cvtri ?tmp, ?dest
+```
+Where `?src` is a GPR pair, `?tmp` is a FPR, and `?dest` is a GPR.
+
 #### binary64 -> 64-bit integer
 
 It is not possible to convert a binary64 into a 64-bit integer in a single instruction instead it requires two operations:
@@ -340,9 +354,57 @@ NOTE: `?temp` must be a FPR, `?src` is a GPR register pair, and `?dest` is a GPR
 NOTE: this form can fault with an integer overflow fault if the result is too large for the destination format. The result that is stored is either maximum positive or maximum negative value.
 
 #### extended-real -> binary32
+```
+movr ?src, ?dest
+```
+
+Where `?src` is an FPR and `?dest` is a GPR.
+
 #### extended-real -> binary64
+
+```
+movrl ?src, ?dest
+```
+
+Where `?src` is an FPR and `?dest` is a GPR pair
+
 #### extended-real -> 32-bit integer
+
+There are two forms for this one. The first is where the rounding is determined by the rounding mode specified in the arithmetic controls:
+
+```
+cvtri ?src, ?dest
+```
+
+Where `?src` is an FPR, and `?dest` is a GPR.
+
+There is a truncated version that always rounds to zero. This one ignores the rounding mode specified in the arithmetic controls.
+
+```
+cvtzri ?src, ?dest
+```
+
+Where `?src` is an FPR, and `?dest` is a GPR.
+
+
 #### extended-real -> 64-bit integer
+
+
+There are two forms for this one. The first is where the rounding is determined by the rounding mode specified in the arithmetic controls:
+
+```
+cvtril ?src, ?dest
+```
+
+Where `?src` is an FPR, and `?dest` is a GPR pair.
+
+There is a truncated version that always rounds to zero. This one ignores the rounding mode specified in the arithmetic controls.
+
+```
+cvtzril ?src, ?dest
+```
+
+Where `?src` is an FPR, and `?dest` is a GPR pair.
 
 
 ## Numerics Operations which modify parts of the AC register
