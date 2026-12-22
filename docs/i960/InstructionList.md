@@ -258,6 +258,8 @@ and ?src1:hi, ?src2:hi, ?dest:hi
 
 Where `?src1`, `?src2`, and `?dest` are GPR pairs
 
+NOTE: the same code is used for integer64 values as well
+
 ### ordinal64 | ordinal64 -> ordinal64
 
 Doing a 64-bit bitwise or is trivial:
@@ -268,6 +270,8 @@ or ?src1:hi, ?src2:hi, ?dest:hi
 ```
 
 Where `?src1`, `?src2`, and `?dest` are GPR pairs
+
+NOTE: the same code is used for integer64 values as well
 
 ### ordinal64 ^ ordinal64 -> ordinal64
 
@@ -280,9 +284,11 @@ xor ?src1:hi, ?src2:hi, ?dest:hi
 
 Where `?src1`, `?src2`, and `?dest` are GPR pairs
 
+NOTE: the same code is used for integer64 values as well
+
 ### ~ordinal64 -> ordinal64
 
-Doing a 64-bit bitwise not is trivial:
+Doing a 64-bit bitwise not operation is trivial:
 
 ```
 not ?src:lo, ?dest:lo
@@ -290,6 +296,32 @@ not ?src:hi, ?dest:hi
 ```
 
 Where `?src`, and `?dest` are GPR pairs
+
+NOTE: the same code is used for integer64 values as well
+
+### ordinal64 + ordinal64 -> ordinal64
+
+```
+cmpo 1, 0 # clear the carry bit (bit 1) of the condition code in AC
+addc ?src1:lo, ?src2:lo, ?dest:lo # add the lower halves together
+addc ?src1:hi, ?src2:hi, ?dest:hi # add the upper halves together with the carry bit
+```
+
+Where `?src1`, `?src2`, and `?dest` are all register pairs
+
+NOTE: this sequence applies to integer64 values as well
+
+
+### ordinal64 - ordinal64 -> ordinal64
+
+```
+cmpo 0, 0 # set Bit 1 (carry bit) of the AC.cc to make sure that we cancel out the extra decrement
+subc ?src1:lo, ?src2:lo, ?dest:lo # perform the subtract on the lower 32 bits
+subc ?src1:hi, ?src2:hi, ?dest:hi # perform the subtract on the upper 32 bits
+```
+Where `?src1`, `?src2`, and `?dest` are all register pairs
+
+NOTE: this sequence applies to integer64 as well
 
 # Errata
 
