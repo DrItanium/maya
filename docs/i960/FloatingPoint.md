@@ -138,15 +138,175 @@ Thus we can come up with the following example pseudo-instructions for operation
 | atanre                  | FPR/FLIT    | FPR/FLIT    | FPR         | `atanr ?src1, ?src2, ?dest`  |       |
 | cvtire                  | GPR/FLIT    |             | FPR         | `cvtir ?src, ?dest`          | 32-bit integer to extended-real |
 | cvtilre                 | GPR/FLIT    |             | FPR         | `cvtilr ?src, ?dest`         | 64-bit integer to extended-real |
-| incre                   | FPR/FLIT    |             | FPR         | `addr 1.0, ?src, ?dest`      |       |
+| incre                   | FPR/FLIT    |             | FPR         | `addre 1.0, ?src, ?dest`     |       |
 | decre                   | FPR/FLIT    |             | FPR         | `subr 1.0, ?src, ?dest`      |       |
 | minusre                 | FPR/FLIT    |             | FPR         | `cpyrsre ?src, 0.0, ?dest`   |       |
 | absre                   | FPR/FLIT    |             | FPR         | `cpysre ?src, 0.0, ?dest`    |       |
 | ldconstre -1.0          |             |             | FPR         | `cpyrsre 1.0, 0.0, ?dest`    |       |
 | ldconstre -0.0          |             |             | FPR         | `cpyrsre 0.0, 0.0, ?dest`    |       |
-| ldconstre [+2.0, +31.0] |             |             | FPR         | `cvtir ?src, ?dest`            literal value passed internally |
+| ldconstre [+2.0, +31.0] |             |             | FPR         | `cvtir ?src, ?dest`          | literal value pass through ?src |
 
 NOTE: that FPR/FLIT is not the same as _freg/flit_ found in the manuals. It means a FPR or FLIT _only_.
+
+## Higher-level concepts made up of instructions
+
+### Numeric Conversion
+
+When dealing with conversions between FP and non-FP formats the i960 makes it relatively easy to do the conversion.
+
+Here are the conversions in a table that we care about:
+
+| Input Format   | Output Format | 
+| -------------- | ------------- |
+| integer        | binary32      |
+| integer        | binary64      |
+| integer        | extended-real |
+| long integer   | binary32      |
+| long integer   | binary64      |
+| long integer   | extended-real |
+| binary32       | binary64      |
+| binary32       | extended-real |
+| binary32       | integer       |
+| binary32       | long integer  |
+| binary64       | binary32      |
+| binary64       | extended-real |
+| binary64       | integer       |
+| binary64       | long integer  |
+| extended-real  | binary32      |
+| extended-real  | binary64      |
+| extended-real  | integer       |
+| extended-real  | long integer  |
+
+For simplicity, an _integer_ is a 32-bit signed two's complement number and a _long integer_ is a signed 64-bit two's complement number.
+#### Converting a 32-bit integer to a binary32 
+
+```
+cvtir ?src, ?dest 
+```
+NOTE: `?dest` must be a GPR to maintain 32-bit representation, `?src` must be a GPR or literal
+
+Keep in mind that this conversion is capable of generating a `floating-inexact` exception.
+
+If you are attempting to get a +0.0 or +1.0 in binary32 form then do the following instead:
+
+```
+movr 0.0, ?dest # will load the pattern for +0.0
+movr 1.0, ?dest # will load the pattern for +1.0 
+```
+
+These special cases are _much_ faster than cvtir. You can then change the sign-bit with `setbit` to turn them negative. 
+
+
+#### Converting a 32-bit integer to a binary64
+
+Converting a 32-bit integer into a binary64 is not possible with a single instruction. Instead, here is the two instruction sequence:
+
+```
+cvtir ?src, ?temp 
+movrl ?tmp, ?dest 
+```
+NOTE: `?temp` must be a FPR, `?src` must be a GPR or literal, `?dest` must be a GPR pair
+
+
+#### Converting a 32-bit integer to an extended-real
+
+This instruction will do 32-bit integer to extended-real conversion
+
+```
+cvtir ?src, ?dest 
+```
+NOTE: `?dest` must be a FPR, `?src` must be a GPR or literal
+
+If you need to load +0.0, +1.0, -0.0, or -1.0 into an FPR then do _not_ use `cvtir` for this purpose. There are much faster versions:
+
+```
+movre 0.0, ?dest # load +0.0
+movre 1.0, ?dest # load +1.0
+cpyrsre 0.0, 0.0, ?dest # load -0.0
+cpyrsre 1.0, 0.0, ?dest # load -1.0
+```
+
+#### Converting a 64-bit integer to a binary32
+
+```
+cvtilr ?src, ?dest
+```
+
+NOTE: `?dest` must be a GPR
+
+Keep in mind that this conversion is capable of generating a `floating-inexact` exception. It is here for documentation purposes, it is not
+known how useful such a form is in practice.
+
+#### Converting a 64-bit integer to a binary64
+
+It is not possible to convert a 64-bit integer into a binary64 in a single instruction. Instead, here is the two instruction sequence:
+
+```
+cvtilr ?src, ?temp 
+movrl ?tmp, ?dest 
+```
+
+NOTE: `?temp` must be a FPR, `?src` must be a GPR pair, and `?dest` must be a GPR pair
+
+If you are attempting to get a +0.0 or +1.0 in binary64 form then do the following instead:
+
+```
+movrl 0.0, ?dest # will load the pattern for +0.0 into the register pair
+movrl 1.0, ?dest # will load the pattern for +1.0 into the register pair
+```
+
+These special cases are _much_ faster than. You can then change the sign-bit with `setbit` to turn them negative.
+
+#### Converting a 64-bit integer to an extended-real
+
+This instruction will do 64-bit integer to extended-real conversion. 
+
+```
+cvtilr ?src, ?dest 
+```
+NOTE: `?dest` must be a FPR, `?src` must be a GPR pair or literal
+
+
+If the source value is a literal +0.0, +1.0, -0.0, or -1.0 then the more efficient method is to do:
+
+```
+movre 0.0, ?dest # load +0.0
+movre 1.0, ?dest # load +1.0
+cpyrsre 0.0, 0.0, ?dest # load -0.0
+cpyrsre 1.0, 0.0, ?dest # load -1.0
+```
+#### Converting a binary32 to a binary64
+#### Converting a binary32 to an extended-real
+#### Converting a binary32 to a 32-bit integer
+
+```
+movr ?src, ?tmp # src is a register, tmp is a FP register
+cvtri ?tmp, ?dest # dest is a register 
+```
+
+NOTE: this form can fault with an integer overflow fault if the result is too large for the destination format. The result that is stored is either maximum positive or maximum negative value.
+
+
+#### Converting a binary32 to a 64-bit integer
+#### Converting a binary64 to a binary32
+#### Converting a binary64 to an extended-real
+#### Converting a binary64 to a 32-bit integer
+#### Converting a binary64 to a 64-bit integer
+
+It is not possible to convert a binary64 into a 64-bit integer in a single instruction instead it requires two operations:
+
+```
+movrl ?src, ?tmp 
+cvtril ?tmp, ?dest # dest is a register pair
+```
+
+NOTE: `?temp` must be a FPR, `?src` is a GPR register pair, and `?dest` is a GPR register pair
+NOTE: this form can fault with an integer overflow fault if the result is too large for the destination format. The result that is stored is either maximum positive or maximum negative value.
+
+#### Converting an extended-real to binary32
+#### Converting an extended-real to binary64
+#### Converting an extended-real to 32-bit integer
+#### Converting an extended-real to 64-bit integer
 
 
 ## Numerics Operations which modify parts of the AC register
