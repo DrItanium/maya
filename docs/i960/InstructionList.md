@@ -323,6 +323,32 @@ Where `?src1`, `?src2`, and `?dest` are all register pairs
 
 NOTE: this sequence applies to integer64 as well
 
+### ordinal64 * ordinal64 -> ordinal64
+
+This taken from what gcc i960 generates using the karasuba algorithm and is destructive:
+```
+mulo ?a:hi, ?b:lo, ?a:hi
+mulo ?b:hi, ?a:lo, ?b:hi
+addo ?a:hi, ?b:hi, ?tmp
+emul ?a:lo, ?b:lo, ?a
+addo ?tmp, ?a:hi, ?a:hi
+```
+
+where `?a` and `?b` are register pairs. `?tmp` is a GPR.
+In a less destructive way:
+
+```
+mulo ?a:hi, ?b:lo, ?t:lo
+mulo ?b:hi, ?a:lo, ?t:hi
+addo ?t:lo, ?t:hi, ?t2
+emul ?a:lo, ?b:lo, ?t
+addo ?t2, ?t:hi, ?t:hi
+```
+
+It requires an extra two registers but this form is non destructive
+
+
+
 # Errata
 
 - The manual lists movre as 0x6E9, this is wrong and has been fixed in this document to be the correct opcode of 0x6E1.
