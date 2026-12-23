@@ -52,10 +52,9 @@
 						   (offset 4))))
 
 ; The only thing we need to actually turn into a builtin operator is 
-; (get-frame-pointer)
-; (get-previous-frame-pointer)
-; (save-globals)
-; (restore-globals)
+; (get-register {fp,pfp,sp,rip})
+; (set-register {fp,pfp,sp,rip} ?value) ; this will force the destination to be the specified register
+; (preserve-globals <body>) ; use this to cause the save and restore of globals in whatever way is possible.
 
 (routine [fault-record:compute-base-address]
 		 (result ADDRESS
@@ -63,16 +62,16 @@
 		 ((?fp ADDRESS))
 		 (lda (efa (abase ?fp)
 				   (displacement -48))))
+
 ; example fault handler action:
 (routine [fault-handler0]
 		 (result VOID)
 		 ()
 		 (flushreg)
-		 (save-globals)
-		 (call [internal-handler]
-				(call [fault-record:compute-base-address]
-					  (get-frame-pointer))
-				(and (get-previous-frame-pointer)
-					 (ldconst 0xFFFFFFF0)))
-		 (restore-globals))
+		 (preserve-globals (call [internal-handler] ; this is an example
+								 (call [fault-record:compute-base-address]
+									   (get-register fp))
+								 (and (get-register pfp)
+									  (ldconst 0xFFFFFFF0)))))
+
 
