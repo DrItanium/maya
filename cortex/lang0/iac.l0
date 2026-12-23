@@ -1,0 +1,151 @@
+; make it possible to send IAC messages
+; We have to make stack-alloc a builtin-function for simplicity
+; here is the code:
+; stack-alloc:
+;	addo g0, sp, sp
+; 	subo g0, sp, g0
+;   ret
+
+; This function allocates space on the stack and returns the old address, this is necessary since stack addresses grow upwards on the i960
+
+(routine [create-iac-message]
+		 (result ADDRESS 1)
+		 ((?type BYTE-ORDINAL)
+		  (?field1 BYTE-ORDINAL)
+		  (?field2 SHORT-ORDINAL)
+		  (?field3 ORDINAL)
+		  (?field4 ORDINAL)
+		  (?field5 ORDINAL)
+		  (?storage ADDRESS))
+		  (discard (store (wide-value (word 0  ; pack the fields together
+											(or (or (shlo (convert ORDINAL
+																   ?type)
+														  24)
+													(shlo (convert ORDINAL
+																   ?field1)
+														  16))
+												(convert ORDINAL
+														 ?field2)))
+									  (word 1 
+											?field3)
+									  (word 2 
+											?field4)
+									  (word 3 
+											?field5))
+						  (efa (abase ?storage))))
+		  ?storage)
+
+(routine [post-iac-message]
+		 (result VOID)
+		 ((?package ADDRESS))
+		 (discard (synmovq (ldconst 0xFF000010)
+						   ?package)))
+(routine [send-iac-message]
+		 (result VOID)
+		 ((?type BYTE-ORDINAL)
+		  (?field1 BYTE-ORDINAL)
+		  (?field2 SHORT-ORDINAL)
+		  (?field3 ORDINAL)
+		  (?field4 ORDINAL)
+		  (?field5 ORDINAL))
+		 (call [post-iac-message]
+			   (call [create-iac-message]
+					 ?type
+					 ?field1
+					 ?field2
+					 ?field3
+					 ?field4
+					 ?field5
+					 (stack-alloc 16))))
+		 
+(routine [test-pending-interrupts]
+		 (result VOID)
+		 ()
+		 (call [send-iac-message] 
+			   0x41 0 0 0 0 0))
+F
+
+(routine [store-system-base]
+		 (result ADDRESS 1)
+		 ((?destination-address ADDRESS))
+		 (call [send-iac-message]
+			   0x80 
+			   0 
+			   0 
+			   (convert ORDINAL
+						?destination-address)
+			   0
+			   0)
+		 ?destination-address)
+
+; this is the raw form of this IAC where the expected addresses are already configured, it is not possible to get the values out from the breakpoint register itself... annoying
+(routine [update-breakpoint-register]
+		 (result VOID)
+		 ((?breakpoint0 ADDRESS)
+		  (?breakpoint1 ADDRESS))
+		 (call [send-iac-message]
+			   0x8f ; set breakpoint register
+			   0 
+			   0
+			   (convert ORDINAL
+						?breakpoint0)
+			   (convert ORDINAL
+						?breakpoint1)
+			   0))
+
+; reestablishes the processor state. Calling this will _NOT_ return
+(routine [reinitialize-processor]
+		 (result VOID)
+		 ((?sat ADDRESS)
+		  (?pcb ADDRESS)
+		  (?ip  ADDRESS))
+		 (call [send-iac-message]
+			   0x93
+			   0 0 
+			   (convert ORDINAL
+						?sat)
+			   (convert ORDINAL
+						?pcb)
+			   (convert ORDINAL
+						?ip))
+		 ; we will never get here!
+		 )
+
+(routine [purge-instruction-cache]
+		 (result VOID)
+		 ()
+		 (call [send-iac-message]
+			   0x89
+			   0 
+			   0 
+			   0 
+			   0 
+			   0))
+
+(routine [generate-interrupt-request]
+		 (result VOID)
+		 ((?vector BYTE-ORDINAL))
+		 (call [send-iac-message]
+			   0x40
+			   ?vector
+			   0
+			   0
+			   0 
+			   0))
+; puts the processor in a stopped state, can return if another CPU pulls it out of a stopped state... not really possible on a single processor system
+(routine [freeze]
+		 (result VOID)
+		 ()
+		 (call [send-iac-message]
+			   0x91
+			   0 0 
+			   0 0 0))
+(routine [continue-initialization]
+		 (result VOID)
+		 ()
+		 (call [send-iac-message]
+			   0x92
+			   0 0 
+			   0 0 0))
+
+
