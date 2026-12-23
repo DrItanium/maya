@@ -196,7 +196,7 @@ The following is the list of i960 instructions sorted by opcode.
 | 0x749  |   REG            | modi       | src1,      src2,   dst    | 17-90 | Core | No | No |
 | 0x74B  |   REG            | divi       | src1,      src2,   dst    | 17-59 | Core | No | No |
 | 0x78B  |   REG            | divr       | src1,      src2,   dst    | 17-60 | Numerics | No | No |
-| 0x78C  |   REG            | muir       | src1,      src2,   dst    | 17-101 | Numerics | No | No |
+| 0x78C  |   REG            | mulr       | src1,      src2,   dst    | 17-101 | Numerics | No | No |
 | 0x78D  |   REG            | subr       | src1,      src2,   dst    | 17-143 | Numerics | No | No |
 | 0x78F  |   REG            | addr       | src1,      src2,   dst    | 17-8 | Numerics | No | No |
 | 0x79B  |   REG            | divrl      | src1,      src2,   dst    | 17-60 | Numerics | No | No |
