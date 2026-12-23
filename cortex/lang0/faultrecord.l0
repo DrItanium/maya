@@ -1,0 +1,78 @@
+; routines related to processing fault records
+; given an address, we can do various things with the fault information
+
+
+(routine [fault-record:get-address-of-faulting-instruction]
+		 (result ADDRESS
+				  1)
+		 ((?ptr ADDRESS))
+		 (load (efa (abase ?ptr)
+					(offset 44))))
+
+(routine [fault-record:get-fault-tags]
+		 (result ORDINAL
+				  1)
+		 ((?ptr ADDRESS))
+		 (load (efa (abase ?ptr)
+					(offset 40))))
+
+(routine [fault-record:get-arithmetic-controls]
+		 (result ORDINAL
+				  1)
+		 ((?ptr ADDRESS))
+		 (load (efa (abase ?ptr)
+					(offset 36))))
+
+(routine [fault-record:get-process-controls]
+		 (result ORDINAL
+				  1)
+		 ((?ptr ADDRESS))
+		 (load (efa (abase ?ptr)
+					(offset 32))))
+
+(routine [fault-record:get-override-fault-tags]
+		 (result ORDINAL
+				  1)
+		 ((?ptr ADDRESS))
+		 (load (efa (abase ?ptr)
+					(offset 28))))
+
+(routine [fault-record:get-fault-data]
+		 (result TRIPLE-ORDINAL
+				  3)
+		 ((?ptr ADDRESS))
+		 (load-triple (efa (abase ?ptr)
+						   (offset 16))))
+
+(routine [fault-record:get-override-fault-data]
+		 (result TRIPLE-ORDINAL
+				  3)
+		 ((?ptr ADDRESS))
+		 (load-triple (efa (abase ?ptr)
+						   (offset 4))))
+
+; The only thing we need to actually turn into a builtin operator is 
+; (get-frame-pointer)
+; (get-previous-frame-pointer)
+; (save-globals)
+; (restore-globals)
+
+(routine [fault-record:compute-base-address]
+		 (result ADDRESS
+				  1)
+		 ((?fp ADDRESS))
+		 (lda (efa (abase ?fp)
+				   (displacement -48))))
+; example fault handler action:
+(routine [fault-handler0]
+		 (result VOID)
+		 ()
+		 (flushreg)
+		 (save-globals)
+		 (call [internal-handler]
+				(call [fault-record:compute-base-address]
+					  (get-frame-pointer))
+				(and (get-previous-frame-pointer)
+					 (ldconst 0xFFFFFFF0)))
+		 (restore-globals))
+
