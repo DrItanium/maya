@@ -5,11 +5,28 @@
 ;	addo g0, sp, sp
 ; 	subo g0, sp, g0
 ;   ret
-
 ; This function allocates space on the stack and returns the old address, this is necessary since stack addresses grow upwards on the i960
 
+; this routine is really a fake function because it doesn't actually change anything register wise but does describe an action to take to launder the inputs into a new type
+(routine [iac:make-quad-word]
+		 (result QUAD-ORDINAL
+				 4)
+		 ((?a ORDINAL)
+		  (?b ORDINAL)
+		  (?c ORDINAL)
+		  (?d ORDINAL))
+		 (wide-value (word 0 
+						   ?a)
+					 (word 1
+						   ?b)
+					 (word 2
+						   ?c)
+					 (word 3
+						   ?d)))
+
 (routine [create-iac-message]
-		 (result ADDRESS 1)
+		 (result ADDRESS 
+				 1)
 		 ((?type BYTE-ORDINAL)
 		  (?field1 BYTE-ORDINAL)
 		  (?field2 SHORT-ORDINAL)
@@ -17,23 +34,28 @@
 		  (?field4 ORDINAL)
 		  (?field5 ORDINAL)
 		  (?storage ADDRESS))
-		  (discard (store (wide-value (word 0  ; pack the fields together
-											(or (or (shlo (convert ORDINAL
-																   ?type)
-														  24)
-													(shlo (convert ORDINAL
-																   ?field1)
-														  16))
-												(convert ORDINAL
-														 ?field2)))
-									  (word 1 
-											?field3)
-									  (word 2 
-											?field4)
-									  (word 3 
-											?field5))
-						  (efa (abase ?storage))))
-		  ?storage)
+		 (call [create-iac-message:prepacked]
+			   (iac:make-quad-word (or (or (shlo (convert ORDINAL
+														?type)
+											   24)
+										 (shlo (convert ORDINAL
+														?field1)
+											   16))
+									 (convert ORDINAL
+											  ?field2))
+								   ?field3
+								   ?field4
+								   ?field5)
+			   ?storage))
+
+(routine [create-iac-message:prepacked]
+		 (result ADDRESS
+				 1)
+		 ((?contents QUAD-ORDINAL)
+		  (?location ADDRESS))
+		 (discard (store ?contents
+						 (efa (abase ?location))))
+		 ?location)
 
 (routine [post-iac-message]
 		 (result VOID)
@@ -57,16 +79,31 @@
 					 ?field4
 					 ?field5
 					 (stack-alloc 16))))
+
+(routine [send-iac-message:no-args]
+		 (result VOID)
+		 ((?type BYTE-ORDINAL))
+		 ; allocate the space but only update the part that we actually care about
+		 ; this should be fine since the IAC should be ignoring the values it doesn't use
+		 (bind ?allocation
+			   (stack-alloc 16))
+		 (discard (store (shlo (convert ORDINAL
+										?type)
+							   24)
+						 (efa (abase ?allocation))))
+		 (call [post-iac-message]
+			   ?allocation))
 		 
 (routine [test-pending-interrupts]
 		 (result VOID)
 		 ()
-		 (call [send-iac-message] 
-			   0x41 0 0 0 0 0))
+		 (call [send-iac-message:no-args]
+			   0x41))
 F
 
 (routine [store-system-base]
-		 (result ADDRESS 1)
+		 (result ADDRESS 
+				 1)
 		 ((?destination-address ADDRESS))
 		 (call [send-iac-message]
 			   0x80 
@@ -100,8 +137,7 @@ F
 		  (?pcb ADDRESS)
 		  (?ip  ADDRESS))
 		 (call [send-iac-message]
-			   0x93
-			   0 0 
+			   0x93 0 0
 			   (convert ORDINAL
 						?sat)
 			   (convert ORDINAL
@@ -114,13 +150,8 @@ F
 (routine [purge-instruction-cache]
 		 (result VOID)
 		 ()
-		 (call [send-iac-message]
-			   0x89
-			   0 
-			   0 
-			   0 
-			   0 
-			   0))
+		 (call [send-iac-message:no-args]
+			   0x89))
 
 (routine [generate-interrupt-request]
 		 (result VOID)
@@ -136,16 +167,127 @@ F
 (routine [freeze]
 		 (result VOID)
 		 ()
-		 (call [send-iac-message]
-			   0x91
-			   0 0 
-			   0 0 0))
+		 (call [send-iac-message:no-args]
+			   0x91))
 (routine [continue-initialization]
 		 (result VOID)
 		 ()
+		 (call [send-iac-message:no-args
+			   0x92))
+; MC related IACs
+
+(routine [check-process-notice]
+		 (result VOID)
+		 ((?pcb-ss ORDINAL)) ; technically this is a segment-selector which a different type
 		 (call [send-iac-message]
-			   0x92
-			   0 0 
-			   0 0 0))
+			   0x90
+			   0 0
+			   ?pcb-ss
+			   0 0))
+
+; writes the contents of all the local-register sets (located in the on-chip local-register cache) to their associated stack frames in memory. 
+; This has the same behavior as the flushreg instruction
+(routine [flush-local-registers-via-iac]
+		 (result ADDRESS 
+				 1)
+		 ((?stack-page-physical-address ADDRESS))
+		 (call [send-iac-message]
+			   0x84
+			   0 0
+			   ?stack-page-physical-address
+			   0 0))
+
+; suspends the current process, then rebinds the processor to that process. 
+(routine [flush-process]
+		 (result VOID)
+		 ()
+		 (call [send-iac-message:no-args]
+			   0x87))
+
+(routine [flush-tlb]
+		 (result VOID)
+		 ()
+		 (call [send-iac-message:no-args]
+			   0x8a))
+
+(routine [flush-tlb-page-table-entry]
+		 (result VOID)
+		 ((?offset-from-segment-base ORDINAL)
+		  (?ss-segment-that-contains-page ORDINAL))
+		 (call [send-iac-message]
+			   0x8c
+			   0 0
+			   ?offset-from-segment-base
+			   ?ss-segment-that-contains-page
+			   0))
+(routine [flush-tlb-physical-page]
+		 (result VOID)
+		 ((?page-physical-address ADDRESS))
+		 (call [send-iac-message]
+			   0x88
+			   0 0
+			   (convert ORDINAL
+						?page-physical-address)
+			   0 0))
+
+(routine [flush-tlb-segment-entry]
+		 (result VOID)
+		 ((?segment-ss ORDINAL))
+		 (call [send-iac-message]
+			   0x8b
+			   0 0
+			   ?segment-ss
+			   0 0))
+
+(routine [modify-processor-controls-via-iac]
+		 (result VOID)
+		 ((?new-pcw ORDINAL)
+		  (?mask ORDINAL))
+		 (call [send-iac-message]
+			   0x8d
+			   0 0
+			   ?new-pcw
+			   ?mask
+			   0))
+
+(routine [preempt-process]
+		 (result VOID)
+		 (call [send-iac-message:no-args]
+			   0x85))
+
+(routine [restart-processor]
+		 (result VOID)
+		 ((?segment-table ADDRESS)
+		  (?prcb ADDRESS))
+		 (call [send-iac-message]
+			   0x81 0 0
+			   (convert ORDINAL
+						?segment-table)
+			   (convert ORDINAL 
+						?prcb)
+			   0))
+
+(routine [stop-processor]
+		 (result VOID)
+		 ()
+		 (call [send-iac-message:no-args]
+			   0x83))
 
 
+
+(routine [store-processor]
+		 (result VOID)
+		 ()
+		 (call [send-iac-message:no-args]
+			   0x86))
+
+(routine [warmstart-processor]
+		 (result VOID)
+		 ((?segment-table ADDRESS)
+		  (?prcb ADDRESS))
+		 (call [send-iac-message]
+			   0x8e
+			   0 0
+			   ?segment-table
+			   ?prcb
+			   0))
