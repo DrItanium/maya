@@ -71,11 +71,15 @@ Bumps the stack pointer ahead by the specified amount and then returns the old s
 ```lisp
 (stack-alloc ?size)
 ```
-
-The size must be a positive 32-bit number. If the size is a constant zero after compile-time evaulation then the
+`?size` can be an expression or signed constant.  If the size is a constant zero after compile-time evaulation then the
 compiler will generate a warning. If it is a raw 0 then it will generate an error. The rationale behind that is you are
 being sleazy when you do that. By forcing a level of indirection then you are stating you know it is strange and please
 keep going. 
 
 If you do not save the result then it is basically a stack-alignment operation. Wrap it in a discard if that is the
 goal. 
+
+Because of how the i960 works, you do not need to "deallocate" the stack allocation unless you need to for some reason.
+If so then just provide a negative value. But the compiler will generate warnings and attempt to stop you if you get too
+crazy!
+
