@@ -1,0 +1,81 @@
+# Builtin lang0 operations
+
+At layer 0, lang0 uses the concept of builtin-operations are fairly thin layers over i960 instructions (or concepts).
+This document details some of the builtin operations and their rationale.
+
+## Direct Register Manipulators
+
+Generally, lang0 does not allow one to mess with the i960 registers directly but there are some special cases that have
+to be taken into account.
+
+Specifically, the registers `g14`, `fp`, `rip`, `pfp`, and `sp`. These five registers are _never_ used by the register
+allocator because they have meaning to the hardware and thus are somewhat useless for general purpose computation
+(although `g14` is technically safe provided you never use branch and link for anything). But there are cases where we
+need to be able to access them directly either as a source or destination. 
+
+There are some caveats to this:
+
+1. They are _local_ to the routine that they are accessed/used in. If you want to pass them to another routine then you
+   must pass them as an argument to that routine.
+2. Attempts to access registers beyond the ones listed is an error!
+3. Accessing these registers creates a fix-point in the layout of the function body. Anything that comes after the
+   accessing cannot be moved above.
+
+### The `get-register` routine
+
+Get the content of the given register and place it into the expression tree. This is non-destructive. It is an error if
+anything but those five names are used.
+
+Syntax: 
+```lisp
+(get-register {g14, fp, rip, pfp, sp})
+```
+
+
+
+### The `set-register` routine
+
+Makes the given register the destination of the given expression behind ?value. You can nest expressions
+directly if so desired. Only the five registers described are valid register targets
+
+Syntax: 
+
+```lisp
+(set-register {g14, fp, rip, pfp, sp} 
+              ?value)
+```
+
+
+
+### The `preserve-globals` routine
+
+Denotes that the global register g0-g14 need to be saved, the provided body executed, and then those registers are
+restored. This form is most useful when dealing with fault and interrupt handlers. It is not defined exactly how the
+save is performed but if possible a combination of local registers and the stack will be used. If there is not enough
+locals then the stack will be utilized fully.
+
+Syntax:
+
+```lisp
+(preserve-globals <body>)
+```
+
+NOTE: This function affects the register allocator inside the body. The allocator is free to throw its hands up if it
+gets too complicated. 
+
+
+### The `stack-alloc` routine
+
+Bumps the stack pointer ahead by the specified amount and then returns the old stack pointer location. 
+
+```lisp
+(stack-alloc ?size)
+```
+
+The size must be a positive 32-bit number. If the size is a constant zero after compile-time evaulation then the
+compiler will generate a warning. If it is a raw 0 then it will generate an error. The rationale behind that is you are
+being sleazy when you do that. By forcing a level of indirection then you are stating you know it is strange and please
+keep going. 
+
+If you do not save the result then it is basically a stack-alignment operation. Wrap it in a discard if that is the
+goal. 

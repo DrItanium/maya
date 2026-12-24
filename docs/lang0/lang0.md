@@ -788,3 +788,9 @@ live. It neither extracts the CCR bits nor directly supplies a Boolean. An expli
 numeric-to-Boolean conversion makes its zero result false and its nonzero result true for a
 higher-layer `if`. A separate explicit conversion maps Boolean `FALSE` to 0 and Boolean `TRUE`
 to 1 as a 32-bit ordinal, regardless of the receiving context.
+
+
+## Addons that need to be formatted into the document at large
+
+In layer0, the idea that there are _builtin-operations_ that are understood by the compiler to be instruction sequences underneath (or whatever we desire).
+These [builtin operations](BuiltinOperators.md) are found in a separate document.
