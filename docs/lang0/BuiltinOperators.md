@@ -83,3 +83,21 @@ Because of how the i960 works, you do not need to "deallocate" the stack allocat
 If so then just provide a negative value. But the compiler will generate warnings and attempt to stop you if you get too
 crazy!
 
+## Routine declaration
+
+The `routine` operation defines a body of reusable code that is visited via the `call` operator. It has a name
+associated with it that other functions can use to call it. The layout of the arguments and what it returns is tracked
+by the lang0 runtime. It is possible to control the register layout as well if so desired.
+
+```lisp
+
+(routine ?name ; instance-name or symbol
+         ?doc-string ; optional
+         (result ?type ?register-count) ; if void or VOID is specified then register-count is optional
+         ($?args) ; a list of nested expressions that goes (?name ?type) where ?type is a SYMBOL
+         (declare ...) ; declaration block for things like register layout, optional
+         $?body ; the actual contents of the function. Last expression returns its value (so remember to discard)
+         )
+```
+
+
