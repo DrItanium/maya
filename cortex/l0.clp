@@ -68,6 +68,10 @@
                                  ?result
                                  ?args
                                  $?body))
+         ?tok <- (object (is-a token)
+                         (name ?name)
+                         (kind INSTANCE_NAME)
+                         (value ?real-name))
          (object (is-a expression)
                  (name ?result)
                  (contents result 
@@ -75,14 +79,12 @@
          (object (is-a expression)
                  (name ?args)
                  (contents $?))
-         (object (is-a expression)
-                 (name ?declaration-block)
-                 (contents declare $?))
          =>
-         (unmake-instance ?f)
+         (unmake-instance ?f
+                          ?tok)
          (make-instance ?expr of routine
                         (parent ?tu)
-                        (title ?name)
+                        (title ?real-name)
                         (documentation ?documentation)
                         (result ?result)
                         (args ?args)
