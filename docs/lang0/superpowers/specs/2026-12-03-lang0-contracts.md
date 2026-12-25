@@ -665,16 +665,16 @@ binary64 uses `g0`–`g1`, and Intel 80-bit extended real is admitted using
 `g0`–`g2`. When the final extended-real result is in an FP register, `movre`
 transfers its bits into the return registers. The upper 16 bits of `g2` are
 guaranteed zero; remaining bit-placement and lowering details remain open.
-Type-designator grammar, inner register-layout operands, remaining declaration details,
-type vocabulary, remaining individual type-to-footprint assignments, alias resolution,
-other literal typing, and cross-unit identity-resolution and linkage mechanics remain open.
+Type-designator grammar, remaining declaration details, type vocabulary, remaining individual
+type-to-footprint assignments, alias resolution, other literal typing, and cross-unit
+identity-resolution and linkage mechanics remain open.
 
 Function declarations across units match resolved canonical source-type identities, not textual
 spellings: different spellings resolving to one type may match, but the same spelling resolving
-to distinct types or equal register footprints does not suffice. The fixed placement applies
-to direct and indirect calls; it does not settle argument placement or other register
-preservation, or alter final-form results and the separate EFA/CCR return
-restrictions. See the
+to distinct types or equal register footprints does not suffice. The fixed return placement
+applies to direct and indirect calls; argument placement follows the convention in Section 5.
+Neither rule settles other register preservation or alters final-form results and the separate
+EFA/CCR return restrictions. See the
 [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
 [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
@@ -906,15 +906,8 @@ a body to declare an external function; an empty `routine` is not an external de
 Its documentation string is independent of the corresponding `routine` string. Different
 contents, including `""` on either side, are not a source error or a signature mismatch.
 
-An explicit argument-register layout, when present, is declared in an optional
-`(declare (register-layout ...))` block in the function header, after the parameter
-list and before body forms. `declare` and its nested `register-layout` head are
-established for this purpose; the register-mapping operands remain open. Omission
-retains the established sequential register placement and default-only all-stack
-fallback. No call-site layout annotation exists: only the function's contract determines
-transport, without an alternate call-site layout. Mappings identify parameters by
-variable name rather than position; their exact inner syntax remains open.
-`extern-routine` declarations must expose the same transport contract.
+The header has no argument-register layout declaration. All `routine` and `extern-routine`
+declarations use the single calling convention below, as do their callers.
 
 **Direction established:** Lang0 exposes one `call` operation for both a named function and a
 variable holding an eligible callable function value: `(call [function] <arguments>...)` or
@@ -943,58 +936,39 @@ Whether lang0 later provides an explicit expansion operation for multifields or 
 separate question. Variadic parameters, including a possible final multifield parameter and how it
 would receive excess arguments, are deferred without a source form or contract.
 
-**Direction established for argument transport:** Without an explicit function layout, register
-placement begins at `g0` and uses at most `g0`–`g11` in source parameter order, without silently
-inserting alignment padding or reordering earlier arguments to align later ones. Each argument
-needing one word or less occupies one register, including types smaller than a word: subword values
-are not packed together.
+**Direction established for argument transport:** Register placement begins at `g0` and uses at
+most `g0`–`g11` in source parameter order, without inserting alignment padding or reordering
+arguments to align later ones. Each argument needing one word or less occupies one register,
+including types smaller than a word: subword values are not packed together.
 Two-word values occupy two consecutive registers; an even base (`g0`, `g2`, `g4`, `g6`, `g8`, or
 `g10`) is preferred for performance but not required. Three- and four-word values occupy three
 or four consecutive registers; bases divisible by four (`g0`, `g4`, or `g8`) are preferred but
 not required. An unaligned wide argument is valid and receives a performance warning rather than
-being silently moved. For example, after a one-register argument in `g0`, a triple may occupy
-`g1`–`g3`, with a warning; the compiler does not move it to `g4`–`g6` and hide the gap. A triple
-occupies only three registers: a later one-register argument can use its group's fourth register
-when available, and the existing permission to use any otherwise unused alignment gap remains. Any
-unused gap produces a warning, not a source error or silent register reassignment. Physical register
-placement does not change left-to-right argument evaluation. A wide value still counts as one source
-argument, though it occupies multiple machine registers. The optional
-`(declare (register-layout ...))` header block chooses starting registers for
-parameters and may intentionally leave gaps.
-It must specify a starting register for every parameter; an omission is a source error at the
-function declaration, not a request to assign that parameter a default register.
-The assigned register groups of distinct parameters must be disjoint, including every consecutive
-register occupied by a wide parameter. An overlap is a source error at the function declaration;
-the compiler neither repacks nor shifts an argument to resolve it. Intentional unused gaps remain
-permitted, with the established warning rather than a source error.
-Every register-passed call to that function, direct or indirect, must use the same layout. Calls
-have no layout annotation; the caller does not choose a new layout per call, and no per-call adapter
-or specialized entry is introduced. Without such a declaration, sequential placement applies.
-Each one-register argument remains independent; wide arguments still occupy consecutive registers
-within `g0`–`g11`.
-An explicit layout must place every parameter within `g0`–`g11`; if it cannot, the function
-declaration is a source error rather than a request for all-stack fallback. Intentional gaps do not
-extend the available register range.
-Regardless of the register-mapping operands inside `register-layout`, the compiler lays out
-remaining runtime argument-expression code in written expression order, not register order.
-The declared layout does not change source argument order or evaluation order.
+being silently moved. For example, after a one-register argument in `g0`, a triple occupies
+`g1`–`g3`, with a warning; the next argument starts at `g4`. An aligned triple starting at `g0`
+occupies `g0`–`g2`, so the next one-register argument uses `g3`. The convention never creates an
+alignment gap.
+Physical register placement does not change left-to-right argument evaluation. A wide value
+still counts as one source argument, though it occupies multiple machine registers.
+Direct and indirect calls use this same sequential placement; neither declaration nor call
+site can request a different layout or an adapter. Remaining runtime argument-expression code
+stays in written order.
 
-Argument transport is part of the function's call contract: its declared register layout,
-sequential default, or default-only all-stack mode. An `extern-routine` exposes this contract
-when the body is unavailable; a callable function value preserves it. Its source value is
-an opaque 32-bit one-register value, not a source-visible machine address; its physical
-encoding remains open. An indirect call must have one known compatible transport contract
-across its possible callees before lowering; it does not select a layout or install an adapter
-at runtime.
-The inner layout operands and how transport compatibility is established and checked remain open.
+Argument transport is determined by the common sequential-register or all-stack rule and the
+parameters' widths. An `extern-routine` exposes this contract when the body is unavailable;
+a callable function value preserves it. Its source value is an opaque 32-bit one-register value,
+not a source-visible machine address; its physical encoding remains open. An indirect call must
+have one known compatible transport contract across its possible callees before lowering; it
+does not select an alternate placement or install an adapter at runtime. How transport
+compatibility is established and checked remains open.
 
 **Direction established for first-class function types:** Source type grammar provides a
 signature-bearing type for a function value, carrying its declared parameter restrictions,
 argument transport, source result type (or `void`), and fixed return footprint. The type's
 spelling remains open. These types are structurally equivalent when their resolved
-parameter types in order, argument transport, source result type (or `void`), and fixed
-return footprint match. Parameter variable names do not distinguish function types;
-an explicit layout's effective transport mapping does. An eligible function value
+parameter types in order, their fixed argument transport, source result type (or `void`),
+and fixed return footprint match. Parameter variable names do not distinguish function
+types; no custom register mapping distinguishes them. An eligible function value
 occupies one opaque 32-bit register, independently of the return footprint of the
 function it names. It is not a raw source-level code address. A nested function that
 reads parent-local bindings is ineligible as a first-class value until a capture and
@@ -1009,11 +983,11 @@ invocation, the actual retained callee accepts the actual value of each correspo
 The proof may use correlations between the retained callee and arguments; impossible
 combinations need not be accepted. A nonempty intersection of restrictions alone does
 not prove the call safe. One representation per argument and one transport contract
-must work at the site, including register layout or stack-block field placement. All possible
-retained callees must declare the same source result type (or all `void`) and the same fixed
+must work at the site, including fixed register placement or stack-block field placement. All
+possible retained callees must declare the same source result type (or all `void`) and fixed
 return-register footprint, even when the call result is ignored. Equal footprints do not make
 different source types interchangeable; a later view or conversion cannot repair the call-site
-mismatch. No callee-specific conversion, adapter, layout, or result interpretation is selected at
+mismatch. No callee-specific conversion, adapter, or result interpretation is selected at
 runtime. Failure to establish the common contract before lowering is a source error at the call
 site, not a runtime choice among signatures.
 Each callable function value still preserves its own declared signature; the common invocation
@@ -1035,22 +1009,20 @@ site, not at the earlier bindings. The same local may be called at separate site
 individually established common contracts. This does not waive declared parameter restrictions or
 other independent assignment errors, and it prescribes no particular proof algorithm.
 
-Without an explicit function layout, if the arguments cannot all fit in `g0`–`g11`, the caller puts
-**all** arguments in a stack argument block and passes its pointer in `g0`. The fallback does not
-mix a register-passed prefix with stack-passed remaining arguments. The cutoff counts registers
-needed for argument values, not source arguments; misalignment alone does not force the stack
-fallback. `g0` carries the block pointer on entry to a stack-based call; its separate
-return-register role applies after the call returns. Emit a call-site diagnostic when this
-all-stack fallback is selected; it is not a source error, and the diagnostic must make clear that
-no arguments remain register-passed.
+If the arguments cannot all fit in `g0`–`g11`, the caller puts **all** arguments in a stack
+argument block and passes its pointer in `g0`. The fallback does not mix a register-passed prefix
+with stack-passed remaining arguments. The cutoff counts registers needed for argument values,
+not source arguments; misalignment alone does not force the stack fallback. `g0` carries the block
+pointer on entry to a stack-based call; its separate return-register role applies after the call
+returns. Emit a call-site diagnostic when this all-stack fallback is selected; it is not a source
+error, and the diagnostic must make clear that no arguments remain register-passed.
 
-**Default transport worked placements:** The lists below give parameter widths in source order;
-each entry is one source argument, not a sequence of separate word arguments. The register groups
-shown apply only without `(declare (register-layout ...))`. A `byte` or `short` still uses one
-register when passed by register; `3` and `4` denote three- and four-word values. All placements
-follow the same sequential rule, with no hidden alignment gap or reordering.
+**Calling-convention worked placements:** The lists below give parameter widths in source order;
+each entry is one source argument, not a sequence of separate word arguments. A `byte` or `short`
+still uses one register when passed by register; `3` and `4` denote three- and four-word values.
+All placements follow the same sequential rule, with no hidden alignment gap or reordering.
 
-| Argument widths in source order | Register words | Default transport | Diagnostic |
+| Argument widths in source order | Register words | Transport | Diagnostic |
 | --- | --- | --- | --- |
 | `1, 3, 1` | 5 | `g0`; `g1`–`g3`; `g4` | Performance warning: triple begins at `g1`, not `g0` or `g4`. |
 | `1, 4` | 5 | `g0`; `g1`–`g4` | Performance warning: quad begins at `g1`; no automatic gap before it. |
@@ -1064,27 +1036,6 @@ In the 13-word case there is no partial register assignment: even arguments that
 earlier in the sequence move to the stack block. The all-stack diagnostic replaces any hypothetical
 warning about an unaligned wide *register* argument in that case. The stack block's separate field
 alignments and padding rules below apply instead; no source-level argument is expanded into words.
-
-**Explicit-layout worked checks:** These are abstract parameter-name-to-starting-register mappings,
-not proposed operands or inner syntax for `(register-layout ...)`. The parameters are listed in
-source order; each width is its register-word footprint, and `@` describes the declared start.
-Only the registers occupied by listed parameters are shown. Unlisted trailing registers are not
-the intentional *intervening* gap in the gap case.
-
-| Parameters in source order | Explicit starts | Occupied registers | Outcome |
-| --- | --- | --- | --- |
-| `?a:3, ?b:1, ?c:4, ?d:4` | `?a @ g0; ?b @ g3; ?c @ g4; ?d @ g8` | `?a g0`–`g2`; `?b g3`; `?c g4`–`g7`; `?d g8`–`g11` | Valid, no gap or alignment warning: the word uses the triple's fourth group slot. |
-| `?a:1, ?b:3, ?c:4, ?d:4` | `?a @ g11; ?b @ g8; ?c @ g4; ?d @ g0` | `?a g11`; `?b g8`–`g10`; `?c g4`–`g7`; `?d g0`–`g3` | Valid, no gap or alignment warning despite reordered register groups. |
-| `?a:1, ?b:3, ?c:1` | `?a @ g0; ?b @ g4; ?c @ g7` | `?a g0`; `?b g4`–`g6`; `?c g7` | Valid; unused `g1`–`g3` is an intentional gap and receives a gap warning. |
-| `?a:1, ?b:2, ?c:1, ?d:4, ?e:4` | `?a @ g0; ?b @ g1; ?c @ g3; ?d @ g4; ?e @ g8` | `?a g0`; `?b g1`–`g2`; `?c g3`; `?d g4`–`g7`; `?e g8`–`g11` | Valid; performance warning for the double starting at odd `g1`, with no gap. |
-| `?a:1, ?b:3, ?c:1` | `?a @ g0; ?c @ g4` | `?a g0`; `?b` unmapped; `?c g4` | Declaration error: missing `?b` mapping, not implicit placement at `g1` or elsewhere. |
-| `?a:3, ?b:2, ?c:1` | `?a @ g4; ?b @ g6; ?c @ g8` | `?a g4`–`g6`; `?b g6`–`g7`; `?c g8` | Declaration error: both wide groups occupy `g6`; neither is shifted. |
-| `?a:1, ?b:3` | `?a @ g0; ?b @ g10` | `?a g0`; `?b g10`–`g12` | Declaration error: the triple extends beyond `g11`, not an all-stack fallback. |
-
-The valid mappings apply unchanged to direct and indirect register-passed calls. Reordering
-register groups does not reorder written argument evaluation or the remaining runtime
-argument-expression code; an invalid mapping is rejected at the function declaration rather
-than repaired at a call site.
 
 **Working stack-block direction:** The caller builds the argument block in parameter order, and
 `g0` points to its 16-byte-aligned base. Each byte argument occupies a 1-byte field, aligned to a
@@ -1105,11 +1056,11 @@ This does not specify an optional padding-initialization mechanism.
 **Worked all-stack field offsets:** In the two sequences below, each entry is one argument in
 parameter order. `byte` and `short` occupy one register word apiece when testing the cutoff;
 `1` through `4` denote values of that many register words. Each sequence needs 13 register
-words and has no declared register layout, so every argument uses the stack block and `g0`
-carries its pointer. Starts, occupied bytes, and padding are offsets from that block's
-16-byte-aligned base; `—` means no padding before the field.
+words, so every argument uses the stack block and `g0` carries its pointer. Starts, occupied
+bytes, and padding are offsets from that block's 16-byte-aligned base; `—` means no padding
+before the field.
 
-For the `1, 3, 4, 4, 1` sequence from the default transport placements above:
+For the `1, 3, 4, 4, 1` sequence from the calling-convention placements above:
 
 | Argument | Padding before (byte offsets) | Field start | Occupied byte offsets |
 | --- | --- | --- | --- |
@@ -1172,7 +1123,7 @@ behavior at view time. `bit-view` and `convert` take the target type first; `wri
 takes the viewed mutable target before the value and yields the value written. Target-type
 spellings and other supported type kinds remain open. This does not add CLIPS-style method
 overloading. Accepted type vocabulary and type-designator grammar, remaining proof
-mechanics for indirect calls, inner layout operands and checking details, and return details
+mechanics for indirect calls, transport compatibility checks, and return details
 beyond the fixed footprint and declared source result type remain open. Each admissible source
 result type has exactly one return-register footprint; an optional declared count inconsistent
 with that type is a source error at the function declaration, not a call-site choice. Either
@@ -1203,10 +1154,10 @@ address representation, and cross-unit connection remain open.
 **Still to settle:** Specify type-designator syntax and accepted type kinds, other individual
 type-to-footprint assignments, remaining type-compatibility rules, type-alias declaration
 and cross-unit identity-resolution and linkage mechanics, remaining activation-link lowering,
-register-layout operands and remaining stack-block details, other register preservation,
-proof mechanisms for indirect calls, function-value lifetime and physical encoding, and details
-of dynamically selecting a callable value. Method overloading, variadic parameters, and explicit
-argument expansion remain separate deferred designs. The typed-value draft sketches viewing
+stack-block details, other register preservation, proof mechanisms for indirect calls,
+function-value lifetime and physical encoding, and details of dynamically selecting a callable
+value. Method overloading, variadic parameters, and explicit argument expansion remain separate
+deferred designs. The typed-value draft sketches viewing
 and conversion; their heads and operand orders are set, while target-type spellings and
 remaining accepted operands remain open.
 Target-first source evaluation does not force use of the machine `call` opcode or place the machine
@@ -1217,6 +1168,12 @@ call before argument computations.
 handwritten assembly to enter the assembler directly without being forced through the CLIPS reader.
 If inline raw assembly is later supported, specify its operand, side-effect, and register-clobber
 boundaries.
+
+**Calling convention established:** An assembly caller of a lang0 routine and an assembly
+implementation exposed as a routine use the same sequential `g0`–`g11` argument transport or
+all-stack block pointer in `g0`, and the same declared return-register prefix in `g0`–`g3`.
+There is no per-routine assembly exception or call-site adapter. This does not decide other
+register preservation, assembly loading, or implicit nested-function activation-link lowering.
 
 **Still to settle:** The precise builtin set and how either assembly path is assembled and loaded by
 an on-device interactive system.

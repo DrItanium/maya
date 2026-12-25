@@ -86,8 +86,8 @@ crazy!
 ## Routine declaration
 
 The `routine` operation defines a body of reusable code that is visited via the `call` operator. It has a name
-associated with it that other functions can use to call it. The layout of the arguments and what it returns is tracked
-by the lang0 runtime. It is possible to control the register layout as well if so desired.
+associated with it that other functions can use to call it. Argument and result transport follow
+the fixed lang0 calling convention; the routine cannot declare a different register layout.
 
 ```lisp
 
@@ -95,13 +95,15 @@ by the lang0 runtime. It is possible to control the register layout as well if s
          ?doc-string ; required string literal, including ""
          (result ?type) ; or (result ?type ?register-count)
          ($?args) ; a list of nested expressions that goes (?name ?type) where ?type is a SYMBOL
-         (declare ...) ; declaration block for things like register layout, optional
          $?body ; the actual contents of the function. Last expression returns its value (so remember to discard)
          )
 ```
 
 The result type determines the number of return registers, including zero for `void` or `VOID`,
 which are equivalent spellings. If a count is supplied, it must match the type's fixed footprint.
+Arguments use consecutive `g0`–`g11` registers in parameter order when they fit; otherwise all
+arguments use a stack block whose pointer is passed in `g0`. There is no per-routine
+argument-register layout declaration for either `routine` or `extern-routine`.
 
 The documentation string immediately follows the routine name. It is mandatory even when the
 routine needs no additional documentation: use `""` to state that intent explicitly. Omitting

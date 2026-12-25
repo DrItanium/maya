@@ -21,12 +21,10 @@ documentation string is a source error. The count may be omitted for any result 
 `void`/`VOID` implies zero, and an admissible value type implies its fixed footprint. If
 supplied, the count must match that footprint; writing a matching count is valid even though it
 can be inferred. Each parameter has a bare source-type designator after its variable name,
-as in `(?value <source-type>)`; there is no enclosing `(type ...)` restriction form. An optional
-`(declare (register-layout ...))` block follows the parameter list within the header, before
-body forms. Its mappings identify parameters by variable name, not by position; the mapping
-operands and exact inner syntax remain open. A declaration with no body uses
+as in `(?value <source-type>)`; there is no enclosing `(type ...)` restriction form. The
+header has no argument-register layout declaration. A declaration with no body uses
 `extern-routine` instead of `routine` and exposes the same header shape: `[name]`, required
-documentation string, result, parameters, and optional layout. It has no executable body; an
+documentation string, result, and parameters. It has no executable body; an
 empty `routine` is not an external declaration. Type-designator spellings, remaining parameter-list
 and external-declaration details, and other individual type-to-footprint assignments remain open.
 The required external documentation string may differ from the corresponding `routine` string,
@@ -93,8 +91,8 @@ Different spellings that resolve to the same type may match; identical spelling 
 to different types does not. Signature-bearing function types are structurally equivalent
 when their resolved parameter types in order, argument transport, source result type
 (or `void`), and fixed return footprint match. Parameter variable names do not distinguish
-the types, but an explicit register layout still contributes its effective transport
-mapping. This equivalence concerns types, not the identity of callable functions.
+the types; argument transport follows the same convention for all functions. This
+equivalence concerns types, not the identity of callable functions.
 Alias declaration syntax, identity-resolution mechanics, and cross-unit linkage remain open.
 At an indirect call with more than one possible callee, the existing requirement for one usable
 site-specific result contract now requires the same declared source result type (or all `void`) and
@@ -103,7 +101,7 @@ the same fixed footprint for every possible retained callee, even if the result 
 vocabulary, alias declaration and resolution mechanics, other literal typing, and return
 representation beyond the existing register prefix remain open. The result form with its
 optional count, bare parameter-restriction placement, and external-declaration head are
-established; exact inner register-layout syntax and remaining declaration details are not.
+established; remaining declaration details are not.
 
 Automatic compile-time evaluation of an eligible call still needs no separate **evaluation-intent**
 annotation. That is distinct from the required result declaration on every function.

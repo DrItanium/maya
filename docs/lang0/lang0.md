@@ -168,11 +168,8 @@ body-bearing forms remains open.
    rather than an empty `routine`. Both strings must be present, but the `extern-routine` string
    may differ from the corresponding `routine` string without a declaration error, including
    when either one is `""`. Documentation text is not part of the function's call signature.
-   An optional `(declare (register-layout ...))` block appears in the header after the
-   parameter list and before the body, if an explicit argument-register layout is wanted.
-   The `declare` and `register-layout` heads are settled for this block; mappings identify
-   parameters by variable name, not position. Their inner operand grammar, type-designator
-   spellings, and remaining declaration details are open.
+   Neither `routine` nor `extern-routine` accepts a custom argument-register declaration.
+   Type-designator spellings and remaining declaration details are open.
    Lang0 exposes one `call` operation for named and variable-held function targets:
    `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
    precedes the arguments and is evaluated and retained before any argument expression. If an
@@ -193,47 +190,36 @@ body-bearing forms remains open.
    arguments.
    Variadic parameters, potentially represented by a trailing multifield variable, and any
    explicit multifield or wide-value argument expansion need separate designs. Machine arguments
-   use global registers `g0`–`g11`. Without a declared layout for the function, they start at `g0`
-   in source order, without automatic alignment padding or reordering. A one-word or smaller
-   argument takes one register; subword arguments are not packed together. Two-, three-, and
-   four-word arguments take consecutive registers. Even bases for doubles and four-register-aligned
-   bases for triples and quads are preferred for performance, not required. An unaligned wide
-   argument is valid but receives a performance warning: after a word in `g0`, a triple may use
-   `g1`–`g3` rather than being silently moved to `g4`–`g6`. Any otherwise unused alignment gap can
-   still hold a later one-register argument, including an aligned triple's fourth slot. An unused
-   gap receives a warning, not silent repacking or a source error. The optional
-   `(declare (register-layout ...))` header block chooses parameter starting registers and
-   intentional gaps. Every parameter must have a starting register in that layout; an omission is a
-   source error at the function declaration, not an implicit placement. Two parameter register
-   groups may not overlap, including any consecutive registers occupied by a wide value. An overlap
-   is a declaration error; the compiler does not repack or shift either parameter. All direct
-   and indirect register-passed calls use that function's layout; call sites have no layout
-   annotation, cannot select another layout, and cannot request an adapter. Functions without a
-   declared layout retain sequential placement.
-   An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
-   otherwise the function declaration is a source error, not an all-stack fallback.
-   Regardless of the inner `register-layout` operands, the compiler lays out remaining runtime
-   argument-expression code in written expression order, not register order.
-   This does not change left-to-right argument evaluation. A wide value still counts as one source
-   argument. Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller uses a
-   stack block for all of them and passes its pointer in `g0`, with no register-passed prefix. The
-   cutoff depends on register words, not the number of source arguments. Report the all-stack
-   fallback at the call site; it is not a source error. `g0` points to a 16-byte-aligned block.
+   use global registers `g0`–`g11`. They start at `g0` in source order, without alignment
+   padding or reordering. A one-word or smaller argument takes one register; subword arguments
+   are not packed together. Two-, three-, and four-word arguments take consecutive registers.
+   Even bases for doubles and four-register-aligned bases for triples and quads are preferred for
+   performance, not required. An unaligned wide argument is valid but receives a performance
+   warning: after a word in `g0`, a triple uses `g1`–`g3` rather than being moved to `g4`–`g6`.
+   The next argument starts at `g4`; the convention never inserts an alignment gap or reorders
+   arguments. All direct and indirect register-passed calls use this placement without an alternate
+   layout or adapter.
+   Runtime argument-expression code remains in written order; register placement does not change
+   left-to-right evaluation. A wide value still counts as one source argument. If the arguments
+   do not fit in `g0`–`g11`, the caller uses a stack block for all of them and passes its pointer
+   in `g0`, with no register-passed prefix. The cutoff depends on register words, not the
+   number of source arguments. Report the all-stack fallback at the call site; it is not a source
+   error. `g0` points to a 16-byte-aligned block.
    Arguments stay in parameter order. A byte argument uses a 1-byte field; a short argument uses
    a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
    two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
    The compiler inserts padding as needed to avoid costly memory accesses across bus boundaries,
-   without silently padding the register path. Adjacent narrow fields remain separate arguments
+   without padding the register path. Adjacent narrow fields remain separate arguments
    even when they occupy the same 4-byte memory region; they are not packed into one register
    value. Padding contents are unspecified by default; callers need not initialize them, and
    parameter access uses only its own field.
 
-   Argument transport is part of the function's call contract: its declared register layout,
-   sequential default, or default-only all-stack mode. An `extern-routine` exposes that
-   contract when the body is unavailable, and a callable function value preserves it. An indirect
-   call must have one known compatible transport contract across its possible callees before
-   lowering; it does not choose a layout or install an adapter at runtime. Inner layout operands
-   and remaining compatibility-checking mechanics remain open.
+   Argument transport is fixed by parameter widths and the common register-or-all-stack rule.
+   An `extern-routine` exposes that contract when the body is unavailable, and a callable
+   function value preserves it. An indirect call must have one known compatible transport
+   contract across its possible callees before lowering; it cannot choose an alternate
+   placement or install an adapter at runtime. Remaining compatibility-checking mechanics
+   remain open.
 
    Source type grammar provides a signature-bearing type for first-class function values. Its
    signature records parameter restrictions, argument transport, declared source result type
@@ -254,12 +240,12 @@ body-bearing forms remains open.
    each argument value. The proof may exploit correlations between the retained callee and
    argument values; impossible combinations need not be accepted. A nonempty overlap of
    restrictions alone is insufficient. Each argument needs one representation usable at
-   the call site, and the call uses one transport contract, including register layout or
-   stack-block fields, and one result contract. All possible retained callees must declare the
+   the call site, and the call uses one transport contract, including fixed register placement
+   or stack-block fields, and one result contract. All possible retained callees must declare the
    same source result type (or all declare `void`) and identical fixed return-register footprints,
    even if the call's result is ignored. Equal footprints alone do not suffice, and a later view or
    conversion cannot repair different result types at this site. It cannot select a callee-specific
-   conversion, adapter, layout, or result interpretation at runtime. Failure to establish this
+   conversion, adapter, or result interpretation at runtime. Failure to establish this
    common contract before lowering is a source error at the call site, not a runtime signature
    choice. Each callable value preserves its own declared signature; the common invocation contract
    is site-specific. **Open indirect-call questions:** Define accepted type kinds, proof
@@ -669,6 +655,12 @@ body-bearing forms remains open.
     [on-device interactive environment](superpowers/specs/2026-12-02-i960-structured-language-design.md#interactive-target),
     including its assembler and loader, needs a separate architecture contract.
 
+    Assembly that calls a lang0 routine or supplies a callable routine body follows the same
+    sequential `g0`–`g11` argument placement, all-stack fallback with the block pointer in `g0`,
+    and declared `g0`–`g3` return prefix. There is no alternate layout for assembly entry points
+    and no automatic calling-convention adapter. General register preservation, inline assembly
+    effects, and the implicit activation link for nested functions remain separate questions.
+
     Compiled and interpreted lang0 execution ensure i960 AC floating normalizing mode
     (bit 29) and all five floating-exception masks (bits 24–28) are enabled whenever
     a lang0 floating-point operation runs, including supported runtime format
@@ -719,17 +711,15 @@ body-bearing forms remains open.
     specifically for a branch-if's inline deferred taken body, not a general deferred-body form.
     Their optional `[name]` follows the head immediately. Functions use `routine [name]`
     followed immediately by a required documentation string (possibly `""`), then mandatory
-    `(result <source-type-or-void> [<register-count>])` before typed parameters, with optional
-    `(declare (register-layout ...))` before the body. `extern-routine` uses the same header
-    without a body. The count may be omitted for any result type and is then
-    inferred from the type; `VOID` and `void` are equivalent. Finalize type designators and
-    layout operands, names in other body-bearing forms, conditional heads other than
-    equal-condition `be` and not-equal-condition `bne`, remaining operand positions, and
-    which scanner tokens are valid in each
-    position. Assign the remaining constructs to language layers and identify the lower-layer
-    capabilities they need; other example heads and selectors remain provisional. A general lazy
-    ordered-body form is a possible future design, not established by the branch-if-specific
-    `body` head.
+    `(result <source-type-or-void> [<register-count>])` before typed parameters, without a custom
+    register layout. `extern-routine` uses the same header without a body. The count may be
+    omitted for any result type and is then inferred from the type; `VOID` and `void` are
+    equivalent. Finalize type designators, names in other body-bearing forms, conditional heads
+    other than equal-condition `be` and not-equal-condition `bne`, remaining operand positions,
+    and which scanner tokens are valid in each position. Assign the remaining constructs to
+    language layers and identify the lower-layer capabilities they need; other example heads and
+    selectors remain provisional. A general lazy ordered-body form is a possible future design,
+    not established by the branch-if-specific `body` head.
 
 ## Resolved reference errata
 

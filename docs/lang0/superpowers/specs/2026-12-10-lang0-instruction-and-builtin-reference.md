@@ -171,16 +171,14 @@ rather than inferred for the whole catalog.
   The count is optional for any result type and, when supplied, must match the footprint
   inferred from that type. `VOID` and `void` are equivalent and imply zero return registers.
   Each parameter uses a bare source-type designator after its variable name, as in
-  `(?value <source-type>)`, without an enclosing `(type ...)` form. An optional
-  `(declare (register-layout ...))` block follows the parameter list in the header, before
-  body forms. Mappings identify parameters by variable name, not position; their exact inner
-  syntax and type-designator vocabulary remain open.
-- **Contract:** The optional layout belongs to the function; calls have no layout annotation.
-  Without it, the default transport rules below apply. A bodyless `extern-routine` uses
-  the same header, including a required documentation string, and exposes the same result and
-  argument transport contract; an empty `routine` is not an external declaration. Remaining
-  external-declaration details are open. The external string may differ from the corresponding
-  routine's string, including when one is `""`, without a declaration or signature error.
+  `(?value <source-type>)`, without an enclosing `(type ...)` form. The header has no
+  argument-register layout declaration; type-designator vocabulary remains open.
+- **Contract:** All calls use the single register-or-all-stack convention below. A bodyless
+  `extern-routine` uses the same header, including a required documentation string, and exposes
+  the same result and argument transport contract; an empty `routine` is not an external
+  declaration. Remaining external-declaration details are open. The external string may differ
+  from the corresponding routine's string, including when one is `""`, without a declaration or
+  signature error.
 
 ### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
 - **Source:** `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
@@ -195,33 +193,21 @@ rather than inferred for the whole catalog.
   an ordinary call supplies exactly one argument expression for each declared parameter. `$?name`
   does not expand a multifield into arguments, and a wide-value argument does not implicitly
   expand into words. Variadic parameters and explicit expansion of multifield or wide-value
-  arguments are deferred. Machine arguments use at most `g0`–`g11`; without a declared function
-  layout they start at `g0` in source order, without automatic alignment padding or reordering.
+  arguments are deferred. Machine arguments use at most `g0`–`g11`; they start at `g0` in
+  source order, without automatic alignment padding or reordering.
   One-word and subword values each take one register without packing; wide values take consecutive
   registers. Even bases for two-word values and four-register-aligned bases for three- and
   four-word values are preferred for performance, not required. An unaligned wide value is valid
   but receives a performance warning: after a word in `g0`, a triple may take `g1`–`g3`, rather
-  than silently moving to `g4`–`g6`.
-  A one-register argument may still fill any otherwise unused alignment gap, including an aligned
-  triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
-  The optional `(declare (register-layout ...))` header block chooses parameter starting
-  registers and may leave intentional gaps. It must specify a starting register for every
-  parameter; omitting one is a source error at the function declaration, not an implicit placement.
-  Distinct parameters must have disjoint register groups, including all consecutive registers
-  occupied by a wide value.
-  An overlap is a source error at the function declaration; the compiler does not repack or shift
-  either parameter. All direct and indirect register-passed calls follow that layout without a
-  call-site annotation, per-call choice, or adapter; functions without one retain sequential
-  placement.
-  An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
-  otherwise the function declaration is a source error, not an all-stack fallback.
-  Regardless of the inner `register-layout` operands, the compiler lays out remaining runtime
-  argument-expression code in written expression order, not register order. Register location does
-  not change argument evaluation order. Without a declared layout, if the arguments do not fit in
-  `g0`–`g11`, the caller puts all arguments in a stack block and passes its pointer in `g0`; no
-  register-passed argument prefix accompanies it. This concerns machine transport, not expansion
-  of one wide value into multiple source arguments. The all-stack call gets a call-site diagnostic,
-  not an error.
+  than moving to `g4`–`g6`. The next word uses `g4`; a triple beginning at an aligned base
+  leaves its fourth group slot for the next one-register argument. No alignment gaps or
+  reordering are introduced. All direct and indirect register-passed calls use this
+  sequential placement without an alternate layout or adapter. Runtime argument-expression
+  code remains in written order; register location does not change evaluation order.
+  If the arguments do not fit in `g0`–`g11`, the caller puts all arguments in a stack block
+  and passes its pointer in `g0`; no register-passed argument prefix accompanies it. This
+  concerns machine transport, not expansion of one wide value into multiple source arguments.
+  The all-stack call gets a call-site diagnostic, not an error.
   `g0` points to a 16-byte-aligned block. In parameter order, each byte argument uses a 1-byte
   field, and each short argument uses a 2-byte field starting on a 2-byte boundary.
   One-word values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and
@@ -231,12 +217,12 @@ rather than inferred for the whole catalog.
   Padding contents are unspecified by default; callers need not initialize them, and parameter
   access uses only its own field.
 
-  Argument transport is part of the function's call contract: its declared register layout,
-  sequential default, or default-only all-stack mode. An `extern-routine` exposes that
-  contract when the body is unavailable, and a callable function value preserves it.
+  Argument transport follows the single sequential-register or all-stack convention
+  determined by parameter widths. An `extern-routine` exposes that contract when the body is
+  unavailable, and a callable function value preserves it.
   An indirect call must have one known compatible transport contract across its possible
   callees before lowering; it does not choose a layout or install an adapter at runtime.
-  Inner layout operands and remaining compatibility-checking mechanics remain open.
+  Remaining compatibility-checking mechanics remain open.
   Source type grammar provides a signature-bearing type for a first-class function value: it
   records parameter restrictions, transport, declared source result type (or `void`), and fixed
   return footprint. Such types are structurally equivalent when these resolved signature
@@ -254,8 +240,8 @@ rather than inferred for the whole catalog.
   actual retained callee; the proof may use correlations and need not accept
   unreachable callee–argument combinations. Overlap alone does not suffice. Each
   argument needs one representation usable at the site; the caller uses one
-  transport contract, including layout or stack-block fields, and one usable result contract,
-  without callee-specific conversion, adapter, layout, or result interpretation. Failure to
+  transport contract, including fixed register placement or stack-block fields, and one usable
+  result contract, without callee-specific conversion, adapter, or result interpretation. Failure to
   establish this contract is a source error at the call site. Each callable value preserves
   its declared signature; the common contract is site-specific. Every possible retained callee
   must declare the same source result type (or all `void`) and return footprint, even when the call
@@ -300,8 +286,7 @@ rather than inferred for the whole catalog.
   before the value and yields the value supplied for writing. Type-designator
   spellings and other supported type kinds remain open.
   Accepted type vocabulary and type-designator grammar, remaining proof mechanisms
-  for indirect calls, and register-layout operands remain open. Method overloading
-  is not established.
+  for indirect calls remain open. Method overloading is not established.
 - **Returns:** Every function explicitly declares a source result type (or `void`/`VOID`), even
   when its body is available. The compiler infers the fixed return count of zero through four
   registers from that type; an omitted result declaration is invalid. `void` and `VOID` are
@@ -334,8 +319,7 @@ rather than inferred for the whole catalog.
   counts alone do not make source types compatible; callers cannot implicitly reinterpret
   returned bits. Remaining type-designator and external-declaration details, other individual
   type-to-footprint assignments, alias-resolution mechanics, other literal typing,
-  cross-unit linkage mechanics, inner register-layout operands, and other register preservation
-  remain open. See the
+  cross-unit linkage mechanics and other register preservation remain open. See the
   [explicit function result design](2026-12-18-lang0-explicit-function-results-design.md),
   [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md),
   [exact body-result design](2026-12-18-lang0-exact-body-result-types-design.md), and the
@@ -347,11 +331,13 @@ rather than inferred for the whole catalog.
   argument effects cannot redirect this call. `callx` may use a static MEM target or a target loaded
   into a register and used as `abase`. The compiler/interpreter calculates its effective address
   internally; source does not have to supply a MEM EFA item or a raw machine address. Cross-unit
-  connection, implicit activation-link lowering, explicit register-layout details, other register
-  preservation, and exact representation remain open. A direct nested call accessing parent-local
-  bindings receives an implicit link to the relevant live parent invocation, with no added source
-  operand or declared parameter. The link does not create a first-class closure;
-  nested functions reading parent locals are not first-class values for now.
+  connection, implicit activation-link lowering, other register preservation, and exact
+  representation remain open. A direct nested call accessing parent-local bindings receives an
+  implicit link to the relevant live parent invocation, with no added source operand or declared
+  parameter. The link does not create a first-class closure; nested functions reading parent locals
+  are not first-class values for now.
+  Assembly callers and assembly routine implementations use the same argument transport
+  and declared `g0`–`g3` return prefix, without a special register mapping or call adapter.
 
 ### `lda`, `bx`, `balx` — MEM catalog candidates
 - The i960 format notes list address-producing `lda` and extended branch instructions among MEM

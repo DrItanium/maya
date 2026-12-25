@@ -15,6 +15,9 @@ direct machine tests. Structured lang0 builtins and handwritten assembly are com
 points. The handwritten path need not go through the CLIPS reader; see the
 [assembly entry points](2026-12-03-lang0-contracts.md#6-assembly-entry-points).
 
+Assembly calls into lang0 routines and assembly implementations callable from lang0 follow
+the same argument and return calling convention, without an alternate register mapping.
+
 The target setup does not currently have a usable MMU. The underlying core may have MMU support,
 but that is difficult to test on this setup. Emulating a Burroughs large system or requiring
 runtime descriptors is not a goal of this work.
@@ -178,12 +181,11 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   `(result <source-type-or-void> [<register-count>])` declaration and parameter list. The
   string may be `""` to explicitly say the routine needs no additional documentation; omission
   is a source error. Each parameter has a bare source-type designator after its variable,
-  as in `(?value <source-type>)`. An optional `(declare (register-layout ...))` appears
-  after parameters and before body forms; layout entries identify parameters by variable
-  name, while their exact inner syntax remains open. An `extern-routine` uses the same required
-  header fields, including a documentation string, without a body. Its string may differ from
-  the matching routine's string, including when one is `""`; this does not invalidate the
-  declaration. The final form's value supplies a routine result when one exists.
+  as in `(?value <source-type>)`. The header has no custom register-placement declaration.
+  An `extern-routine` uses the same required header fields, including a documentation
+  string, without a body. Its string may differ from the matching routine's string,
+  including when one is `""`; this does not invalidate the declaration. The final form's
+  value supplies a routine result when one exists.
   When its final form is `void` or the body is empty, the routine has no return
   value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
   symbols; `FALSE` is not a general fallback for missing routine results or `void` forms.
@@ -231,32 +233,23 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   affect shared state. The compiler/interpreter chooses i960 `call` or `callx` internally; call
   target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
   expression per declared parameter, with no implicit multifield or wide-value expansion.
-  Machine argument placement uses at most `g0`–`g11`. Without a declared function layout it begins
-  at `g0` in source order, without automatic alignment padding or reordering. A one-word or smaller
-  value takes one register, without subword packing; two-, three-, and four-word values take
-  consecutive registers. Even bases for double words and four-register-aligned bases for triple
-  and quad words are preferred for performance, not required for valid placement. An unaligned
-  wide value produces a performance warning; after a one-word argument in `g0`, a triple may use
-  `g1`–`g3` rather than silently moving to `g4`–`g6`. The fourth register in an aligned triple's
-  group remains usable by a later one-register argument, as does any other otherwise unused
-  alignment gap. An unused gap receives a warning, not silent repacking or an error. A function
-  may use an optional `(declare (register-layout ...))` header block to choose parameter
-  starting registers and intentional gaps. It must give every parameter a starting register;
-  omitting one is a source error at the function declaration, not an implicit placement. Two
-  parameters may not occupy the same register, including any register in a wide parameter's
-  consecutive group. An overlap is a declaration error; the compiler does not repack or shift
-  either parameter. All direct and indirect register-passed calls use that function's layout;
-  calls have no layout annotation and cannot select another layout or request an adapter.
-  Functions without a declared layout retain sequential placement.
-  An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
-  otherwise the function declaration is a source error, not an all-stack fallback.
-  Regardless of the `register-layout` operands, the compiler lays out remaining runtime
-  argument-expression code in written expression order, not register order.
+  Machine argument placement uses at most `g0`–`g11`. It begins at `g0` in source order,
+  without alignment padding or reordering. A one-word or smaller value takes one register,
+  without subword packing; two-, three-, and four-word values take consecutive registers. Even
+  bases for double words and four-register-aligned bases for triple and quad words are preferred
+  for performance, not required for valid placement. An unaligned wide value produces a
+  performance warning; after a one-word argument in `g0`, a triple may use `g1`–`g3` rather than
+  moving to `g4`–`g6`. The next one-register argument uses `g4`; a triple beginning at an aligned
+  base occupies only three registers, so the following one-register argument uses its fourth group
+  slot. The convention adds no alignment gaps.
+  All direct and indirect register-passed calls use this sequential placement; neither
+  a declaration nor a call site can choose another layout or request an adapter.
+  The compiler lays out remaining runtime argument-expression code in written order.
   Register location does not change left-to-right argument evaluation.
-  Without a declared layout, if the arguments do not fit in `g0`–`g11`, the caller instead puts all
-  of them in a stack block and passes its pointer in `g0`, without a register-passed prefix. A
-  multiword value still counts as one source argument. A call-site diagnostic reports the all-stack
-  fallback; it is not an error. The block base in `g0` is 16-byte aligned. In parameter order, the
+  If the arguments do not fit in `g0`–`g11`, the caller instead puts all of them in a stack
+  block and passes its pointer in `g0`, without a register-passed prefix. A multiword value still
+  counts as one source argument. A call-site diagnostic reports the all-stack fallback; it is
+  not an error. The block base in `g0` is 16-byte aligned. In parameter order, the
   compiler pads as needed: each byte argument uses a 1-byte field; each short argument uses a
   2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
   two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
@@ -265,18 +258,17 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   region; they are not packed into one register value. Padding contents are unspecified by default;
   callers need not initialize them, and parameter access uses only its own field.
 
-  Argument transport is part of the function's call contract: its declared register layout,
-  sequential default, or default-only all-stack mode. An `extern-routine` exposes that
-  contract when the body is unavailable, and a callable function value preserves it. Source type
-  grammar provides a signature-bearing type for such values, recording parameter restrictions,
-  transport, source result type (or `void`), and fixed return footprint. Function types are
-  structurally equivalent when those resolved components match; aliases are transparent to
-  canonical type identity. An eligible function value itself occupies one opaque 32-bit
-  register, not a source-visible code address. Its type spelling, physical encoding,
-  and further lifetime rules remain open. An indirect call must have one known compatible
-  transport contract across its possible callees before lowering; it does not choose a layout
-  or install an adapter at runtime. Inner register-layout operands and how compatibility is
-  established and checked remain open.
+  Argument transport follows one sequential-register or all-stack convention determined by
+  parameter widths. An `extern-routine` exposes that contract when the body is unavailable,
+  and a callable function value preserves it. Source type grammar provides a signature-bearing
+  type for such values, recording parameter restrictions, transport, source result type (or
+  `void`), and fixed return footprint. Function types are structurally equivalent when those
+  resolved components match; aliases are transparent to canonical type identity. An eligible
+  function value itself occupies one opaque 32-bit register, not a source-visible code address.
+  Its type spelling, physical encoding, and further lifetime rules remain open. An indirect call
+  must have one known compatible transport contract across its possible callees before lowering;
+  it does not choose a layout or install an adapter at runtime. How compatibility is established
+  and checked remains open.
 
   More generally, an indirect call requires one statically usable invocation contract across its
   possible retained callees: parameter count and restrictions, argument transport, source result
@@ -284,9 +276,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   if, on every reachable invocation, the actual retained callee accepts each actual argument
   value. The proof may exploit correlations; impossible callee–argument combinations need
   not be accepted. Overlap alone does not suffice. Each argument needs one representation
-  usable at the site; one transport contract, including layout or stack-block fields,
-  and one usable result contract must work without callee-specific conversion, adapter,
-  layout, or result interpretation. Failure to prove this before lowering is a source error
+  usable at the site; one transport contract, including fixed register placement or stack-block
+  fields, and one usable result contract must work without callee-specific conversion, adapter,
+  or result interpretation. Failure to prove this before lowering is a source error
   at the call site. Each callable value preserves its own declared signature; the common
   contract is site-specific. Every possible retained callee must declare the same source
   result type (or all `void`) and fixed return footprint, even if the result is ignored.
@@ -622,10 +614,9 @@ and returns the loaded four-word value as the routine's result.
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
 - `routine` and `extern-routine` are settled function heads; both require a documentation string
   immediately after the name, with `""` valid when no additional text is needed. Result
-  declarations use `(result <source-type-or-void> [<register-count>])`, parameters use bare type
-  designators after variable names, and optional layout mappings identify variables by name.
-  Specify type-designator grammar and inner register mappings. The value-then-address
-  store order is also settled.
+  declarations use `(result <source-type-or-void> [<register-count>])`, and parameters use bare
+  type designators after variable names. All functions share the fixed calling convention.
+  Specify type-designator grammar; the value-then-address store order is also settled.
 - Layer 0 `global` declares source-file-unit bindings; `$?*name*` and `?*name*` denote the same
   binding, not direct register access or an implicit address. An explicit `import` names the
   exporting unit, while `address-of-global` explicitly obtains a mutable global's address.

@@ -274,6 +274,7 @@ F
 			   0x85))
 
 (routine [restart-processor]
+		 ""
 		 (result VOID)
 		 ((?segment-table ADDRESS)
 		  (?prcb ADDRESS))

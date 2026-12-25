@@ -96,15 +96,15 @@ local variable may hold a reference to a named body without changing the body's 
 The same `INSTANCE_NAME` convention is established for function names: a function can be understood
 as a named body with parameters and invocation/return behavior layered on top. Its `routine` head
 immediately precedes `[name]`, followed by a required documentation string, the mandatory result
-declaration, the typed parameter list, and any optional `(declare (register-layout ...))` block
-before body forms. `""` explicitly means no additional documentation is needed. The bodyless
+declaration, and the typed parameter list before body forms. No custom register layout is
+declared. `""` explicitly means no additional documentation is needed. The bodyless
 `extern-routine` requires a string in the same header position. The external and defined routine
 strings need not have the same contents; a difference is not a declaration error. This does not
 equate branching to a body's entrance with calling a function. The result declaration is
 `(result <source-type-or-void> [<register-count>])`: the count may be omitted for any result type
 and is then inferred; `VOID` and `void` are equivalent and use zero registers. If present, the
-count must match the type's fixed footprint. Remaining type-designator and inner register-layout
-syntax, and invocation details, remain open.
+count must match the type's fixed footprint. Remaining type-designator syntax and invocation
+details remain open.
 
 `[check]` is not a symbol value, a `?check` binding, a CLIPS instance created at runtime, or
 necessarily a materialized address. The CLIPS scanner already emits an `INSTANCE_NAME` token
@@ -209,28 +209,17 @@ does not update the caller's binding. Shared globals and explicit writes through
 retain their separate effects. An ordinary call supplies one argument expression per declared
 parameter; `$?name` does not splice a multifield and a wide-value argument does not expand into
 word arguments. Variadic parameters and explicit argument expansion are separate deferred designs.
-Machine arguments use at most `g0`–`g11`; without a declared function layout they start at `g0`
-in source order without automatic padding or reordering. One-word and subword arguments each use
-one register, with no subword packing; wide arguments use consecutive registers.
+Machine arguments use at most `g0`–`g11`; they start at `g0` in source order without padding or
+reordering. One-word and subword arguments each use one register, with no subword packing; wide
+arguments use consecutive registers.
 Even bases for double words and four-register-aligned bases for triple and quad words are preferred,
 not mandatory. An unaligned wide argument is valid but receives a performance warning: after a word
-in `g0`, a triple can use `g1`–`g3` rather than being silently moved to `g4`–`g6`. A later
-one-register argument may still occupy an otherwise unused alignment gap, including an aligned
-triple's fourth group slot. Unused gaps receive a warning, not silent repacking or an error.
-An optional `(declare (register-layout ...))` header block belongs to the function's call contract:
-it chooses parameter starting registers and may leave intentional gaps. It must name a starting
-register for every parameter; omitting one is a source error at the function declaration, not an
-implicit placement. Distinct parameters must have nonoverlapping register groups, including every
-register in a wide value's consecutive group. An overlap is a declaration error, not a reason to
-repack or shift either parameter. All direct and indirect register-passed calls use that layout;
-calls have no layout annotation or per-call choice or adapter. Functions without a declared layout
-retain sequential placement. Mappings identify parameters by variable name rather than
-position; their exact inner syntax remains open.
-An explicit layout must fit every parameter within `g0`–`g11`, even with intentional gaps;
-otherwise the function declaration is a source error, not an all-stack fallback.
-Register placement does not change source evaluation order. Regardless of the inner layout
-operands, the compiler lays out remaining runtime argument-expression code in written expression
-order, not register order. Without a declared layout, if the arguments do not fit in
+in `g0`, a triple uses `g1`–`g3` rather than being moved to `g4`–`g6`. The next
+one-register argument uses `g4`; after an aligned triple it uses the fourth group slot.
+No alignment gaps or reordering are introduced. Direct and indirect register-passed calls
+use this same sequential placement; calls have no alternate layout or adapter.
+Register placement does not change source evaluation order. The compiler lays out remaining
+runtime argument-expression code in written order. If the arguments do not fit in
 `g0`–`g11`, all go in a caller-managed stack block, with its pointer passed in `g0` and no
 register-passed prefix.
 A wide value remains one source argument despite its multiword transport. The call site reports
@@ -244,11 +233,11 @@ even within the same 4-byte memory region; they are not packed into one register
 contents are unspecified by default; callers need not initialize them, and parameter access uses
 only its own field.
 
-Argument transport is part of the function's call contract: its declared register layout,
-sequential default, or default-only all-stack mode. An `extern-routine` exposes that contract
-when the body is unavailable. An indirect call must have one known compatible transport contract
-across its possible callees before lowering; it does not choose a layout or install an adapter at
-runtime. Inner layout operands and how compatibility is established and checked remain open.
+Argument transport follows the single sequential-register or all-stack convention determined
+by parameter widths. An `extern-routine` exposes that contract when the body is unavailable. An
+indirect call must have one known compatible transport contract across its possible callees before
+lowering; it does not choose a layout or install an adapter at runtime. How compatibility is
+established and checked remains open.
 
 An indirect call also requires one statically usable invocation contract across its possible
 retained callees before lowering: parameter count and restrictions, argument transport, source
@@ -257,13 +246,13 @@ if the actual retained callee accepts each argument value on every reachable inv
 The proof may use correlations between callee and argument values; it need not accept
 impossible combinations. Overlap alone is insufficient. Each argument needs one
 representation usable at the site; one transport contract, including
-layout or stack-block fields, and one usable result contract must work without callee-specific
-conversion, adapter, layout, or result interpretation. If the common contract cannot be established,
-the indirect call is a source error at its call site. Each callable value preserves its declared
-signature; the common contract belongs to the site. Every possible retained callee must declare
-the same source result type (or all `void`) and fixed return footprint, even if the call result is
-ignored. Equal footprints do not suffice for different types, and a later view or conversion does
-not repair the call. Type-designator vocabulary, alias-resolution mechanics,
+fixed register placement or stack-block fields, and one usable result contract must work without
+callee-specific conversion, adapter, or result interpretation. If the common contract cannot be
+established, the indirect call is a source error at its call site. Each callable value preserves
+its declared signature; the common contract belongs to the site. Every possible retained callee
+must declare the same source result type (or all `void`) and fixed return footprint, even if the
+call result is ignored. Equal footprints do not suffice for different types, and a later view or
+conversion does not repair the call. Type-designator vocabulary, alias-resolution mechanics,
 other compatibility rules, and proof mechanisms remain open. See the
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
