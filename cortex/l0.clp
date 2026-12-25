@@ -38,20 +38,71 @@
                    ?ALL)
            (export ?ALL))
 ;-----
-
-(defclass lang0-common::routine
-  (is-a container
-        has-comment)
+(defclass lang0-common::has-named-body-field
+  (is-a USER)
   (slot title
-        (type INSTANCE-NAME
+        (type INSTANCE-NAME)
+        (visibility public)
+        (default ?NONE)))
+(defclass lang0-common::construct
+  (is-a has-parent)
+  (slot meaningful-parent
+        (type INSTANCE
               SYMBOL)
-        (default ?NONE))
+        (visibility public)
+        (allowed-symbols FALSE))
+  (slot translation-unit
+        (type INSTANCE
+              SYMBOL)
+        (allowed-symbols FALSE)))
+
+(defmessage-handler tokenizer::translation-unit
+                    form-full-name
+                    primary
+                    ()
+                    ?self:path)
+(defclass lang0-common::named-construct
+  (is-a construct
+        has-named-body-field)
+  (message-handler form-full-name primary))
+
+
+(defclass lang0-common::routine-header
+  (is-a named-construct
+        has-comment)
+  (role abstract)
+  (pattern-match non-reactive)
   (slot result
         (type INSTANCE)
         (default ?NONE))
   (slot args
         (type INSTANCE)
         (default ?NONE)))
+
+(defmessage-handler lang0-common::named-construct
+                    form-full-name
+                    primary
+                    ()
+                    (format nil
+                            "%s::[%s]"
+                            (send ?self:meaningful-parent
+                                  form-full-name)
+                            (instance-name-to-symbol ?self:title)))
+
+
+(defclass lang0-common::routine
+  (is-a routine-header
+        container)
+  (role concrete)
+  (pattern-match reactive))
+
+
+
+
+(defclass lang0-common::extern-routine
+  (is-a routine-header)
+  (role concrete)
+  (pattern-match reactive))
 
 (defclass lang0-common::routine-argument-block
   (is-a container))
@@ -67,14 +118,10 @@
         (default ?NONE)))
 
 
-
 (defrule lang0-identify-routines::identify-routine
-         (declare (salience 2))
-         (object (is-a translation-unit)
-                 (status TOKENIZED)
-                 (name ?tu))
+         "regardless of layer, identify a given routine"
          ?f <- (object (is-a expression)
-                       (parent ?tu)
+                       (parent ?p)
                        (name ?expr)
                        (contents routine
                                  ?name
@@ -99,7 +146,7 @@
                           ?a
                           ?ret-info)
          (make-instance ?expr of routine
-                        (parent ?tu)
+                        (parent ?p)
                         (title ?real-name)
                         (comment ?documentation)
                         (result (make-instance ?result of routine-result-information
@@ -128,7 +175,73 @@
                         (parent ?rab)
                         (variable ?variable)
                         (kind ?kind)))
+(deftemplate lang0-identify-routines::meaningful-parent-finder
+             (slot target-routine
+                   (type INSTANCE)
+                   (default ?NONE))
+             (slot target-parent
+                   (type INSTANCE
+                         SYMBOL)
+                   (default ?NONE)))
 
+(defrule lang0-identify-routines::identify-meaningful-parent-start
+         "Need to look for the closest parent expression scope that has meaning to us, do a recursive search through rules to find an appropriate parent"
+         (object (is-a construct)
+                 (parent ?parent)
+                 (name ?routine)
+                 (meaningful-parent FALSE))
+         =>
+         (assert (meaningful-parent-finder (target-routine ?routine)
+                                           (target-parent ?parent))))
+(defrule lang0-identify-routines::identify-meaningful-parent:match-routine
+         "Found a parent routine or translation-unit!"
+         (declare (salience 1))
+         ?f <- (meaningful-parent-finder (target-routine ?routine)
+                                         (target-parent ?parent))
+         (object (is-a routine)
+                 (name ?parent))
+         ?k <- (object (is-a routine)
+                       (name ?routine)
+                       (meaningful-parent FALSE))
+         =>
+         (retract ?f)
+         (modify-instance ?k
+                          (meaningful-parent ?parent)))
+(defrule lang0-identify-routines::identify-meaningful-parent:match-tu
+         "Found a parent translation-unit!"
+         (declare (salience 1))
+         ?f <- (meaningful-parent-finder (target-routine ?routine)
+                                         (target-parent ?parent))
+         (object (is-a translation-unit)
+                 (name ?parent))
+         ?k <- (object (is-a routine)
+                       (name ?routine)
+                       (meaningful-parent FALSE))
+         =>
+         (retract ?f)
+         (modify-instance ?k
+                          (translation-unit ?parent)
+                          (meaningful-parent ?parent)))
+(defrule lang0-identify-routines::identify-meaningful-parent:no-match
+         ?f <- (meaningful-parent-finder (target-routine ?routine)
+                                         (target-parent ?parent))
+         (object (name ?parent)
+                 (parent ?next))
+         =>
+         (modify ?f
+                 (target-parent ?next)))
+
+; top level things have an appropriate translation-unit already specified so we can leverage that to walk down the chains to propagate the translation units
+(defrule lang0-identify-routines::specify-translation-unit-to-nested-things
+         ?routine <- (object (is-a construct)
+                             (meaningful-parent ?p)
+                             (translation-unit FALSE))
+         (object (is-a construct)
+                 (name ?p)
+                 (translation-unit ?tu&~FALSE))
+         =>
+         (modify-instance ?routine
+                          (translation-unit ?tu)))
 ; ---
 
 (defmodule finish-lang0-parsing
@@ -142,6 +255,44 @@
          =>
          (modify-instance ?obj
                           (status PARSED)))
+; ---
+(defmodule lang0-display-results
+           (import tokenizer
+                   defclass translation-unit expression)
+           (import lang0-common
+                   defclass routine))
+
+(defrule lang0-display-results::display-routine
+         ?routine <- (object (is-a routine)
+                             (title ?title)
+                             (meaningful-parent ?parent)
+                             (translation-unit ?tu))
+         (object (is-a translation-unit)
+                 (name ?tu)
+                 (path ?path))
+         =>
+         (printout stderr
+                   "Routine: " ?title crlf
+                   tab "translation unit: " ?path crlf
+                   tab "Full name: " (send ?routine 
+                                           form-full-name) crlf
+                   tab "Locality: " (if (eq ?parent
+                                            ?tu) 
+                                      then top-level 
+                                      else nested) crlf))
+
+
+(defrule lang0-display-results::display-unknown-top-levels
+         (object (is-a translation-unit)
+                 (name ?tu)
+                 (path ?path))
+         (object (is-a expression)
+                 (parent ?tu)
+                 (name ?name)
+                 (contents ?first $?))
+         =>
+         (printout stderr
+                   "Unknown top-level expression: " ?path " :: " ?name " -> (" ?first " ...)" crlf))
 ; ---
 (defmodule lang0
            "top-level lang0 module that is used for parsing functionality"
@@ -162,6 +313,8 @@
                                        wildcard-identification
                                        variable-identification
                                        lang0-identify-routines
+                                       ; diagnostics
+                                       lang0-display-results
                                        ; last thing
                                        finish-lang0-parsing))
 

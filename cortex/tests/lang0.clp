@@ -45,6 +45,8 @@
               (of translation-unit
                   (path cortex/lang0/iac.l0))
               (of translation-unit
+                  (path cortex/lang0/nested.l0))
+              (of translation-unit
                   (path /this/is/not/a/real/path)))
 
 (defrule MAIN::run-tokenization

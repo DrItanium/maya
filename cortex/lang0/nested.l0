@@ -1,0 +1,22 @@
+; example of nested routines
+(routine [addo4]
+		 "add four numbers together"
+		 (result ORDINAL 1)
+		 ((?a ORDINAL)
+		  (?b ORDINAL)
+		  (?c ORDINAL)
+		  (?d ORDINAL))
+		 (routine [add3]
+				  "add three numbers together"
+				  (result ORDINAL 1)
+				  ((?a ORDINAL)
+				   (?b ORDINAL)
+				   (?c ORDINAL))
+				  (addo (addo ?a 
+							  ?b)
+						?c))
+		 (addo (call [add3] 
+					 ?a
+					 ?b
+					 ?c)
+			   ?d))
