@@ -893,14 +893,18 @@ import-alias, path-resolution, cross-unit identity, and linkage mechanics.
 ## 5. Function-call source shape
 **Direction established for function definitions:** `routine` is the function-definition
 head, not just an illustrative spelling. Its `[name]` immediately follows the head.
-The required `(result <source-type-or-void> [<register-count>])` declaration precedes the
-parameter list. The count is optional for every type: `void` and `VOID` both imply zero,
-while a value type implies its fixed count. A supplied count must agree with the type. Each
-parameter has one bare source-type designator after its variable, as in
-`(?value <source-type>)`, without an enclosing `(type ...)` restriction form.
+The name is followed immediately by a required documentation string literal, then the required
+`(result <source-type-or-void> [<register-count>])` declaration and parameter list. An empty
+string `""` explicitly signals that no additional routine documentation is needed; omitting the
+string or substituting a non-string value is a source error. The count is optional for every type:
+`void` and `VOID` both imply zero, while a value type implies its fixed count. A supplied count
+must agree with the type. Each parameter has one bare source-type designator after its variable,
+as in `(?value <source-type>)`, without an enclosing `(type ...)` restriction form.
 The type-designator vocabulary and remaining parameter-list syntax remain open.
-An `extern-routine` uses the same header without a body to declare an external function;
-an empty `routine` is not an external declaration.
+An `extern-routine` uses the same header, including the required documentation string, without
+a body to declare an external function; an empty `routine` is not an external declaration.
+Its documentation string is independent of the corresponding `routine` string. Different
+contents, including `""` on either side, are not a source error or a signature mismatch.
 
 An explicit argument-register layout, when present, is declared in an optional
 `(declare (register-layout ...))` block in the function header, after the parameter

@@ -165,18 +165,22 @@ rather than inferred for the whole catalog.
 
 ### `routine` — function definition; header structure established
 - **Header:** `routine` is the function-definition head. `[name]` immediately follows it,
-  then mandatory `(result <source-type-or-void> [<register-count>])` precedes the
-  parameter list. The count is optional for any result type and, when supplied, must
-  match the footprint inferred from that type. `VOID` and `void` are equivalent and
-  imply zero return registers. Each parameter uses a bare source-type designator after its
-  variable name, as in `(?value <source-type>)`, without an enclosing `(type ...)`
-  form. An optional `(declare (register-layout ...))` block follows the parameter
-  list in the header, before body forms. Mappings identify parameters by variable
-  name, not position; their exact inner syntax and type-designator vocabulary remain open.
+  then a mandatory documentation string literal precedes the mandatory
+  `(result <source-type-or-void> [<register-count>])` declaration and parameter list. `""`
+  states that no additional documentation is needed; omission or a non-string is an error.
+  The count is optional for any result type and, when supplied, must match the footprint
+  inferred from that type. `VOID` and `void` are equivalent and imply zero return registers.
+  Each parameter uses a bare source-type designator after its variable name, as in
+  `(?value <source-type>)`, without an enclosing `(type ...)` form. An optional
+  `(declare (register-layout ...))` block follows the parameter list in the header, before
+  body forms. Mappings identify parameters by variable name, not position; their exact inner
+  syntax and type-designator vocabulary remain open.
 - **Contract:** The optional layout belongs to the function; calls have no layout annotation.
   Without it, the default transport rules below apply. A bodyless `extern-routine` uses
-  the same header and exposes the same result and argument transport contract; an empty
-  `routine` is not an external declaration. Remaining external-declaration details are open.
+  the same header, including a required documentation string, and exposes the same result and
+  argument transport contract; an empty `routine` is not an external declaration. Remaining
+  external-declaration details are open. The external string may differ from the corresponding
+  routine's string, including when one is `""`, without a declaration or signature error.
 
 ### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
 - **Source:** `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target

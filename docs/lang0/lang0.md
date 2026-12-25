@@ -45,8 +45,9 @@ record the current direction and its boundaries.
 **Terminology:** A form's **head** is the initial symbol immediately after `(`, such as `progn` in
 `(progn [name] ...)`, `body` in a branch-if's `(body [name] ...)` taken arm, or `routine` in
 `(routine [name] ...)`. The optional name of `progn` or `body`, and the required function name
-of `routine`, are separate from the head and appear immediately after it. Name placement in
-other body-bearing forms remains open.
+of `routine`, are separate from the head and appear immediately after it. A `routine` then
+requires a documentation string before its result declaration. Name placement in other
+body-bearing forms remains open.
 
 ### Language and control flow
 
@@ -153,14 +154,20 @@ other body-bearing forms remains open.
    non-function body targets are deferred, including their representation and
    lower-layer indirect-transfer contract.
 5. **Functions and calls:** Function definitions use the `routine` head. A function's `[name]`
-   immediately follows `routine`; its mandatory
-   `(result <source-type-or-void> [<register-count>])` declaration precedes the parameter list.
+   immediately follows `routine`, then a mandatory string literal documents it before the
+   `(result <source-type-or-void> [<register-count>])` declaration and parameter list. An empty
+   string `""` is valid and explicitly states that no additional documentation is needed;
+   omitting the string or placing it elsewhere in the header is a source error. The
+   documentation string is header metadata, not a parameter or body form.
    The count is optional for every result type and, when omitted, is inferred from that type.
    `VOID` and `void` name the same no-result type. A supplied count must match the type's
    fixed footprint; neither spelling of `void` permits a nonzero count.
    Each parameter's single source-type restriction appears bare after its variable name,
    as in `(?value <source-type>)`, without an enclosing `(type ...)` form. A declaration
-   without a body uses `extern-routine` with the same header, rather than an empty `routine`.
+   without a body uses `extern-routine` with the same header shape and required string position,
+   rather than an empty `routine`. Both strings must be present, but the `extern-routine` string
+   may differ from the corresponding `routine` string without a declaration error, including
+   when either one is `""`. Documentation text is not part of the function's call signature.
    An optional `(declare (register-layout ...))` block appears in the header after the
    parameter list and before the body, if an explicit argument-register layout is wanted.
    The `declare` and `register-layout` heads are settled for this block; mappings identify
@@ -710,10 +717,11 @@ other body-bearing forms remains open.
 13. **Canonical source grammar and layer assignment:** `progn` is the established layer-0 head for an
     eager ordered body, with or without a source-visible name. `body` is the established head
     specifically for a branch-if's inline deferred taken body, not a general deferred-body form.
-    Their optional `[name]` follows the head immediately. Functions use `routine [name]` followed
-    by mandatory `(result <source-type-or-void> [<register-count>])` before typed parameters,
-    with optional `(declare (register-layout ...))` before the body. `extern-routine` uses
-    the same header without a body. The count may be omitted for any result type and is then
+    Their optional `[name]` follows the head immediately. Functions use `routine [name]`
+    followed immediately by a required documentation string (possibly `""`), then mandatory
+    `(result <source-type-or-void> [<register-count>])` before typed parameters, with optional
+    `(declare (register-layout ...))` before the body. `extern-routine` uses the same header
+    without a body. The count may be omitted for any result type and is then
     inferred from the type; `VOID` and `void` are equivalent. Finalize type designators and
     layout operands, names in other body-bearing forms, conditional heads other than
     equal-condition `be` and not-equal-condition `bne`, remaining operand positions, and

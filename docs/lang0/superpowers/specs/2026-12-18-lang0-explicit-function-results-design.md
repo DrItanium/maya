@@ -13,20 +13,24 @@ the no-result type. The declaration is required even when the function's body is
 it is part of the contract exposed for a function whose body is unavailable. A missing result
 declaration is a source error, not a request to infer the programmer's intent from final forms
 or call sites.
-The function-definition head is `routine`, immediately followed by its `[name]`. The mandatory
-result declaration is `(result <source-type-or-void> [<register-count>])`, preceding the
-parameter list. The count may be omitted for any result type: `void`/`VOID` implies zero,
-and an admissible value type implies its fixed footprint. If supplied, the count must match
-that footprint; writing a matching count is valid even though it can be inferred. Each parameter
-has a bare source-type designator after its variable name, as in `(?value <source-type>)`;
-there is no enclosing `(type ...)` restriction form. An optional
+The function-definition head is `routine`, immediately followed by its `[name]`. A required
+documentation string literal follows the name before the mandatory
+`(result <source-type-or-void> [<register-count>])` declaration and parameter list. An empty
+string `""` explicitly says no additional documentation is needed; an omitted or non-string
+documentation string is a source error. The count may be omitted for any result type:
+`void`/`VOID` implies zero, and an admissible value type implies its fixed footprint. If
+supplied, the count must match that footprint; writing a matching count is valid even though it
+can be inferred. Each parameter has a bare source-type designator after its variable name,
+as in `(?value <source-type>)`; there is no enclosing `(type ...)` restriction form. An optional
 `(declare (register-layout ...))` block follows the parameter list within the header, before
 body forms. Its mappings identify parameters by variable name, not by position; the mapping
 operands and exact inner syntax remain open. A declaration with no body uses
-`extern-routine` instead of `routine` and exposes the same `[name]`, result,
-parameter, and optional layout header. It has no executable body; an empty `routine` is
-not an external declaration. Type-designator spellings, remaining parameter-list and
-external-declaration details, and other individual type-to-footprint assignments remain open.
+`extern-routine` instead of `routine` and exposes the same header shape: `[name]`, required
+documentation string, result, parameters, and optional layout. It has no executable body; an
+empty `routine` is not an external declaration. Type-designator spellings, remaining parameter-list
+and external-declaration details, and other individual type-to-footprint assignments remain open.
+The required external documentation string may differ from the corresponding `routine` string,
+including when either is `""`; the difference alone is not a declaration or signature error.
 A declared Boolean result uses one 32-bit return register (`g0`). Boolean `FALSE` has the 32-bit
 encoding `0x00000000`, and `TRUE` has `0x00000001`, but Boolean remains distinct from an ordinal.
 Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`; binary64
@@ -81,9 +85,10 @@ remain open; ordinary global references do not themselves yield address values.
 
 ## Boundaries
 An `extern-routine` must expose the same source result type (or `void`) and footprint to its
-callers as the function's definition. Across units, compare resolved canonical source-type
-identity, not textual type spelling or equal register footprints. A type alias is transparent:
-it names the same canonical source type rather than establishing a new nominal type.
+callers as the function's definition; its documentation string need not match the definition's
+documentation string. Across units, compare resolved canonical source-type identity, not textual
+type spelling or equal register footprints. A type alias is transparent: it names the same
+canonical source type rather than establishing a new nominal type.
 Different spellings that resolve to the same type may match; identical spelling resolving
 to different types does not. Signature-bearing function types are structurally equivalent
 when their resolved parameter types in order, argument transport, source result type

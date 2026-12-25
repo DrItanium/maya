@@ -53,9 +53,10 @@ forms, with or without an optional name: it performs no body-form effects and co
 `void`, not with an ordinary value or `FALSE`. Its name still identifies an entrance but does not
 make an otherwise ineligible transfer valid. In contrast, `(body)` and `(body [name])` are invalid:
 every reachable path through a selected deferred body must explicitly transfer control before its
-end. A function uses `routine [name]` with its required result declaration before the parameter
-list. Whether its implicit body has a separate optional entrance name, and where that name would
-appear, is not specified here.
+end. A function uses `routine [name]` with a required documentation string immediately after
+the name, then its required result declaration before the parameter list. Whether its implicit
+body has a separate optional entrance name, and where that name would appear, is not specified
+here.
 
 An eager `progn` reaches a normal exit by executing through its bottom, even after one or more
 self-back-edges. Its final form supplies its result under that form's existing contract: a
@@ -94,13 +95,16 @@ local variable may hold a reference to a named body without changing the body's 
 
 The same `INSTANCE_NAME` convention is established for function names: a function can be understood
 as a named body with parameters and invocation/return behavior layered on top. Its `routine` head
-immediately precedes `[name]`, followed by the mandatory result declaration, the typed parameter
-list, and any optional `(declare (register-layout ...))` block before body forms. This does not equate
-branching to a body's entrance with calling a function. The result declaration is
-`(result <source-type-or-void> [<register-count>])`: the count may be omitted for
-any result type and is then inferred; `VOID` and `void` are equivalent and use zero
-registers. If present, the count must match the type's fixed footprint. Remaining
-type-designator and inner register-layout syntax, and invocation details, remain open.
+immediately precedes `[name]`, followed by a required documentation string, the mandatory result
+declaration, the typed parameter list, and any optional `(declare (register-layout ...))` block
+before body forms. `""` explicitly means no additional documentation is needed. The bodyless
+`extern-routine` requires a string in the same header position. The external and defined routine
+strings need not have the same contents; a difference is not a declaration error. This does not
+equate branching to a body's entrance with calling a function. The result declaration is
+`(result <source-type-or-void> [<register-count>])`: the count may be omitted for any result type
+and is then inferred; `VOID` and `void` are equivalent and use zero registers. If present, the
+count must match the type's fixed footprint. Remaining type-designator and inner register-layout
+syntax, and invocation details, remain open.
 
 `[check]` is not a symbol value, a `?check` binding, a CLIPS instance created at runtime, or
 necessarily a materialized address. The CLIPS scanner already emits an `INSTANCE_NAME` token
@@ -182,9 +186,9 @@ Schematic source with placeholder **type spelling**: both result declarations be
 specify a 32-bit ordinal result with the established `g0` return footprint.
 
 ```lisp
-(routine [outer] (result <word-ordinal-type> 1) ()
+(routine [outer] "" (result <word-ordinal-type> 1) ()
   (bind ?counter 0)
-  (routine [advance] (result <word-ordinal-type>) ()
+  (routine [advance] "" (result <word-ordinal-type>) ()
     (bind ?counter (addo ?counter 1)))
   (call [advance]))
 ```
@@ -404,7 +408,7 @@ optionally named `progn` body so the comparison and branch test both lie **insid
 the entrance being revisited:
 
 ```lisp
-(routine [count-up] (result <source-result-type> <register-count>) ()
+(routine [count-up] "" (result <source-result-type> <register-count>) ()
   (bind ?i 0)
   (progn [check]
     (bne (cc (cmpi ?i 3))
@@ -431,7 +435,7 @@ taken body. The following working shape places both the update and comparison in
 so re-entry executes them again:
 
 ```lisp
-(routine [count-up] (result <source-result-type> <register-count>) ()
+(routine [count-up] "" (result <source-result-type> <register-count>) ()
   (bind ?i 0)
   (progn [check]
     (bind ?i (addi ?i 1))
@@ -713,7 +717,7 @@ ordinal type, not a settled type-designator spelling.
 | E2 | `(progn (be (cc (cmpi ?a ?b)) [after]) (progn [after]) (progn))` | Invalid on the taken edge: a branch-if's named destination gets no forward-entry exception. |
 | E3 | `(progn (progn [past]) (progn [now] (b [past])) (progn))` | Invalid at `b`: the completed earlier sibling is no longer active. |
 | E4 | `(progn (be (cc (cmpi ?a ?b)) (body (progn))) (progn))` | Invalid when selected: the deferred body falls off its end without explicit transfer. |
-| E5 | `(routine [f] (result <32-bit-ordinal-type> 1) () (progn [first] (b [after])) (progn [after] 7))` | Invalid: `[after]` is the routine's final value-producing body, not an effect-only forward target. |
+| E5 | `(routine [f] "" (result <32-bit-ordinal-type> 1) () (progn [first] (b [after])) (progn [after] 7))` | Invalid: `[after]` is the routine's final value-producing body, not an effect-only forward target. |
 | E6 | `(progn [again] (bind ?result (progn (b [again]) 7)) ?result)` | Invalid: `b` escapes the inner value-used `progn`, abandoning the pending `bind` value. |
 | E7 | `(progn (progn [first] (b [after])) (bind ?x 7) (progn [after] (discard ?x)) (progn))` | Invalid at `?x`: the permitted forward shape skips the only binding required at the target. |
 

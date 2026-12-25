@@ -174,12 +174,16 @@ the required `cortex/tokenizer.clp` first-pass behavior.
 ## Current structural direction
 - Programmers write compact headed forms, rather than verbose internal `op`/`source`/`result`
   records. `routine` is the function-definition head. Its `[name]` immediately follows
-  the head, then required `(result <source-type-or-void> [<register-count>])` precedes the
-  parameter list. Each parameter has a bare source-type designator after its variable,
+  the head, then a required documentation string precedes the required
+  `(result <source-type-or-void> [<register-count>])` declaration and parameter list. The
+  string may be `""` to explicitly say the routine needs no additional documentation; omission
+  is a source error. Each parameter has a bare source-type designator after its variable,
   as in `(?value <source-type>)`. An optional `(declare (register-layout ...))` appears
   after parameters and before body forms; layout entries identify parameters by variable
-  name, while their exact inner syntax remains open. An `extern-routine` declares the same
-  header without a body. The final form's value supplies a routine result when one exists.
+  name, while their exact inner syntax remains open. An `extern-routine` uses the same required
+  header fields, including a documentation string, without a body. Its string may differ from
+  the matching routine's string, including when one is `""`; this does not invalidate the
+  declaration. The final form's value supplies a routine result when one exists.
   When its final form is `void` or the body is empty, the routine has no return
   value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
   symbols; `FALSE` is not a general fallback for missing routine results or `void` forms.
@@ -553,19 +557,20 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   restoring an earlier snapshot. This leaves `lane` read-only and does not prescribe physical
   register allocation or lowering.
 
-Illustrative source, **not finalized type designators**. Result declarations use
-`(result <source-type-or-void> [<register-count>])`; parameters use bare type designators
-after their variables. The address operands follow the
+Illustrative source, **not finalized type designators**. A documentation string is required
+between each routine name and its result declaration, even when that string is `""`.
+Result declarations use `(result <source-type-or-void> [<register-count>])`; parameters use bare
+type designators after their variables. The address operands follow the
 [effective-address draft](2026-12-05-lang0-mem-format-effective-address-arguments.md):
 `abase` selects the current register-valued address, not the address of the variable's storage.
 
 ```lisp
-(routine [first-two] (result <source-result-type>)
+(routine [first-two] "" (result <source-result-type>)
   ((?address <source-type>))
   (bind $?words (ldq (effective-address (abase ?address))))
   (addo (lane 0 ?words) (lane 1 ?words)))
 
-(routine [copy-quad] (result <source-result-type> <register-count>)
+(routine [copy-quad] "" (result <source-result-type> <register-count>)
   ((?source <source-type>) (?destination <source-type>))
   (stq (ldq (effective-address (abase ?source)))
        (effective-address (abase ?destination))))
@@ -615,9 +620,10 @@ and returns the loaded four-word value as the routine's result.
   and future wider widths remain open.
 - How are the settled left-to-right effect dependencies represented during lowering, including
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
-- `routine` and `extern-routine` are settled function heads; result declarations use
-  `(result <source-type-or-void> [<register-count>])`, parameters use bare type designators
-  after variable names, and optional layout mappings identify variables by name.
+- `routine` and `extern-routine` are settled function heads; both require a documentation string
+  immediately after the name, with `""` valid when no additional text is needed. Result
+  declarations use `(result <source-type-or-void> [<register-count>])`, parameters use bare type
+  designators after variable names, and optional layout mappings identify variables by name.
   Specify type-designator grammar and inner register mappings. The value-then-address
   store order is also settled.
 - Layer 0 `global` declares source-file-unit bindings; `$?*name*` and `?*name*` denote the same

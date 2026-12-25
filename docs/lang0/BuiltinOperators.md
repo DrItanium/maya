@@ -92,7 +92,7 @@ by the lang0 runtime. It is possible to control the register layout as well if s
 ```lisp
 
 (routine ?name ; instance-name or symbol
-         ?doc-string ; required string
+         ?doc-string ; required string literal, including ""
          (result ?type) ; or (result ?type ?register-count)
          ($?args) ; a list of nested expressions that goes (?name ?type) where ?type is a SYMBOL
          (declare ...) ; declaration block for things like register layout, optional
@@ -102,4 +102,11 @@ by the lang0 runtime. It is possible to control the register layout as well if s
 
 The result type determines the number of return registers, including zero for `void` or `VOID`,
 which are equivalent spellings. If a count is supplied, it must match the type's fixed footprint.
+
+The documentation string immediately follows the routine name. It is mandatory even when the
+routine needs no additional documentation: use `""` to state that intent explicitly. Omitting
+the string, or placing the result declaration before it, is an error. A bodyless
+`extern-routine` uses the same header shape, including a required documentation string.
+Its documentation string need not match the corresponding `routine` string; either may be
+`""` independently without causing a declaration error.
 

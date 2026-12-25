@@ -159,14 +159,14 @@ declaration of intent is a separate topic.
 
 The `global` examples use the settled qualifier → type → binding order, with `export`
 before the qualifier when present. Their type placeholder is **not final type grammar**.
-A `routine` uses the settled result-declaration form:
+A `routine` requires a documentation string before the settled result-declaration form:
 
 ```lisp
 (global constant <word-ordinal-type> ?*limit* 42)
 (global mutable <word-ordinal-type> ?*count* 0)
 (global export constant <word-ordinal-type> ?*next-limit* (+ ?*limit* 1))
 
-(routine [step] (result <word-ordinal-type> 1) ()
+(routine [step] "" (result <word-ordinal-type> 1) ()
   (bind ?*count* (addi ?*count* 1))
   ?*limit*)
 ```
