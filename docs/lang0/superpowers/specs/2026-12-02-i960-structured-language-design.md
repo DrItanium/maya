@@ -246,6 +246,14 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   a declaration nor a call site can choose another layout or request an adapter.
   The compiler lays out remaining runtime argument-expression code in written order.
   Register location does not change left-to-right argument evaluation.
+  A known routine body may be inlined or its machine call omitted when this preserves the
+  actual target's result type, required runtime operations, evaluation order, and effects.
+  Four word arguments passed in `g0`–`g3` to a body that only constructs a four-word
+  ordinal may already form its `g0`–`g3` return value without a call or copy. A bodyless
+  `extern-routine` declares only the signature and transport; its name, documentation string,
+  and types do not prove that it performs this construction or has no effects.
+  A future extension could add explicit, verifiable behavioral guarantees for such declarations;
+  no such guarantee is available now.
   If the arguments do not fit in `g0`–`g11`, the caller instead puts all of them in a stack
   block and passes its pointer in `g0`, without a register-passed prefix. A multiword value still
   counts as one source argument. A call-site diagnostic reports the all-stack fallback; it is

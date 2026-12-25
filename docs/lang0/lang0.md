@@ -170,6 +170,12 @@ body-bearing forms remains open.
    when either one is `""`. Documentation text is not part of the function's call signature.
    Neither `routine` nor `extern-routine` accepts a custom argument-register declaration.
    Type-designator spellings and remaining declaration details are open.
+   An `extern-routine` specifies the callable signature and transport but says nothing about
+   its implementation or effects. Its name, documentation string, and types do not authorize
+   replacing a call with an assumed value construction. A compiler may optimize using a
+   verified actual body when available; a bodyless external declaration alone remains opaque.
+   A future extension could specify explicit, verifiable behavioral guarantees for external
+   declarations; none are part of the current declaration.
    Lang0 exposes one `call` operation for named and variable-held function targets:
    `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
    precedes the arguments and is evaluated and retained before any argument expression. If an
@@ -213,6 +219,13 @@ body-bearing forms remains open.
    even when they occupy the same 4-byte memory region; they are not packed into one register
    value. Padding contents are unspecified by default; callers need not initialize them, and
    parameter access uses only its own field.
+
+   A call with a known actual target and available body may be inlined or eliminated when the
+   replacement preserves its source result type, evaluation order, required runtime operations,
+   and observable effects. A routine that only constructs a 128-bit ordinal from four word
+   parameters may reuse their `g0`–`g3` argument values as the `g0`–`g3` result lanes when
+   already placed there. This does not promise a copy-free lowering in every context or permit
+   such a substitution for a bodyless `extern-routine` on the strength of its signature alone.
 
    Argument transport is fixed by parameter widths and the common register-or-all-stack rule.
    An `extern-routine` exposes that contract when the body is unavailable, and a callable

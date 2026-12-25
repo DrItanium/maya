@@ -179,6 +179,11 @@ rather than inferred for the whole catalog.
   declaration. Remaining external-declaration details are open. The external string may differ
   from the corresponding routine's string, including when one is `""`, without a declaration or
   signature error.
+  A bodyless `extern-routine` supplies no implementation or effect guarantee. Its signature,
+  name, and documentation string do not license replacing a call with an assumed result;
+  optimization based on a later available implementation requires its actual behavior. A future
+  extension could add explicit, verifiable behavioral guarantees for external declarations;
+  none are established now.
 
 ### `call` — one lang0 invocation operation; i960 `call` / `callx` lowering
 - **Source:** `(call [function] <arguments>...)` or `(call ?function <arguments>...)`. The target
@@ -204,6 +209,12 @@ rather than inferred for the whole catalog.
   reordering are introduced. All direct and indirect register-passed calls use this
   sequential placement without an alternate layout or adapter. Runtime argument-expression
   code remains in written order; register location does not change evaluation order.
+  When the actual target and body are known, the compiler may inline the call or omit its
+  machine call if it preserves the result type, argument and body evaluation order, reached
+  explicit operations, and observable effects. A four-word ordinal constructed from four
+  consecutive word parameters can reuse their `g0`–`g3` argument values as `g0`–`g3` result
+  lanes when already in place; another context may require moves. This does not make
+  a bodyless `extern-routine` transparent or change the calling convention.
   If the arguments do not fit in `g0`–`g11`, the caller puts all arguments in a stack block
   and passes its pointer in `g0`; no register-passed argument prefix accompanies it. This
   concerns machine transport, not expansion of one wide value into multiple source arguments.

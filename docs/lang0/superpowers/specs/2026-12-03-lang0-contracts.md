@@ -908,6 +908,14 @@ contents, including `""` on either side, are not a source error or a signature m
 
 The header has no argument-register layout declaration. All `routine` and `extern-routine`
 declarations use the single calling convention below, as do their callers.
+An `extern-routine` declares a callable signature and transport, not its implementation or
+effects. Its name, documentation string, parameter types, and result type do not establish
+that the body merely constructs or converts a value. Without the actual target's body, the
+compiler must retain the call rather than substitute an assumed implementation. An
+implementation made available later may be optimized using its verified behavior, not a
+behavioral promise inferred from the external declaration. A future extension could define
+explicit behavioral guarantees for external declarations and how to verify them; no such
+declaration-based guarantee or optimization permission exists now.
 
 **Direction established:** Lang0 exposes one `call` operation for both a named function and a
 variable holding an eligible callable function value: `(call [function] <arguments>...)` or
@@ -953,6 +961,17 @@ still counts as one source argument, though it occupies multiple machine registe
 Direct and indirect calls use this same sequential placement; neither declaration nor call
 site can request a different layout or an adapter. Remaining runtime argument-expression code
 stays in written order.
+
+**Direction established for body-known call elimination:** A call to a known routine may be
+inlined, including eliminating the call when its available body only constructs a value, if
+the replacement preserves the actual target, source result type, argument and body evaluation
+order, and all required runtime operations and observable effects. For example, a body that
+constructs a four-word ordinal from four sequential word parameters can use the arguments'
+`g0`–`g3` positions as the `g0`–`g3` result lanes when the values are already in place;
+physical moves may still be needed in other contexts. This is bit-preserving construction
+of one 128-bit ordinal from four words, not an implicit numeric conversion or a change to
+the calling convention at any remaining routine boundary. A bodyless `extern-routine`
+declaration alone supplies no proof that this replacement is valid.
 
 Argument transport is determined by the common sequential-register or all-stack rule and the
 parameters' widths. An `extern-routine` exposes this contract when the body is unavailable;
