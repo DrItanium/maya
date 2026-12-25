@@ -34,17 +34,17 @@
 (defmodule lang0-identify-routines
            (import lang0-common
                    ?ALL)
+           (import variable-identification
+                   ?ALL)
            (export ?ALL))
 ;-----
 
 (defclass lang0-common::routine
-  (is-a container)
+  (is-a container
+        has-comment)
   (slot title
         (type INSTANCE-NAME
               SYMBOL)
-        (default ?NONE))
-  (slot documentation
-        (type STRING)
         (default ?NONE))
   (slot result
         (type INSTANCE)
@@ -52,6 +52,20 @@
   (slot args
         (type INSTANCE)
         (default ?NONE)))
+
+(defclass lang0-common::routine-argument-block
+  (is-a container))
+
+(defclass lang0-common::routine-result-information
+  (is-a container))
+
+(defclass lang0-common::routine-argument
+  (is-a has-parent
+        has-kind)
+  (slot variable
+        (type INSTANCE)
+        (default ?NONE)))
+
 
 
 (defrule lang0-identify-routines::identify-routine
@@ -72,24 +86,50 @@
                          (name ?name)
                          (kind INSTANCE_NAME)
                          (value ?real-name))
-         (object (is-a expression)
-                 (name ?result)
-                 (contents result 
-                           $?rest))
-         (object (is-a expression)
-                 (name ?args)
-                 (contents $?))
+         ?ret-info <- (object (is-a expression)
+                              (name ?result)
+                              (contents result 
+                                        $?result-info))
+         ?a <- (object (is-a expression)
+                          (name ?args)
+                          (contents $?fields))
          =>
          (unmake-instance ?f
-                          ?tok)
+                          ?tok
+                          ?a
+                          ?ret-info)
          (make-instance ?expr of routine
                         (parent ?tu)
                         (title ?real-name)
-                        (documentation ?documentation)
-                        (result ?result)
-                        (args ?args)
+                        (comment ?documentation)
+                        (result (make-instance ?result of routine-result-information
+                                               (parent ?expr)
+                                               (contents $?result-info)))
+                        (args (make-instance ?args of routine-argument-block
+                                             (parent ?expr)
+                                             (contents $?fields)))
                         (contents ?body)))
 
+; ---
+(defrule lang0-identify-routines::identify-routine-argument
+         (object (is-a routine-argument-block)
+                 (name ?rab)
+                 (contents $? ?target $?))
+         ?obj <- (object (is-a expression)
+                         (name ?target)
+                         (parent ?rab)
+                         (contents ?variable 
+                                   ?kind))
+                (object (is-a variable)
+                        (name ?variable))
+         =>
+         (unmake-instance ?obj)
+         (make-instance ?target of routine-argument
+                        (parent ?rab)
+                        (variable ?variable)
+                        (kind ?kind)))
+
+; ---
 
 (defmodule finish-lang0-parsing
            "Last stage in the lang0 processing setup which marks the translation-unit as parsed"
