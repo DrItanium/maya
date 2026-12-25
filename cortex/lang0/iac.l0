@@ -7,8 +7,8 @@
 ;   ret
 ; This function allocates space on the stack and returns the old address, this is necessary since stack addresses grow upwards on the i960
 
-; this routine is really a fake function because it doesn't actually change anything register wise but does describe an action to take to launder the inputs into a new type
 (routine [iac:make-quad-word]
+		 "This routine is really a fake function because it doesn't actually change anything register-wise but does describe an action to take to launder the inputs into a new type"
 		 (result QUAD-ORDINAL
 				 4)
 		 ((?a ORDINAL)
@@ -25,6 +25,7 @@
 						   ?d)))
 
 (routine [create-iac-message]
+		 ""
 		 (result ADDRESS 
 				 1)
 		 ((?type BYTE-ORDINAL)
@@ -49,6 +50,7 @@
 			   ?storage))
 
 (routine [create-iac-message:prepacked]
+		 ""
 		 (result ADDRESS
 				 1)
 		 ((?contents QUAD-ORDINAL)
@@ -58,11 +60,13 @@
 		 ?location)
 
 (routine [post-iac-message]
+		 ""
 		 (result VOID)
 		 ((?package ADDRESS))
 		 (discard (synmovq (ldconst 0xFF000010)
 						   ?package)))
 (routine [send-iac-message]
+		 ""
 		 (result VOID)
 		 ((?type BYTE-ORDINAL)
 		  (?field1 BYTE-ORDINAL)
@@ -81,6 +85,7 @@
 					 (stack-alloc 16))))
 
 (routine [send-iac-message:no-args]
+		 ""
 		 (result VOID)
 		 ((?type BYTE-ORDINAL))
 		 ; allocate the space but only update the part that we actually care about
@@ -95,6 +100,7 @@
 			   ?allocation))
 		 
 (routine [test-pending-interrupts]
+		 ""
 		 (result VOID)
 		 ()
 		 (call [send-iac-message:no-args]
@@ -102,6 +108,7 @@
 F
 
 (routine [store-system-base]
+		 ""
 		 (result ADDRESS 
 				 1)
 		 ((?destination-address ADDRESS))
@@ -115,8 +122,8 @@ F
 			   0)
 		 ?destination-address)
 
-; this is the raw form of this IAC where the expected addresses are already configured, it is not possible to get the values out from the breakpoint register itself... annoying
 (routine [update-breakpoint-register]
+		 "This is the raw form of this IAC where the expected addresses are already configured, it is not possible to get the values out from the breakpoint register itself... annoying"
 		 (result VOID)
 		 ((?breakpoint0 ADDRESS)
 		  (?breakpoint1 ADDRESS))
@@ -130,8 +137,8 @@ F
 						?breakpoint1)
 			   0))
 
-; reestablishes the processor state. Calling this will _NOT_ return
 (routine [reinitialize-processor]
+		 "reestablishes the processor state. Calling this will _NOT_ return"
 		 (result VOID)
 		 ((?sat ADDRESS)
 		  (?pcb ADDRESS)
@@ -148,12 +155,14 @@ F
 		 )
 
 (routine [purge-instruction-cache]
+		 ""
 		 (result VOID)
 		 ()
 		 (call [send-iac-message:no-args]
 			   0x89))
 
 (routine [generate-interrupt-request]
+		 ""
 		 (result VOID)
 		 ((?vector BYTE-ORDINAL))
 		 (call [send-iac-message]
@@ -163,13 +172,14 @@ F
 			   0
 			   0 
 			   0))
-; puts the processor in a stopped state, can return if another CPU pulls it out of a stopped state... not really possible on a single processor system
 (routine [freeze]
+		 "puts the processor in a stopped state, can return if another CPU pulls it out of a stopped state... not really possible on a single processor system"
 		 (result VOID)
 		 ()
 		 (call [send-iac-message:no-args]
 			   0x91))
 (routine [continue-initialization]
+		 ""
 		 (result VOID)
 		 ()
 		 (call [send-iac-message:no-args
@@ -177,6 +187,7 @@ F
 ; MC related IACs
 
 (routine [check-process-notice]
+		 ""
 		 (result VOID)
 		 ((?pcb-ss ORDINAL)) ; technically this is a segment-selector which a different type
 		 (call [send-iac-message]
@@ -188,6 +199,7 @@ F
 ; writes the contents of all the local-register sets (located in the on-chip local-register cache) to their associated stack frames in memory. 
 ; This has the same behavior as the flushreg instruction
 (routine [flush-local-registers-via-iac]
+		 "writes the contents of all the local-register sets (located in the on-chip local-register cache) to their associated stack frames in memory.  This has the same behavior as the flushreg instruction"
 		 (result ADDRESS 
 				 1)
 		 ((?stack-page-physical-address ADDRESS))
@@ -197,20 +209,22 @@ F
 			   ?stack-page-physical-address
 			   0 0))
 
-; suspends the current process, then rebinds the processor to that process. 
 (routine [flush-process]
+"suspends the current process, then rebinds the processor to that process."
 		 (result VOID)
 		 ()
 		 (call [send-iac-message:no-args]
 			   0x87))
 
 (routine [flush-tlb]
+		 ""
 		 (result VOID)
 		 ()
 		 (call [send-iac-message:no-args]
 			   0x8a))
 
 (routine [flush-tlb-page-table-entry]
+		 ""
 		 (result VOID)
 		 ((?offset-from-segment-base ORDINAL)
 		  (?ss-segment-that-contains-page ORDINAL))
@@ -221,6 +235,7 @@ F
 			   ?ss-segment-that-contains-page
 			   0))
 (routine [flush-tlb-physical-page]
+		 ""
 		 (result VOID)
 		 ((?page-physical-address ADDRESS))
 		 (call [send-iac-message]
@@ -231,6 +246,7 @@ F
 			   0 0))
 
 (routine [flush-tlb-segment-entry]
+		 ""
 		 (result VOID)
 		 ((?segment-ss ORDINAL))
 		 (call [send-iac-message]
@@ -240,6 +256,7 @@ F
 			   0 0))
 
 (routine [modify-processor-controls-via-iac]
+		 ""
 		 (result VOID)
 		 ((?new-pcw ORDINAL)
 		  (?mask ORDINAL))
@@ -251,6 +268,7 @@ F
 			   0))
 
 (routine [preempt-process]
+		 ""
 		 (result VOID)
 		 (call [send-iac-message:no-args]
 			   0x85))
@@ -268,6 +286,7 @@ F
 			   0))
 
 (routine [stop-processor]
+		 ""
 		 (result VOID)
 		 ()
 		 (call [send-iac-message:no-args]
@@ -276,12 +295,14 @@ F
 
 
 (routine [store-processor]
+		 ""
 		 (result VOID)
 		 ()
 		 (call [send-iac-message:no-args]
 			   0x86))
 
 (routine [warmstart-processor]
+		 ""
 		 (result VOID)
 		 ((?segment-table ADDRESS)
 		  (?prcb ADDRESS))

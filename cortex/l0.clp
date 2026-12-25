@@ -2,8 +2,7 @@
 ;Copyright (c) 2012-2026, Joshua Scoggins
 ;All rights reserved.
 ;
-;Redistribution and use in source and binary forms, with or without
-;modification, are permitted provided that the following conditions are met:
+;Redistribution and use in source and binary forms, with or without ;modification, are permitted provided that the following conditions are met:
 ;    * Redistributions of source code must retain the above copyright
 ;      notice, this list of conditions and the following disclaimer.
 ;    * Redistributions in binary form must reproduce the above copyright
@@ -24,265 +23,128 @@
 (include cortex/common.clp)
 (include cortex/tokenizer.clp)
 ;-----
-
-(defmodule lang0
+(defmodule lang0-common
            (import common
                    ?ALL)
            (import tokenizer
                    ?ALL)
            (export ?ALL))
 
-(defclass lang0::effective-address-computation
-  (is-a expression)
-  (multislot offset
-             (type INTEGER
-                   LEXEME
-                   INSTANCE)
-             (range 0 4095)
-             (default-dynamic))
-  (multislot displacement
-             (type INTEGER
-                   LEXEME
-                   INSTANCE)
-             (default-dynamic))
-  (multislot abase
-             (type INSTANCE
-                   SYMBOL)
-             (allowed-symbols ip)
-             (default-dynamic))
-  (multislot index-register
-             (type INSTANCE)
-             (default-dynamic))
-  (multislot index-scale
-             (type INTEGER)
-             (allowed-integers 1 2 4 8 16)
-             (default-dynamic)))
+;-----
+(defmodule lang0-identify-routines
+           (import lang0-common
+                   ?ALL)
+           (export ?ALL))
+;-----
 
-(deftemplate lang0::builtin-operator-class-association
-             "Maps many builtin operator names to a single class to use when instantiating"
-             (slot target-class
-                   (type SYMBOL)
-                   (default ?NONE))
-             (multislot instructions
-                        (cardinality 1 ?VARIABLE)
-                        (type SYMBOL)
-                        (default ?NONE)))
-
-(defclass lang0::builtin-operation
-  (is-a expression)
+(defclass lang0-common::routine
+  (is-a container)
   (slot title
-        (type SYMBOL)
+        (type INSTANCE-NAME
+              SYMBOL)
         (default ?NONE))
-  (slot class
-        (type SYMBOL)
-        (storage shared)
-        (visibility public)
-        (access read-only)
-        (default FALSE)))
+  (slot documentation
+        (type STRING)
+        (default ?NONE))
+  (slot result
+        (type INSTANCE)
+        (default ?NONE))
+  (slot args
+        (type INSTANCE)
+        (default ?NONE)))
 
-(defclass lang0::MEM-format-operation
-  (is-a builtin-operation)
-  (slot class
-        (source composite)
-        (default MEM)))
-(defclass lang0::REG-format-operation
-  (is-a builtin-operation)
-  (slot class
-        (source composite)
-        (default REG)))
-(defclass lang0::CTRL-format-operation
-  (is-a builtin-operation)
-  (slot class
-        (source composite)
-        (default CTRL)))
-(defclass lang0::COBR-format-operation
-  (is-a builtin-operation)
-  (slot class
-        (source composite)
-        (default COBR)))
-(defclass lang0::named-body-reference
-  "In lang0, instance-name types are always named body references which are
-  ways to refer to a block of code by a safe handle. Functions are an exported
-  special form of a named-body which has an association with arguments. This
-  class is meant to be the first step is determining and connecting names in a
-  translation unit"
-  (is-a atom))
 
-;----
-(defrule lang0::identify-effective-address-form
-         (object (is-a MEM-format-operation)
-                 (contents $? ?efa $?))
-         ?f <- (object (is-a expression&~effective-address-computation)
-                       (name ?efa)
-                       (parent ?p)
-                       (contents effective-address|efa $?rest))
+(defrule lang0-identify-routines::identify-routine
+         (declare (salience 2))
+         (object (is-a translation-unit)
+                 (status TOKENIZED)
+                 (name ?tu))
+         ?f <- (object (is-a expression)
+                       (parent ?tu)
+                       (name ?expr)
+                       (contents routine
+                                 ?name
+                                 ?documentation
+                                 ?result
+                                 ?args
+                                 $?body))
+         (object (is-a expression)
+                 (name ?result)
+                 (contents result 
+                           $?rest))
+         (object (is-a expression)
+                 (name ?args)
+                 (contents $?))
+         (object (is-a expression)
+                 (name ?declaration-block)
+                 (contents declare $?))
          =>
          (unmake-instance ?f)
-         (make-instance ?efa of effective-address-computation
-                        (parent ?p)
-                        (contents $?rest)))
+         (make-instance ?expr of routine
+                        (parent ?tu)
+                        (title ?name)
+                        (documentation ?documentation)
+                        (result ?result)
+                        (args ?args)
+                        (contents ?body)))
 
-(defrule lang0::populate-offset-field
-         ?q <- (object (is-a effective-address-computation)
-                       (offset)
-                       (contents $? ?offset $?))
-         (object (is-a expression)
-                 (name ?offset)
-                 (contents offset
-                           ?value))
+
+(defmodule finish-lang0-parsing
+           "Last stage in the lang0 processing setup which marks the translation-unit as parsed"
+           (import tokenizer
+                   defclass translation-unit))
+
+(defrule finish-lang0-parsing::finish-up
+         ?obj <- (object (is-a translation-unit)
+                         (status TOKENIZED))
          =>
-         (modify ?q
-                 (offset ?value)))
+         (modify-instance ?obj
+                          (status PARSED)))
+; ---
+(defmodule lang0
+           "top-level lang0 module that is used for parsing functionality"
+           (import common
+                   ?ALL)
+           (import tokenizer
+                   ?ALL)
+           (import lang0-common
+                   ?ALL)
+           (import lang0-identify-routines
+                   ?ALL)
+           (export ?ALL))
 
-(defrule lang0::populate-abase-field
-         ?q <- (object (is-a effective-address-computation)
-                       (abase)
-                       (contents $? ?offset $?))
-         (object (is-a expression)
-                 (name ?offset)
-                 (contents abase
-                           ?value))
+(defglobal lang0
+           ?*module-passes* = (create$ tokenizer
+                                       raise-constants
+                                       constraint-identification
+                                       wildcard-identification
+                                       variable-identification
+                                       lang0-identify-routines
+                                       ; last thing
+                                       finish-lang0-parsing))
+
+
+(defrule lang0::do-lang0-processing
+         (object (is-a translation-unit)
+                 (status UNPROCESSED)
+                 (valid TRUE))
          =>
-         (modify ?q
-                 (abase ?value)))
+         ; this design should allow one to load files after the fact
+         ; linkage would take place after parsing is done!
+         (printout stderr
+                   "Found an unprocessed translation-unit!" crlf)
+         (focus (expand$ ?*module-passes*)))
 
 
-
-
-
-(defrule lang0::populate-displacement-field
-         ?q <- (object (is-a effective-address-computation)
-                       (displacement)
-                       (contents $? ?offset $?))
-         (object (is-a expression)
-                 (name ?offset)
-                 (contents displacement
-                           ?value))
+(defrule lang0::leave-lang0
+         (declare (salience -10000))
          =>
-         (modify ?q
-                 (displacement ?value)))
+         (printout stderr
+                   "leaving lang0 module" crlf))
 
-(defrule lang0::populate-index-field
-         ?q <- (object (is-a effective-address-computation)
-                       (index-register)
-                       (index-scale)
-                       (contents $? ?offset $?))
-         (object (is-a expression)
-                 (name ?offset)
-                 (contents index
-                           ?value ?scale))
+(defrule lang0::enter-lang0
+         (declare (salience 10000))
          =>
-         (modify ?q
-                 (index-register ?value)
-                 (index-scale ?scale)))
-(defrule lang0::rewrite-expression-to-builtin-operator
-         "At layer 0, each operator has a unique name"
-         ?obj <- (object (is-a expression)
-                         (name ?expr)
-                         (parent ?p)
-                         (contents ?title
-                                   $?rest))
-         (builtin-operator-class-association (instructions $? ?title $?)
-                                             (target-class ?class-kind))
-         =>
-         (unmake-instance ?obj)
-         (make-instance ?expr of ?class-kind
-                        (parent ?parent)
-                        (title ?title)
-                        (contents $?rest)))
+         (printout stderr
+                   "entering lang0 module" crlf))
 
-(deffacts lang0::builtin-operator-associations
-          (builtin-operator-class-association (target-class MEM-format-operation)
-                                              (instructions ldob stob
-                                                            ldos stos
-                                                            ld st
-                                                            ldl stl
-                                                            ldt stt
-                                                            ldq stq
-                                                            ldib stib
-                                                            ldis stis
-                                                            lda callx
-                                                            balx bx))
-          (builtin-operator-class-association (target-class CTRL-format-operation)
-                                              (instructions b
-                                                            call
-                                                            ret
-                                                            bal
-                                                            bno
-                                                            bg
-                                                            be
-                                                            bge
-                                                            bl
-                                                            bne
-                                                            ble
-                                                            bo
-                                                            faultno
-                                                            faultg
-                                                            faulte
-                                                            faultge
-                                                            faultl
-                                                            faultne
-                                                            faultle
-                                                            faulto))
-          (builtin-operator-class-association (target-class COBR-format-operation)
-                                              (instructions testno
-                                                            testg
-                                                            teste
-                                                            testge
-                                                            testl
-                                                            testne
-                                                            testle
-                                                            testo
-                                                            bbc
-                                                            cmpobg
-                                                            cmpobe
-                                                            cmpobge
-                                                            cmpobl
-                                                            cmpobne
-                                                            cmpoble
-                                                            bbs
-                                                            cmpibno
-                                                            cmpibg
-                                                            cmpibe
-                                                            cmpibge
-                                                            cmpibl
-                                                            cmpible
-                                                            cmpibne
-                                                            cmpible
-                                                            cmpibo))
-          (builtin-operator-class-association (target-class REG-format-operation)
-                                              (instructions notbit and andnot setbit notand xor or nor xnor not ornot clrbit notor nand alterbit
-                                                            addo addi subo subi shro shrdi shri shlo rotate shli
-                                                            cmpo cmpi concmpo concmpi cmpinco cmpinci cmpdeco cmpdeci scanbyte chkbit
-                                                            addc subc
-                                                            mov movl movt movq
-                                                            synmov synmovl synmovq cmpstr movqstr movstr
-                                                            atmod atadd inspacc ldphy synld fill
-                                                            spanbit scanbit daddc dsubc dmovt modac condrec
-                                                            modify extract modtc modpc receive
-                                                            calls send sendserv resumprcs schedprcs saveprcs condwait wait signal mark fmark flushreg syncf
-                                                            emul ediv ldtime cvtir cvtilr scalerl scaler
-                                                            atanr logepr logr remr cmpor cmpr sqrtr expr logbnr roundr sinr cosr tanr classr
-                                                            atanrl logeprl logrl remrl cmporl cmprl sqrtrl exprl logbnrl roundrl sinrl cosrl tanrl classrl
-                                                            cvtri cvtril cvtzri cvtzril
-                                                            movr movrl movre cpysre cpyrsre
-                                                            mulo remo divo
-                                                            muli remi modi divi
-                                                            divr muir subr addr
-                                                            divrl mulrl subrl addrl))
-          )
-; ----
-
-(defrule lang0::identify-named-body-references
-         ?f <- (object (is-a expression)
-                       (contents $?a ?contents $?b)
-                       (name ?name))
-         (test (instance-namep ?contents))
-         =>
-         (modify-instance ?f 
-                          (contents $?a 
-                                    (make-instance of atom
-                                                   (parent ?name)
-                                                   (kind NAMED-BODY)
-                                                   (value ?contents))
-                                    $?b)))

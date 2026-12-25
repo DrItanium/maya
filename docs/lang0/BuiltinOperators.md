@@ -92,7 +92,7 @@ by the lang0 runtime. It is possible to control the register layout as well if s
 ```lisp
 
 (routine ?name ; instance-name or symbol
-         ?doc-string ; optional
+         ?doc-string ; required string
          (result ?type ?register-count) ; if void or VOID is specified then register-count is optional
          ($?args) ; a list of nested expressions that goes (?name ?type) where ?type is a SYMBOL
          (declare ...) ; declaration block for things like register layout, optional
