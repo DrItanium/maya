@@ -5,13 +5,13 @@ This document details some of the builtin operations and their rationale.
 
 ## Direct Register Manipulators
 
-Generally, lang0 does not allow one to mess with the i960 registers directly but there are some special cases that have
-to be taken into account.
+Generally, lang0 does not allow direct access to i960 registers. The exceptions are `g14`, `fp`,
+`rip`, `pfp`, and `sp`, which can be accessed through `get-register` and `set-register`.
 
-Specifically, the registers `g14`, `fp`, `rip`, `pfp`, and `sp`. These five registers are _never_ used by the register
-allocator because they have meaning to the hardware and thus are somewhat useless for general purpose computation
-(although `g14` is technically safe provided you never use branch and link for anything). But there are cases where we
-need to be able to access them directly either as a source or destination. 
+These five registers are exactly the set the compiler's register allocator must never assign to
+ordinary values or temporaries. This restriction applies even when a particular use of `g14`
+would otherwise be safe. It does not prohibit their hardware-defined roles or explicit access
+through these builtins.
 
 There are some caveats to this:
 

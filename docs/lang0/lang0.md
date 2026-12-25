@@ -516,6 +516,12 @@ body-bearing forms remains open.
 
 ### Machine-facing semantics
 
+The compiler's register allocator never assigns `g14`, `fp`, `rip`, `pfp`, or `sp` to ordinary
+values or temporaries. This never-allocated set is exactly the set accessible through the
+[`get-register` and `set-register` builtins](BuiltinOperators.md#direct-register-manipulators);
+their explicit uses and the registers' hardware roles are not allocator assignments. The rule
+does not change the `g0`–`g11` argument and `g0`–`g3` result conventions.
+
 7. **Per-instruction lang0 contracts:** For each supported i960 instruction or builtin, specify
    source operands, legal literal/register forms, result kind, CCR effects, control-flow edges,
    faults, and architecture-level availability. The current instruction reference is only a partial

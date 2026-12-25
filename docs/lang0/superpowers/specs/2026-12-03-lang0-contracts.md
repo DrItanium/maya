@@ -1188,6 +1188,12 @@ handwritten assembly to enter the assembler directly without being forced throug
 If inline raw assembly is later supported, specify its operand, side-effect, and register-clobber
 boundaries.
 
+**Register allocation established:** The registers accepted by both `get-register` and
+`set-register` are exactly `g14`, `fp`, `rip`, `pfp`, and `sp`. The compiler's register
+allocator never assigns any of these five to ordinary values or temporaries. Explicit access
+through the builtins and hardware-required uses are distinct from automatic allocation. This
+does not alter the separate calling convention's argument and result registers.
+
 **Calling convention established:** An assembly caller of a lang0 routine and an assembly
 implementation exposed as a routine use the same sequential `g0`–`g11` argument transport or
 all-stack block pointer in `g0`, and the same declared return-register prefix in `g0`–`g3`.

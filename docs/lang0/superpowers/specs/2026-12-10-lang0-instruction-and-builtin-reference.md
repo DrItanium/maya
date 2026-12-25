@@ -411,6 +411,16 @@ rather than inferred for the whole catalog.
   non-triggered continuation has no CCR-valued result.
 
 ## Language builtins and selectors
+### `get-register` / `set-register` — direct access to allocator-excluded registers
+- Both builtins accept only `g14`, `fp`, `rip`, `pfp`, or `sp` as the named register. The
+  compiler's register allocator never assigns this exact set to ordinary values or
+  temporaries, even in a routine that does not use either builtin. Explicit builtin access
+  and hardware-required uses remain possible; they are not automatic allocations.
+- `get-register` reads the selected register without changing it; `set-register` writes the
+  selected register from its value expression. See
+  [direct register manipulators](../../BuiltinOperators.md#direct-register-manipulators)
+  for their existing source shapes and routine-local access boundaries.
+
 ### `bit-view`, `convert`, `write-through` — explicit typed-value operations
 - **Source:** `(bit-view <target-type> <value-expression>)` and
   `(convert <target-type> <value-expression>)` put the target type first;
