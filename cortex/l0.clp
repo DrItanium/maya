@@ -54,13 +54,26 @@
   (slot translation-unit
         (type INSTANCE
               SYMBOL)
-        (allowed-symbols FALSE)))
+        (allowed-symbols FALSE))
+  (message-handler get-meaningful-parents primary))
 
-(defmessage-handler tokenizer::translation-unit
-                    form-full-name
-                    primary
+(defmessage-handler lang0-common::construct
+                    get-meaningful-parents primary
+                    "get the meaningful parents of this construct (does not include this construct though!)"
                     ()
-                    ?self:path)
+                    (create$ (send ?self:meaningful-parent
+                                   get-meaningful-parents)
+                             ?self:meaningful-parent))
+(defmessage-handler tokenizer::translation-unit
+                    get-meaningful-parents primary
+                    ()
+                    ; stop here
+                    (create$))
+; fallback
+(defmessage-handler PRIMITIVE get-meaningful-parents primary () (create$))
+
+
+
 (defclass lang0-common::named-construct
   (is-a construct
         has-named-body-field)
@@ -80,14 +93,18 @@
         (default ?NONE)))
 
 (defmessage-handler lang0-common::named-construct
-                    form-full-name
-                    primary
+                    form-full-name primary
                     ()
                     (format nil
                             "%s::[%s]"
                             (send ?self:meaningful-parent
                                   form-full-name)
                             (instance-name-to-symbol ?self:title)))
+
+(defmessage-handler tokenizer::translation-unit
+                    form-full-name primary
+                    ()
+                    ?self:path)
 
 
 (defclass lang0-common::routine
@@ -243,6 +260,62 @@
          (modify-instance ?routine
                           (translation-unit ?tu)))
 ; ---
+(defmodule lang0-identify-builtin-expressions
+           (import lang0-common
+                   ?ALL)
+           (import variable-identification
+                   ?ALL)
+           (export ?ALL))
+(defclass lang0-common::builtin-expression
+  (is-a container)
+  (slot title
+        (type SYMBOL)
+        (storage local)
+        (visibility public)
+        (default ?NONE)))
+(defclass lang0-common::call-expression
+  (is-a builtin-expression)
+  (slot title
+        (source composite)
+        (storage shared)
+        (access initialize-only)
+        (default call))
+  (slot destination
+        (type INSTANCE)
+        (default ?NONE)))
+(defclass lang0-common::target-named-body
+  (is-a has-parent
+        has-named-body-field))
+
+
+(defrule lang0-identify-builtin-expressions::identify-call-expression
+         ?obj <- (object (is-a expression)
+                         (contents call 
+                                   ?target ; variable or direct-name so we need to keep a hold onto it
+                                   $?args)
+                         (name ?expr)
+                         (parent ?p))
+         =>
+         (unmake-instance ?obj)
+         (make-instance ?expr of call-expression
+                        (parent ?p)
+                        (destination ?target)
+                        (contents $?args)))
+(defrule lang0-identify-builtin-expressions::convert-instance-name-token-from-destination-field
+         (object (is-a call-expression)
+                 (destination ?t))
+         ?tok <- (object (is-a token)
+                         (name ?t)
+                         (parent ?p)
+                         (kind INSTANCE_NAME)
+                         (value ?real-name))
+         =>
+         ; cannot just place the instance-name in the slot as it would become ambiguous
+         (unmake-instance ?tok)
+         (make-instance ?t of target-named-body
+                        (parent ?p)
+                        (title ?real-name)))
+; ---
 
 (defmodule finish-lang0-parsing
            "Last stage in the lang0 processing setup which marks the translation-unit as parsed"
@@ -304,6 +377,8 @@
                    ?ALL)
            (import lang0-identify-routines
                    ?ALL)
+           (import lang0-identify-builtin-expressions
+                   ?ALL)
            (export ?ALL))
 
 (defglobal lang0
@@ -313,6 +388,7 @@
                                        wildcard-identification
                                        variable-identification
                                        lang0-identify-routines
+                                       lang0-identify-builtin-expressions
                                        ; diagnostics
                                        lang0-display-results
                                        ; last thing
