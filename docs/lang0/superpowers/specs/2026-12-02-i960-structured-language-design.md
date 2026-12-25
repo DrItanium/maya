@@ -174,7 +174,7 @@ the required `cortex/tokenizer.clp` first-pass behavior.
 ## Current structural direction
 - Programmers write compact headed forms, rather than verbose internal `op`/`source`/`result`
   records. `routine` is the function-definition head. Its `[name]` immediately follows
-  the head, then required `(result <source-type-or-void> <register-count>)` precedes the
+  the head, then required `(result <source-type-or-void> [<register-count>])` precedes the
   parameter list. Each parameter has a bare source-type designator after its variable,
   as in `(?value <source-type>)`. An optional `(declare (register-layout ...))` appears
   after parameters and before body forms; layout entries identify parameters by variable
@@ -183,15 +183,16 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   When its final form is `void` or the body is empty, the routine has no return
   value. `TRUE` and `FALSE` are reserved for values of a distinct Boolean type, not ordinary
   symbols; `FALSE` is not a general fallback for missing routine results or `void` forms.
-  Every function explicitly declares a source result type (or `void`) and fixed return
-  footprint of zero through four registers, including when its body is available. An omitted result
+  Every function explicitly declares a source result type (or `void`/`VOID`), including when
+  its body is available. The compiler derives its fixed return footprint of zero through four
+  registers from that type; the count is optional in the result declaration. An omitted result
   declaration is invalid; the body's final results validate that contract on every reachable
   normal completion rather than infer it.
-  `void` requires zero registers, and each admissible source result type determines exactly one
-  footprint of one through four registers. A separately declared count that does not match the
-  type's fixed footprint is a source error at the function declaration. A declared Boolean result
-  uses one 32-bit return register without equating Boolean with an ordinal. At runtime
-  `FALSE` has bits `0x00000000`, and `TRUE` has bits `0x00000001`.
+  `void` and `VOID` are equivalent and require zero registers. Each admissible value result type
+  determines exactly one footprint of one through four registers. A supplied count that does not
+  match the type's fixed footprint is a source error at the function declaration. A declared
+  Boolean result uses one 32-bit return register without equating Boolean with an ordinal. At
+  runtime `FALSE` has bits `0x00000000`, and `TRUE` has bits `0x00000001`.
   Declared 32-bit integer, 32-bit ordinal, and binary32 results each use `g0`;
   a 64-bit ordinal and binary64 use `g0`–`g1`; a 96-bit ordinal and Intel 80-bit extended real
   use `g0`–`g2`; and a 128-bit ordinal uses `g0`–`g3`. If the final extended-real value
@@ -553,13 +554,13 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   register allocation or lowering.
 
 Illustrative source, **not finalized type designators**. Result declarations use
-`(result <source-type-or-void> <register-count>)`; parameters use bare type designators
+`(result <source-type-or-void> [<register-count>])`; parameters use bare type designators
 after their variables. The address operands follow the
 [effective-address draft](2026-12-05-lang0-mem-format-effective-address-arguments.md):
 `abase` selects the current register-valued address, not the address of the variable's storage.
 
 ```lisp
-(routine [first-two] (result <source-result-type> <register-count>)
+(routine [first-two] (result <source-result-type>)
   ((?address <source-type>))
   (bind $?words (ldq (effective-address (abase ?address))))
   (addo (lane 0 ?words) (lane 1 ?words)))
@@ -615,7 +616,7 @@ and returns the loaded four-word value as the routine's result.
 - How are the settled left-to-right effect dependencies represented during lowering, including
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
 - `routine` and `extern-routine` are settled function heads; result declarations use
-  `(result <source-type-or-void> <register-count>)`, parameters use bare type designators
+  `(result <source-type-or-void> [<register-count>])`, parameters use bare type designators
   after variable names, and optional layout mappings identify variables by name.
   Specify type-designator grammar and inner register mappings. The value-then-address
   store order is also settled.

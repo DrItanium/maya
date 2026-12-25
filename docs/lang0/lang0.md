@@ -154,7 +154,10 @@ other body-bearing forms remains open.
    lower-layer indirect-transfer contract.
 5. **Functions and calls:** Function definitions use the `routine` head. A function's `[name]`
    immediately follows `routine`; its mandatory
-   `(result <source-type-or-void> <register-count>)` declaration precedes the parameter list.
+   `(result <source-type-or-void> [<register-count>])` declaration precedes the parameter list.
+   The count is optional for every result type and, when omitted, is inferred from that type.
+   `VOID` and `void` name the same no-result type. A supplied count must match the type's
+   fixed footprint; neither spelling of `void` permits a nonzero count.
    Each parameter's single source-type restriction appears bare after its variable name,
    as in `(?value <source-type>)`, without an enclosing `(type ...)` form. A declaration
    without a body uses `extern-routine` with the same header, rather than an empty `routine`.
@@ -290,12 +293,13 @@ other body-bearing forms remains open.
    details `bit-view`, `convert`, and `write-through`; their operand orders are settled, while
    type-designator spellings and other supported type kinds remain open.
    This does not introduce method overloading. Every function explicitly declares its source
-   result type (or `void`) and fixed zero-to-four-register return footprint, including functions
-   with available bodies and functions exposed only by external declarations. An omitted result
-   declaration is a source error; final forms validate the declaration rather than infer it.
-   `void` declares zero registers. Each admissible source result type determines exactly one
-   return-register footprint of one through four; the separately explicit count must match that
-   type's fixed mapping, not select a different representation for it. A mismatch is a source
+   result type (or `void`) for functions with available bodies and external declarations alike.
+   The compiler derives the fixed zero-to-four-register return footprint from the type, not from
+   the function body. An omitted result declaration is a source error; final forms validate the
+   declared type and derived footprint rather than infer them from the body. `VOID` and `void`
+   are equivalent and require zero return registers. Each admissible value result type determines
+   exactly one return-register footprint of one through four. An optional explicit count must
+   match that mapping, not select a different representation for the type; a mismatch is a source
    error at the function declaration. A declared Boolean result has a one-register, 32-bit return
    footprint in `g0`; this does not make Boolean an ordinal despite the fixed 0/1 encoding.
    The distinct address type also fixes a one-register, 32-bit return footprint in `g0`; equal
@@ -707,10 +711,11 @@ other body-bearing forms remains open.
     eager ordered body, with or without a source-visible name. `body` is the established head
     specifically for a branch-if's inline deferred taken body, not a general deferred-body form.
     Their optional `[name]` follows the head immediately. Functions use `routine [name]` followed
-    by mandatory `(result <source-type-or-void> <register-count>)` before typed parameters,
+    by mandatory `(result <source-type-or-void> [<register-count>])` before typed parameters,
     with optional `(declare (register-layout ...))` before the body. `extern-routine` uses
-    the same header without a body. Finalize type designators and layout operands, names in
-    other body-bearing forms, conditional heads other than
+    the same header without a body. The count may be omitted for any result type and is then
+    inferred from the type; `VOID` and `void` are equivalent. Finalize type designators and
+    layout operands, names in other body-bearing forms, conditional heads other than
     equal-condition `be` and not-equal-condition `bne`, remaining operand positions, and
     which scanner tokens are valid in each
     position. Assign the remaining constructs to language layers and identify the lower-layer

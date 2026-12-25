@@ -97,8 +97,10 @@ as a named body with parameters and invocation/return behavior layered on top. I
 immediately precedes `[name]`, followed by the mandatory result declaration, the typed parameter
 list, and any optional `(declare (register-layout ...))` block before body forms. This does not equate
 branching to a body's entrance with calling a function. The result declaration is
-`(result <source-type-or-void> <register-count>)`; remaining type-designator and
-inner register-layout syntax, and invocation details, remain open.
+`(result <source-type-or-void> [<register-count>])`: the count may be omitted for
+any result type and is then inferred; `VOID` and `void` are equivalent and use zero
+registers. If present, the count must match the type's fixed footprint. Remaining
+type-designator and inner register-layout syntax, and invocation details, remain open.
 
 `[check]` is not a symbol value, a `?check` binding, a CLIPS instance created at runtime, or
 necessarily a materialized address. The CLIPS scanner already emits an `INSTANCE_NAME` token
@@ -182,7 +184,7 @@ specify a 32-bit ordinal result with the established `g0` return footprint.
 ```lisp
 (routine [outer] (result <word-ordinal-type> 1) ()
   (bind ?counter 0)
-  (routine [advance] (result <word-ordinal-type> 1) ()
+  (routine [advance] (result <word-ordinal-type>) ()
     (bind ?counter (addo ?counter 1)))
   (call [advance]))
 ```
@@ -278,11 +280,12 @@ incompatible rebinding is invalid, while `replace-lane` preserves a declared wid
 Ordinary locals may still change kinds or widths.
 Initially, each parameter restriction admits exactly one source type; future differentiation of
 functions by input or return types remains open, not present method overloading. Every function
-explicitly declares a source result type (or `void`) and a fixed return footprint of zero through
-four registers, whether it has an available body or only an external declaration. Omitting the
-declaration is invalid. `void` requires zero registers and a value result requires one through
-four. Each reachable normal completion must match the declared type and count rather than
-establish them by inference.
+explicitly declares a source result type (or `void`/`VOID`), whether it has an available body
+or only an external declaration. Omitting the result declaration is invalid; omitting its count
+is valid for every type. The compiler infers a fixed return footprint of zero through four
+registers from that type. `void` and `VOID` are equivalent and use zero registers; a value
+result uses one through four. Each reachable normal completion must match the declared type
+and its inferred footprint rather than establish them by inference.
 Each value-producing normal completion must yield the declared source type itself; sharing a
 register count with a different type does not suffice. An explicit source view or conversion can
 instead yield the declared type. A mismatch is a source error in the function body even when
@@ -290,8 +293,9 @@ no caller uses the result. Ordinary bare integral literals default to a 32-bit w
 nonnegative values are ordinal and negative values are integer. A directly final literal may
 instead take a compatible type and width from the result declaration if representable. This
 does not type nested literals through a final `bind` or store.
-Each admissible source result type fixes exactly one return-register footprint; a different
-declared count is a source error at the function declaration, not an alternative representation.
+Each admissible source result type fixes exactly one return-register footprint; an explicit
+matching count is valid, while a different count is a source error at the function declaration,
+not an alternative representation.
 Returns use the fixed prefix of `g0`–`g3`: one register uses `g0`, two use `g0`–`g1`, three use
 `g0`–`g2`, and four use `g0`–`g3`; `void` defines no returned register value.
 Caller-frame stack storage is not a substitute for this return transport. A shared register count

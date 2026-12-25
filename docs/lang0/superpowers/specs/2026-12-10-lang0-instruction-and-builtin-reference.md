@@ -165,8 +165,10 @@ rather than inferred for the whole catalog.
 
 ### `routine` — function definition; header structure established
 - **Header:** `routine` is the function-definition head. `[name]` immediately follows it,
-  then mandatory `(result <source-type-or-void> <register-count>)` precedes the
-  parameter list. Each parameter uses a bare source-type designator after its
+  then mandatory `(result <source-type-or-void> [<register-count>])` precedes the
+  parameter list. The count is optional for any result type and, when supplied, must
+  match the footprint inferred from that type. `VOID` and `void` are equivalent and
+  imply zero return registers. Each parameter uses a bare source-type designator after its
   variable name, as in `(?value <source-type>)`, without an enclosing `(type ...)`
   form. An optional `(declare (register-layout ...))` block follows the parameter
   list in the header, before body forms. Mappings identify parameters by variable
@@ -296,19 +298,21 @@ rather than inferred for the whole catalog.
   Accepted type vocabulary and type-designator grammar, remaining proof mechanisms
   for indirect calls, and register-layout operands remain open. Method overloading
   is not established.
-- **Returns:** Every function explicitly declares a source result type (or `void`) and fixed
-  return count of zero through four registers, even when its body is available. An omitted
-  result declaration is invalid. `void` requires zero registers and a value result one through
-  four. Each admissible source result type fixes exactly one footprint in that range; declaring
-  a different count is a source error at the function declaration. Each reachable normally
-  completing path must match both declared properties; a value path yields the declared source
-  type itself, not a different type with the same footprint. An explicit source view or conversion
-  may yield the required type; otherwise a mismatched completion is a source error in the function
-  body even if callers ignore it. Ordinary bare integral literals default to a 32-bit word
-  type: nonnegative values, including accepted `-0`, are ordinal and negative nonzero values are
-  integer. `-0` has value zero, with no separate integral negative-zero value. A bare integral
-  literal directly final in a function can instead take a compatible declared type and width if
-  representable; a final `bind` or store does not pass this context to its operand.
+- **Returns:** Every function explicitly declares a source result type (or `void`/`VOID`), even
+  when its body is available. The compiler infers the fixed return count of zero through four
+  registers from that type; an omitted result declaration is invalid. `void` and `VOID` are
+  equivalent and use zero registers; a value result uses one through four. Each admissible
+  source result type fixes exactly one footprint in that range. Supplying the matching count is
+  valid but optional; a different count is a source error at the function declaration. Each
+  reachable normally completing path must match the declared type and inferred footprint; a
+  value path yields the declared source type itself, not a different type with the same footprint.
+  An explicit source view or conversion may yield the required type; otherwise a mismatched
+  completion is a source error in the function body even if callers ignore it. Ordinary bare
+  integral literals default to a 32-bit word type: nonnegative values, including accepted `-0`,
+  are ordinal and negative nonzero values are integer. `-0` has value zero, with no separate
+  integral negative-zero value. A directly final bare integral literal may instead take a
+  compatible declared type and width if representable; a final `bind` or store does not pass this
+  context to its operand.
   A declared 32-bit integer, 32-bit ordinal, or binary32 result uses `g0`;
   a 64-bit ordinal or binary64 uses `g0`–`g1`; a 96-bit ordinal or Intel 80-bit extended real
   uses `g0`–`g2`; and a 128-bit ordinal uses `g0`–`g3`. Their source types stay distinct

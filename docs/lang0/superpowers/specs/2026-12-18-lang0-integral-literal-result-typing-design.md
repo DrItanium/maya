@@ -263,5 +263,5 @@ of `g2` are guaranteed zero. Encoded EFA fields still use their own numeric
 range and constant rules; their names `offset` and `displacement` do not retag
 the literal, and an i960 instruction's immediate range does not limit all
 lang0 ordinal literals. The `routine` head and
-`(result <source-type-or-void> <register-count>)` declaration are established in the
+`(result <source-type-or-void> [<register-count>])` declaration are established in the
 function contracts; this draft fixes no type-designator spellings or new literal suffix.

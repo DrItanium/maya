@@ -7,7 +7,7 @@ This design extends the
 
 ## Normal completion matches the declaration
 On every reachable normally completing path through a function, a value result must have the
-function's declared source result type itself and its declared return-register footprint. A
+function's declared source result type itself and its type-derived return-register footprint. A
 different source type does not satisfy this check merely because it has the same bit width or
 return-register count, or because its value might be assignable under another operation's rules.
 No view, conversion, promotion, or reinterpretation is inserted at the function boundary.
@@ -39,6 +39,7 @@ notation. A body error below means a normal completion mismatches a valid declar
 
 | Result declaration | Final form | Check |
 | --- | --- | --- |
+| `(result <64-bit-ordinal-type>)` | `7` | Accept: the count is inferred as two; the directly final bare ordinal can take the declared width and return in `g0`–`g1`. |
 | `(result <64-bit-ordinal-type> 2)` | `7` | Accept: the directly final bare ordinal can take the declared width; return in `g0`–`g1`. |
 | `(result <64-bit-ordinal-type> 2)` | `(bind ?x 7)` | Body error: `bind` yields a default 32-bit ordinal; the declaration does not type its nested literal. |
 | `(result <32-bit-integer-type> 1)` | `7` | Body error: the directly final nonnegative bare literal remains ordinal, not integer. |
@@ -47,7 +48,9 @@ notation. A body error below means a normal completion mismatches a valid declar
 | `(result <binary32-type> 1)` | `(float-format binary32 1.5)` | Accept: explicit source-format selection yields binary32 in `g0`. |
 | `(result <Boolean-type> 1)` | `FALSE` | Accept: Boolean result in `g0`; its 0 bits do not make it ordinal. |
 | `(result <32-bit-ordinal-type> 1)` | `FALSE` | Body error: Boolean and ordinal share a register, not a source type. |
-| `(result void 0)` | `(progn)` | Accept: the empty eager body completes as `void`. |
+| `(result VOID)` | `(progn)` | Accept: `VOID` is `void`; the inferred count is zero. |
+| `(result void 0)` | `(progn)` | Accept: an explicit zero count has the same meaning. |
+| `(result VOID 1)` | `(progn)` | Declaration error: either spelling of `void` requires zero registers. |
 | `(result void 0)` | `7` | Body error: the final form produces a value, not `void`. |
 | `(result <32-bit-ordinal-type> 1)` | `(st ?word <EFA>)` | Accept: the store returns its 32-bit ordinal input, not a readback. |
 | `(result void 0)` | `(discard (st ?word <EFA>))` | Accept: the store still executes, but the final `discard` completes as `void`. |

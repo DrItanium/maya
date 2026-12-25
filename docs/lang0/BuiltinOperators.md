@@ -93,11 +93,13 @@ by the lang0 runtime. It is possible to control the register layout as well if s
 
 (routine ?name ; instance-name or symbol
          ?doc-string ; required string
-         (result ?type ?register-count) ; if void or VOID is specified then register-count is optional
+         (result ?type) ; or (result ?type ?register-count)
          ($?args) ; a list of nested expressions that goes (?name ?type) where ?type is a SYMBOL
          (declare ...) ; declaration block for things like register layout, optional
          $?body ; the actual contents of the function. Last expression returns its value (so remember to discard)
          )
 ```
 
+The result type determines the number of return registers, including zero for `void` or `VOID`,
+which are equivalent spellings. If a count is supplied, it must match the type's fixed footprint.
 

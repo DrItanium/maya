@@ -6,15 +6,18 @@ This design extends the
 
 ## One result contract at an indirect call
 At each indirect call site, every possible function retained when the target is evaluated must
-declare the same source result type, or every one must declare `void`. They must also declare the
-same fixed return-register footprint. A value result occupies the same prefix of `g0`–`g3` for
-every possible callee; `void` requires zero return registers. The caller uses that one declared
-source type (or `void`) and footprint without a runtime choice of result interpretation.
+declare the same source result type, or every one must declare `void`/`VOID`. Those spellings
+are equivalent. Their result types must imply the same fixed return-register footprint,
+whether or not the declarations write the count. A value result occupies the same prefix of
+`g0`–`g3` for every possible callee; `void` requires zero return registers. The caller uses
+that one declared source type (or `void`) and footprint without a runtime choice of
+result interpretation.
 
 The footprint of an admissible source result type is fixed, not independently chosen by each
 function; see the
-[fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md). The explicit
-footprint still forms part of every function's checked declaration and the call-site contract.
+[fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md). The derived
+footprint still forms part of every function's checked result contract and the call-site contract,
+even when its count is not written in the declaration.
 
 Different declared result types do not form a usable call-site result contract merely because
 their register counts or bit widths match. The call does not infer a common supertype, reinterpret
@@ -44,9 +47,9 @@ the result contract only; independent diagnostics and other call requirements st
 
 | Possible retained callee result declarations | Use at this site | Result-contract check |
 | --- | --- | --- |
-| Two distinct callees each declare `(result <32-bit-ordinal-type> 1)` | `(call ?target)` | Accept: either returns the same source type in `g0`. |
+| One callee declares `(result <32-bit-ordinal-type>)`; the other `(result <32-bit-ordinal-type> 1)` | `(call ?target)` | Accept: either returns the same source type in `g0`; omitting the count changes nothing. |
 | One declares `(result <64-bit-ordinal-type> 2)`; the other declares `(result <alias-of-64-bit-ordinal> 2)` | `(call ?target)` | Accept if the alias resolves to that same canonical type; both use `g0`–`g1`. |
-| Two distinct callees each declare `(result void 0)` | Standalone `(call ?target)` | Accept: neither returns a value or defines a return register. |
+| One callee declares `(result void)`; the other `(result VOID 0)` | Standalone `(call ?target)` | Accept: the spellings and footprints are equivalent; neither returns a value. |
 | One declares `(result <32-bit-ordinal-type> 1)`; the other `(result <32-bit-integer-type> 1)` | Ignored `(call ?target)` | Call-site error: the shared `g0` footprint does not equate ordinal and integer. |
 | One declares `(result <Boolean-type> 1)`; the other `(result <32-bit-ordinal-type> 1)` | `(discard (call ?target))` | Call-site error: discarding the value cannot supply a common result type. |
 | One declares `(result <64-bit-ordinal-type> 2)`; the other `(result <binary64-type> 2)` | `(call ?target)` | Call-site error: equal widths and `g0`–`g1` do not permit result reinterpretation. |
@@ -68,7 +71,7 @@ spellings may denote the same type, but matching register footprints alone do no
 Cross-unit function declarations compare these identities, not textual names. Function types
 are structurally equivalent when their resolved parameter types, transport, result type
 (or `void`), and fixed return footprint match; function identity remains distinct.
-The result declaration is `(result <source-type-or-void> <register-count>)`; other type
+The result declaration is `(result <source-type-or-void> [<register-count>])`; other type
 designators and remaining declaration details are open. Other compatibility and proof
 mechanics, and cross-unit linkage, remain open.
 No widening of the indirect-call result rule to distinct but compatible source types is

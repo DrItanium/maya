@@ -7,10 +7,10 @@ This design extends the
 
 ## Type determines return-register count
 Every source type admitted as a function result determines exactly one return-register footprint
-in the range of one through four registers. `void` uses zero. All functions declaring the same
-source result type have the same required return-register count; they cannot select different
-counts as alternative representations of that type. Distinct source types may still have the
-same count without becoming interchangeable.
+in the range of one through four registers. `void` and `VOID` use zero and denote the same type.
+All functions declaring the same source result type have the same fixed return-register count;
+they cannot select different counts as alternative representations of that type. Distinct source
+types may still have the same count without becoming interchangeable.
 
 The distinct address source type produced by explicit address-of-global has a fixed
 one-register, 32-bit return footprint, using `g0`. This does not make it an ordinal even
@@ -52,12 +52,13 @@ floating-point register, lowering uses `movre` to transfer its bits into the thr
 registers. The upper 16 bits of `g2` are guaranteed zero. Remaining bit-to-register mapping
 and other lowering details are not fixed by this return-footprint rule.
 
-Every function must still explicitly declare both its source result type (or `void`) and its
-fixed return-register footprint. The count is checked against the type's fixed mapping, not
-inferred from the function body and not freely chosen by the function. A mismatch is a source
-error at the function declaration, including an external declaration, even if no caller uses
-the result. Every reachable normal completion still has to match both declared properties;
-neither a compatible register count nor an ignored result excuses a type mismatch.
+Every function must still explicitly declare its source result type (or `void`/`VOID`). The
+compiler infers the fixed return-register footprint from that type, not from the function body;
+the count need not be written. If supplied, it is checked against the type's fixed mapping,
+not freely chosen by the function. A mismatch is a source error at the function declaration,
+including an external declaration, even if no caller uses the result. Every reachable normal
+completion still has to match the declared type and its derived footprint; neither a compatible
+register count nor an ignored result excuses a type mismatch.
 
 The existing `g0`–`g3` prefix rule governs each footprint. This decision does not introduce a
 second return layout for a type or implicit conversion between types. At an indirect call, the
@@ -71,8 +72,8 @@ assignments remain open. Function values have an opaque one-register footprint; 
 physical encoding and further lifetime rules remain open. Type aliases are transparent
 to canonical source-type identity, while their declaration and resolution mechanics
 remain open. Extended-real representation details beyond the `movre` transfer and
-zeroed upper half of `g2` remain open. The explicit declaration uses
-`(result <source-type-or-void> <register-count>)`.
+zeroed upper half of `g2` remain open. The declaration uses
+`(result <source-type-or-void> [<register-count>])`, with the count optional for every type.
 A result type without a single defined footprint cannot be admitted to this return contract
 until its representation is specified.
 

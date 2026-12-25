@@ -636,12 +636,14 @@ rather than requiring a typed word-width operand. See the
 [integral literal result design](2026-12-18-lang0-integral-literal-result-typing-design.md).
 
 **Direction established for function results:** Every function explicitly declares a source
-result type (or `void`) and one fixed return footprint of zero through four registers, whether
-its body is available or only an external declaration is available. An omitted result declaration
-is a source error. `void` requires zero registers; each admissible value result type determines
-one fixed footprint of one through four, which its declaration must match. Each reachable
-normally completing path's final result must match both the declared type and register count: a
-value-producing path must yield the declared source type itself, not a different type that shares
+result type (or `void`/`VOID`), whether its body is available or only an external declaration
+is available. `void` and `VOID` are equivalent. The compiler infers one fixed return footprint
+of zero through four registers from that type, not from the body. An omitted result declaration
+is a source error. Either spelling of `void` requires zero registers; each admissible value
+result type determines one fixed footprint of one through four. The register count is optional
+in the declaration, but a supplied count must match the type's footprint. Each reachable
+normally completing path's final result must match both the declared type and derived footprint:
+a value-producing path must yield the declared source type itself, not a different type that shares
 its footprint. A mismatched completion is a source error in the function body even if the result
 is unused; an explicit view or conversion in the source may yield the declared type. A bare
 integral literal used directly as the final form may instead take a compatible concrete type and
@@ -891,8 +893,9 @@ import-alias, path-resolution, cross-unit identity, and linkage mechanics.
 ## 5. Function-call source shape
 **Direction established for function definitions:** `routine` is the function-definition
 head, not just an illustrative spelling. Its `[name]` immediately follows the head.
-The required `(result <source-type-or-void> <register-count>)` declaration precedes the
-parameter list. `void` requires count `0`; a value type requires its fixed count. Each
+The required `(result <source-type-or-void> [<register-count>])` declaration precedes the
+parameter list. The count is optional for every type: `void` and `VOID` both imply zero,
+while a value type implies its fixed count. A supplied count must agree with the type. Each
 parameter has one bare source-type designator after its variable, as in
 `(?value <source-type>)`, without an enclosing `(type ...)` restriction form.
 The type-designator vocabulary and remaining parameter-list syntax remain open.
@@ -1167,10 +1170,11 @@ spellings and other supported type kinds remain open. This does not add CLIPS-st
 overloading. Accepted type vocabulary and type-designator grammar, remaining proof
 mechanics for indirect calls, inner layout operands and checking details, and return details
 beyond the fixed footprint and declared source result type remain open. Each admissible source
-result type has exactly one return-register footprint; a declared count inconsistent with that
-type is a source error at the function declaration, not a call-site choice. `void` uses zero
-registers, and a value result uses one through four. The exact mapping for other types remains open;
-see the [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
+result type has exactly one return-register footprint; an optional declared count inconsistent
+with that type is a source error at the function declaration, not a call-site choice. Either
+spelling of `void` uses zero registers, and a value result uses one through four. The exact
+mapping for other types remains open; see the
+[fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
 
 **Direction established for machine lowering:** i960 `call` encodes a displacement relative to its
 IP, so a known function local to the translation unit may use it when the target is encodable. A

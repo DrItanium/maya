@@ -7,19 +7,23 @@ This design extends the
 [structured-language draft](2026-12-02-i960-structured-language-design.md).
 
 ## Declared result and normal completion
-Every function explicitly declares one source result type or `void` and a fixed return-register
-footprint. The declaration is required even when the function's body is available, and it is part
-of the contract exposed for a function whose body is unavailable. A missing result declaration is
-a source error, not a request to infer the programmer's intent from final forms or call sites.
+Every function explicitly declares one source result type or `void`; the compiler derives its
+fixed return-register footprint from that type. `VOID` and `void` are equivalent spellings of
+the no-result type. The declaration is required even when the function's body is available, and
+it is part of the contract exposed for a function whose body is unavailable. A missing result
+declaration is a source error, not a request to infer the programmer's intent from final forms
+or call sites.
 The function-definition head is `routine`, immediately followed by its `[name]`. The mandatory
-result declaration is `(result <source-type-or-void> <register-count>)`, preceding the
-parameter list. For `void`, the count is `0`; for an admissible value type, it must match
-that type's fixed footprint. Each parameter has a bare source-type designator after its
-variable name, as in `(?value <source-type>)`; there is no enclosing `(type ...)` restriction
-form. An optional `(declare (register-layout ...))` block follows the parameter list within
-the header, before body forms. Its mappings identify parameters by variable name, not by
-position; the mapping operands and exact inner syntax remain open. A declaration with no
-body uses `extern-routine` instead of `routine` and exposes the same `[name]`, result,
+result declaration is `(result <source-type-or-void> [<register-count>])`, preceding the
+parameter list. The count may be omitted for any result type: `void`/`VOID` implies zero,
+and an admissible value type implies its fixed footprint. If supplied, the count must match
+that footprint; writing a matching count is valid even though it can be inferred. Each parameter
+has a bare source-type designator after its variable name, as in `(?value <source-type>)`;
+there is no enclosing `(type ...)` restriction form. An optional
+`(declare (register-layout ...))` block follows the parameter list within the header, before
+body forms. Its mappings identify parameters by variable name, not by position; the mapping
+operands and exact inner syntax remain open. A declaration with no body uses
+`extern-routine` instead of `routine` and exposes the same `[name]`, result,
 parameter, and optional layout header. It has no executable body; an empty `routine` is
 not an external declaration. Type-designator spellings, remaining parameter-list and
 external-declaration details, and other individual type-to-footprint assignments remain open.
@@ -32,16 +36,17 @@ These types remain distinct despite any shared footprint. If the final extended-
 result is in an i960 floating-point register, `movre` transfers its bits to `g0`–`g2`
 before return. The upper 16 bits of `g2` are guaranteed zero on an extended-real
 return; the remaining bit-to-register mapping and other lowering details remain open.
-A declaration of `void` requires zero return registers. Each admissible source result type
-determines exactly one footprint of one through four registers, and the separately explicit count
-must match it; a mismatch is a source error at the function declaration.
+A declaration of `void` or `VOID` requires zero return registers. Each admissible value result
+type determines exactly one footprint of one through four registers; an optional explicit count
+must match it. A mismatch is a source error at the function declaration. Supplying a count
+cannot make a result type without an established footprint admissible.
 This fixed-mapping rule is described in the
 [fixed result-footprint design](2026-12-18-lang0-fixed-result-footprint-design.md).
 
 The existing final-form rule determines what each reachable normally completing path actually
-produces. Validate that result against **both** parts of the function's declaration: each `void`
-normal completion must match a declared `void` and zero registers; each value-returning normal
-completion must supply a value of the declared source type itself and exactly the declared
+produces. Validate that result against the declared type and its derived footprint: each `void`
+normal completion must match a declared `void`/`VOID` and zero registers; each value-returning
+normal completion must supply a value of the declared source type itself and exactly the inferred
 register count. A different source type cannot satisfy the declaration by sharing its footprint
 or through an implicit conversion; an explicit source view or conversion may yield the required
 type. An empty body or final `discard` completes as `void`; a final store returns its input value.
@@ -91,9 +96,9 @@ site-specific result contract now requires the same declared source result type 
 the same fixed footprint for every possible retained callee, even if the result is ignored. See the
 [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md). The type
 vocabulary, alias declaration and resolution mechanics, other literal typing, and return
-representation beyond the existing register prefix remain open. The result form, bare
-parameter-restriction placement, and external-declaration head are established; exact inner
-register-layout syntax and remaining declaration details are not.
+representation beyond the existing register prefix remain open. The result form with its
+optional count, bare parameter-restriction placement, and external-declaration head are
+established; exact inner register-layout syntax and remaining declaration details are not.
 
 Automatic compile-time evaluation of an eligible call still needs no separate **evaluation-intent**
 annotation. That is distinct from the required result declaration on every function.
