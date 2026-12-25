@@ -91,7 +91,7 @@ the fixed lang0 calling convention; the routine cannot declare a different regis
 
 ```lisp
 
-(routine ?name ; instance-name or symbol
+(routine [name] ; required INSTANCE_NAME token
          ?doc-string ; required string literal, including ""
          (result ?type) ; or (result ?type ?register-count)
          ($?args) ; a list of nested expressions that goes (?name ?type) where ?type is a SYMBOL
