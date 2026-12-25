@@ -270,6 +270,7 @@ F
 (routine [preempt-process]
 		 ""
 		 (result VOID)
+         ()
 		 (call [send-iac-message:no-args]
 			   0x85))
 
