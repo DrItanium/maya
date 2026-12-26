@@ -31,7 +31,26 @@
                    ?ALL))
 
 (defclass tokenizer::expression
-  (is-a container))
+  (is-a container)
+  (message-handler reconstruct primary))
+(defmessage-handler tokenizer::expression
+                    reconstruct primary
+                    ()
+                    (bind ?contents
+                          (create$))
+                    (progn$ (?item ?self:contents)
+                            (bind ?contents
+                                  ?contents
+                                  (send ?item 
+                                        reconstruct)))
+                    (create$ (sym-cat "(")
+                             ?contents
+                             (sym-cat ")")))
+(defmessage-handler PRIMITIVE
+                    reconstruct primary
+                    ()
+                    ?self)
+                             
 (defclass tokenizer::translation-unit
   (is-a expression)
   (slot parent
@@ -83,6 +102,7 @@
         (default FALSE))
   (message-handler finish primary)
   (message-handler init after))
+
 (defmessage-handler tokenizer::translation-unit init after
                     ()
                     (bind ?self:valid
@@ -109,7 +129,14 @@
   (multislot value
              (storage local)
              (visibility public)
-             (default ?NONE)))
+             (default ?NONE))
+  (message-handler reconstruct primary))
+(defmessage-handler tokenizer::token
+                    reconstruct primary
+                    ()
+                    (switch ?self:kind
+                            (case STOP then (create$))
+                            (default (nth$ 1 ?self:value))))
 
 (deftemplate tokenizer::tracker
              (slot logical-name
@@ -279,7 +306,8 @@
                    ?ALL)
            (export ?ALL))
 (defclass wildcard-identification::wildcard
-    (is-a has-parent)
+    (is-a has-parent
+          has-single-value)
     (slot is-multifield
           (type SYMBOL)
           (allowed-symbols FALSE
@@ -287,12 +315,11 @@
                            UNDEFINED)
           (storage local)
           (visibility public)
-          (default ?NONE))
-    (slot value
-          (type SYMBOL)
-          (storage local)
-          (visibility public)
           (default ?NONE)))
+(defmessage-handler common::has-single-value 
+                    reconstruct primary
+                    ()
+                    ?self:value)
 
 (defrule wildcard-identification::convert
          ?t <- (object (is-a token)

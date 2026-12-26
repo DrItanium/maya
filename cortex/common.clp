@@ -23,6 +23,11 @@
 (defmodule common
            (export ?ALL))
 
+(deffunction common::contains$
+             (?looking-for $?in)
+             (not (neq ?looking-for
+                       (expand$ ?in))))
+
 (defclass common::has-parent
   (is-a USER)
   (slot parent
@@ -31,9 +36,9 @@
         (allowed-symbols FALSE)
         (storage local)
         (visibility public))
-  (message-handler has-parent primary))
+  (message-handler isa-parent primary))
 
-(defmessage-handler common::has-parent has-parent primary
+(defmessage-handler common::has-parent isa-parent primary
                     (?parent)
                     (or (eq ?self:parent
                             ?parent)
@@ -51,13 +56,6 @@
              (storage local)
              (visibility public)))
 
-(defclass common::has-description
-  (is-a USER)
-  (slot description
-        (type STRING)
-        (storage local)
-        (visibility public)))
-
 (defclass common::has-title
   (is-a USER)
   (slot title
@@ -67,10 +65,6 @@
         (default ?NONE)))
 
 
-(deffunction common::contains$
-             (?looking-for $?in)
-             (not (neq ?looking-for
-                       (expand$ ?in))))
 
 (defclass common::has-kind
   (is-a USER)
@@ -94,20 +88,3 @@
         (storage local)
         (visibility public)
         (default-dynamic "")))
-
-; --- technically these are redundant but act as a good sanity check
-(defgeneric common::token-constantp
-            "Can the given type be considered a token constant?")
-(defmethod common::token-constantp
-  ((?type SYMBOL))
-  (switch ?type
-          (case SYMBOL then TRUE)
-          (case STRING then TRUE)
-          (case INTEGER then TRUE)
-          (case FLOAT then TRUE)
-          (default FALSE)))
-
-(defclass common::atom
-  (is-a has-parent
-        has-kind
-        has-single-value))

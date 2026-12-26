@@ -75,12 +75,15 @@
                  (case PARSED then
                    (printout stderr
                              "Parsed " ?path crlf))
+                 (case TOKENIZED then
+                   (printout stderr
+                             "Successfully tokenized " ?path crlf))
                  (case FINISHED then
                    (printout stderr
                              "Successfully finished processing " ?path crlf))
                  (default
                    (printout stderr
-                             "Something went funky while processing " ?path crlf))))
+                             "Something went funky while processing " ?path ", got " ?k crlf))))
 
 (defrule MAIN::invalid-translation-unit-message
          (object (is-a translation-unit)
