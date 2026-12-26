@@ -27,7 +27,6 @@
              (?looking-for $?in)
              (not (neq ?looking-for
                        (expand$ ?in))))
-
 (defclass common::has-parent
   (is-a USER)
   (slot parent
@@ -36,18 +35,9 @@
         (allowed-symbols FALSE)
         (storage local)
         (visibility public))
-  (message-handler isa-parent primary))
+  (message-handler isa-parent primary)
+  (message-handler make-parent-chain primary))
 
-(defmessage-handler common::has-parent isa-parent primary
-                    (?parent)
-                    (or (eq ?self:parent
-                            ?parent)
-                        (send ?self:parent
-                              has-parent
-                              ?parent)))
-(defmessage-handler PRIMITIVE has-parent primary
-                    (?parent)
-                    FALSE)
 
 
 (defclass common::container
@@ -88,3 +78,27 @@
         (storage local)
         (visibility public)
         (default-dynamic "")))
+
+(defmessage-handler common::has-parent 
+                    isa-parent primary
+                    (?parent)
+                    (or (eq ?self:parent
+                            ?parent)
+                        (send ?self:parent
+                              has-parent
+                              ?parent)))
+(defmessage-handler PRIMITIVE 
+                    isa-parent primary
+                    (?parent)
+                    FALSE)
+
+(defmessage-handler common::has-parent
+                    make-parent-chain primary
+                    ()
+                    (bind ?parent
+                          (dynamic-get parent))
+                    (create$ (if ?parent then ?parent else (create$))
+                             (send ?parent
+                                   make-parent-chain)))
+(defmessage-handler USER make-parent-chain primary () (create$))
+(defmessage-handler PRIMITIVE make-parent-chain primary () (create$))
