@@ -106,18 +106,11 @@
                     ()
                     ?self:path)
 
-
 (defclass lang0-common::routine
   (is-a routine-header
         container)
   (role concrete)
-  (pattern-match reactive)
-  (slot status
-        (type SYMBOL)
-        (allowed-symbols PROCESSING
-                         FINISHED
-                         FAILED))
-  (multislot failure-reason))
+  (pattern-match reactive))
 
 
 
@@ -198,23 +191,7 @@
                         (parent ?rab)
                         (variable ?variable)
                         (kind ?kind)))
-(deffunction lang0-identify-routines::probably-not-a-valid-argument-block
-             (?title ?argument)
-             (create$ Argument ?argument is not a valid argument kind, this generally means that it is not an argument block. 
-                      Check the declaration of ?title and see if you are missing the argument declaration))
-(defrule lang0-identify-routines::mark-illegal-routine-argument:is-not-a-instance
-         ?rout <- (object (is-a routine)
-                          (name ?routine)
-                          (title ?title)
-                          (status PROCESSING))
-         (object (is-a routine-argument-block)
-                 (parent ?routine)
-                 (contents $? ?value&:(not (instancep ?value)) $?))
-         =>
-         (modify-instance ?rout
-                          (status FAILED)
-                          (failure-reason (probably-not-a-valid-argument-block ?title
-                                                                               ?value))))
+; error handling system needs to be defined and handled as we go through this
 
 ; ---
 (deftemplate lang0-identify-routines::meaningful-parent-finder
@@ -285,13 +262,6 @@
          (modify-instance ?routine
                           (translation-unit ?tu)))
 
-(defrule lang0-identify-routines::mark-routine-finished
-         (declare (salience -10000))
-         ?rout <- (object (is-a routine)
-                          (status PROCESSING))
-         =>
-         (modify-instance ?rout
-                          (status FINISHED)))
 ; ---
 (defmodule lang0-identify-builtin-expressions
            (import lang0-common
@@ -358,17 +328,6 @@
            (import tokenizer
                    defclass translation-unit))
 
-(defrule finish-lang0-parsing::finish-up-with-a-failure
-         ?obj <- (object (is-a translation-unit)
-                         (status TOKENIZED)
-                         (name ?tu))
-         (object (translation-unit ?tu)
-                 (status FAILED))
-         
-         =>
-         (modify-instance ?obj
-                          (status ERROR)))
-
 (defrule finish-lang0-parsing::finish-up
          ?obj <- (object (is-a translation-unit)
                          (status TOKENIZED))
@@ -386,9 +345,7 @@
          ?routine <- (object (is-a routine)
                              (title ?title)
                              (meaningful-parent ?parent)
-                             (translation-unit ?tu)
-                             (status ?status)
-                             (failure-reason $?fail-reason))
+                             (translation-unit ?tu))
          (object (is-a translation-unit)
                  (name ?tu)
                  (path ?path))
@@ -401,9 +358,7 @@
                    tab "Locality: " (if (eq ?parent
                                             ?tu) 
                                       then top-level 
-                                      else nested) crlf
-                   tab "Outcome: " ?status crlf
-                   tab tab "Reason: " (implode$ $?fail-reason) crlf))
+                                      else nested) crlf))
 
 
 
