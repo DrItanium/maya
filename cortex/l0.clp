@@ -31,13 +31,6 @@
            (export ?ALL))
 
 ;-----
-(defmodule lang0-identify-routines
-           (import lang0-common
-                   ?ALL)
-           (import variable-identification
-                   ?ALL)
-           (export ?ALL))
-;-----
 (defclass lang0-common::has-named-body-field
   (is-a USER)
   (slot title
@@ -133,8 +126,57 @@
   (slot variable
         (type INSTANCE)
         (default ?NONE)))
+; ---
+; error handling
+; ---
+(defglobal lang0-common
+           ?*display-info-messages* = FALSE)
+(defclass lang0-common::diagnostic
+          (is-a USER)
+          (slot message-format-string
+                (type STRING)
+                (default ?NONE))
+          (message-handler issue primary))
+
+(defmessage-handler lang0-common::diagnostic
+                    issue primary
+                    (?class $?args)
+                    (bind ?msg
+                          (format nil
+                                  ?self:message-format-string
+                                  (expand$ ?args)))
+                    (if (switch ?class
+                                (case INFO then ?*display-info-messages*)
+                                (default TRUE)) then
+                      (printout stderr
+                                ?class ": " (instance-name ?self) ": " ?msg crlf))
+                    (if (eq ?class 
+                            ERROR) then
+                      (printout stderr 
+                                "Halting..." crlf)
+                      (halt)))
+
+(definstances lang0-common::errors
+              ([BAD-ROUTINE-ARGUMENT-BLOCK] of diagnostic
+                                            (message-format-string 
+                                              "Argument %g is not a valid argument kind, this generally means that it is not an argument block.%nCheck the declaration of %g and see if you are missing the argument declaration"))
+              ([ROUTINE-MISSING-DOC-STRING] of diagnostic
+                                            (message-format-string "Routine %g is missing it's doc-string. Please add it after the name (even if it is empty)"))
+              )
 
 
+
+
+
+
+
+;-----
+(defmodule lang0-identify-routines
+           (import lang0-common
+                   ?ALL)
+           (import variable-identification
+                   ?ALL)
+           (export ?ALL))
 (defrule lang0-identify-routines::identify-routine
          "regardless of layer, identify a given routine"
          ?f <- (object (is-a expression)
@@ -158,6 +200,8 @@
                           (name ?args)
                           (contents $?fields))
          =>
+         (if (not (stringp ?documentation)) then
+           (send [ROUTINE-MISSING-DOC-STRING] issue ERROR))
          (unmake-instance ?f
                           ?tok
                           ?a
@@ -261,7 +305,6 @@
          =>
          (modify-instance ?routine
                           (translation-unit ?tu)))
-
 ; ---
 (defmodule lang0-identify-builtin-expressions
            (import lang0-common
