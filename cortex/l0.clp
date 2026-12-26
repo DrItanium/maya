@@ -111,7 +111,14 @@
   (is-a routine-header
         container)
   (role concrete)
-  (pattern-match reactive))
+  (pattern-match reactive)
+  (slot status
+        (type SYMBOL)
+        (allowed-symbols PROCESSING
+                         FINISHED
+                         FAILED))
+  (multislot failure-reason))
+
 
 
 
@@ -173,7 +180,6 @@
                                              (parent ?expr)
                                              (contents $?fields)))
                         (contents ?body)))
-
 ; ---
 (defrule lang0-identify-routines::identify-routine-argument
          (object (is-a routine-argument-block)
@@ -184,14 +190,33 @@
                          (parent ?rab)
                          (contents ?variable 
                                    ?kind))
-                (object (is-a variable)
-                        (name ?variable))
+         (object (is-a variable)
+                 (name ?variable))
          =>
          (unmake-instance ?obj)
          (make-instance ?target of routine-argument
                         (parent ?rab)
                         (variable ?variable)
                         (kind ?kind)))
+(deffunction lang0-identify-routines::probably-not-a-valid-argument-block
+             (?title ?argument)
+             (create$ Argument ?argument is not a valid argument kind, this generally means that it is not an argument block. 
+                      Check the declaration of ?title and see if you are missing the argument declaration))
+(defrule lang0-identify-routines::mark-illegal-routine-argument:is-not-a-instance
+         ?rout <- (object (is-a routine)
+                          (name ?routine)
+                          (title ?title)
+                          (status PROCESSING))
+         (object (is-a routine-argument-block)
+                 (parent ?routine)
+                 (contents $? ?value&:(not (instancep ?value)) $?))
+         =>
+         (modify-instance ?rout
+                          (status FAILED)
+                          (failure-reason (probably-not-a-valid-argument-block ?title
+                                                                               ?value))))
+
+; ---
 (deftemplate lang0-identify-routines::meaningful-parent-finder
              (slot target-routine
                    (type INSTANCE)
@@ -259,6 +284,14 @@
          =>
          (modify-instance ?routine
                           (translation-unit ?tu)))
+
+(defrule lang0-identify-routines::mark-routine-finished
+         (declare (salience -10000))
+         ?rout <- (object (is-a routine)
+                          (status PROCESSING))
+         =>
+         (modify-instance ?rout
+                          (status FINISHED)))
 ; ---
 (defmodule lang0-identify-builtin-expressions
            (import lang0-common
@@ -266,6 +299,7 @@
            (import variable-identification
                    ?ALL)
            (export ?ALL))
+
 (defclass lang0-common::builtin-expression
   (is-a container)
   (slot title
@@ -319,8 +353,21 @@
 
 (defmodule finish-lang0-parsing
            "Last stage in the lang0 processing setup which marks the translation-unit as parsed"
+           (import lang0-common
+                   ?ALL)
            (import tokenizer
                    defclass translation-unit))
+
+(defrule finish-lang0-parsing::finish-up-with-a-failure
+         ?obj <- (object (is-a translation-unit)
+                         (status TOKENIZED)
+                         (name ?tu))
+         (object (translation-unit ?tu)
+                 (status FAILED))
+         
+         =>
+         (modify-instance ?obj
+                          (status ERROR)))
 
 (defrule finish-lang0-parsing::finish-up
          ?obj <- (object (is-a translation-unit)
@@ -339,7 +386,9 @@
          ?routine <- (object (is-a routine)
                              (title ?title)
                              (meaningful-parent ?parent)
-                             (translation-unit ?tu))
+                             (translation-unit ?tu)
+                             (status ?status)
+                             (failure-reason $?fail-reason))
          (object (is-a translation-unit)
                  (name ?tu)
                  (path ?path))
@@ -352,7 +401,11 @@
                    tab "Locality: " (if (eq ?parent
                                             ?tu) 
                                       then top-level 
-                                      else nested) crlf))
+                                      else nested) crlf
+                   tab "Outcome: " ?status crlf
+                   tab tab "Reason: " (implode$ $?fail-reason) crlf))
+
+
 
 
 (defrule lang0-display-results::display-unknown-top-levels
