@@ -299,6 +299,7 @@ F
 (routine [store-processor]
 		 ""
 		 (result VOID)
+		 ()
 		 (call [send-iac-message:no-args]
 			   0x86))
 
