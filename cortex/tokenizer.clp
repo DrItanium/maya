@@ -101,7 +101,8 @@
         (visibility public)
         (default FALSE))
   (message-handler finish primary)
-  (message-handler init after))
+  (message-handler init after)
+  (message-handler reconstruct primary))
 
 (defmessage-handler tokenizer::translation-unit init after
                     ()
@@ -119,6 +120,17 @@
                       (bind ?self:is-open
                             FALSE)))
 
+(defmessage-handler tokenizer::translation-unit 
+                    reconstruct primary
+                    ()
+                    (bind ?result
+                          (create$))
+                    (progn$ (?item ?self:contents)
+                            (bind ?result
+                                  ?result
+                                  (send ?item
+                                        reconstruct)))
+                    ?result)
 
 
 
