@@ -55,6 +55,7 @@
                 variable-identification ; then identify variables
                 wildcard-identification ; then identify wildcards
                 constraint-identification ; then identify constraints
+                generate-connectivity-linkage ; then do connectivity linkage
          ))
 
 (defrule MAIN::status-message-generation

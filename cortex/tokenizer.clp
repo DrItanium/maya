@@ -29,9 +29,17 @@
                    tracker)
            (export defclass
                    ?ALL))
-
+(defclass tokenizer::associated-with-translation-unit
+  (is-a USER)
+  (slot translation-unit
+        (type SYMBOL
+              INSTANCE)
+        (visibility public)
+        (storage local)
+        (allowed-symbols FALSE)))
 (defclass tokenizer::expression
-  (is-a container)
+  (is-a container
+        associated-with-translation-unit)
   (message-handler reconstruct primary))
 (defmessage-handler tokenizer::expression
                     reconstruct primary
@@ -50,7 +58,7 @@
                     reconstruct primary
                     ()
                     ?self)
-                             
+
 (defclass tokenizer::translation-unit
   (is-a expression)
   (slot parent
@@ -110,7 +118,10 @@
                           (bind ?self:is-open
                                 (open ?self:path
                                       ?self:logical-name
-                                      ?self:permissions))))
+                                      ?self:permissions)))
+                    (if (not ?self:translation-unit) then
+                      (bind ?self:translation-unit 
+                            (instance-name ?self))))
 
 (defmessage-handler tokenizer::translation-unit finish primary
                     ()
@@ -390,7 +401,7 @@
                         (is-multifield (not (neq ?kind
                                                  MF_VARIABLE
                                                  MF_GBL_VARIABLE)))))
-
+; ---
 (defmodule constraint-identification
            (import tokenizer
                    ?ALL)
@@ -423,3 +434,21 @@
                                       (case AND_CONSTRAINT then AND)
                                       (case OR_CONSTRAINT then OR)
                                       (default UNKNOWN)))))
+
+; ---
+(defmodule generate-connectivity-linkage
+           (import tokenizer
+                   ?ALL))
+
+(defrule generate-connectivity-linkage::map-target-expression-to-corresponding-translation-unit
+         ?q <- (object (is-a expression)
+                       (translation-unit FALSE)
+                       (parent ?p)
+                       (name ?expr))
+         (object (is-a expression)
+                 (name ?p)
+                 (translation-unit ?tu&~FALSE))
+         =>
+         (modify-instance ?q
+                          (translation-unit ?tu)))
+
