@@ -137,14 +137,33 @@
                 (type STRING)
                 (default ?NONE))
           (message-handler issue primary))
+(deffunction lang0-common::convert-arg-to-valid-diagnostic-field
+             (?arg)
+             (if (lexemep ?arg) then 
+               ?arg 
+               else
+               (if (instance-namep ?arg) then 
+                         (format nil 
+                                 "[%s]" 
+                                 (instance-name-to-symbol ?arg))
+                         else
+                         (str-cat ?arg))))
 
 (defmessage-handler lang0-common::diagnostic
                     issue primary
                     (?class $?args)
+                    ; first process the arguments to make sure they are valid
+                    (bind ?results
+                          (create$))
+                    (progn$ (?arg $?args) 
+                            (bind ?results
+                                  ?results
+                                  (convert-arg-to-valid-diagnostic-field ?arg)))
+
                     (bind ?msg
                           (format nil
                                   ?self:message-format-string
-                                  (expand$ ?args)))
+                                  (expand$ ?results)))
                     (if (switch ?class
                                 (case INFO then ?*display-info-messages*)
                                 (default TRUE)) then
@@ -156,13 +175,6 @@
                                 "Halting..." crlf)
                       (halt)))
 
-(definstances lang0-common::errors
-              ([BAD-ROUTINE-ARGUMENT-BLOCK] of diagnostic
-                                            (message-format-string 
-                                              "Argument %g is not a valid argument kind, this generally means that it is not an argument block.%nCheck the declaration of %g and see if you are missing the argument declaration"))
-              ([ROUTINE-MISSING-DOC-STRING] of diagnostic
-                                            (message-format-string "Routine %g is missing it's doc-string. Please add it after the name (even if it is empty)"))
-              )
 
 
 
@@ -171,6 +183,13 @@
 
 
 ;-----
+(definstances lang0-common::errors
+              ([BAD-ROUTINE-ARGUMENT-BLOCK-ARGS] of diagnostic
+                                            (message-format-string 
+                                              "The routine %s has an invalid (or missing) argument body. The bad argument %s which is not a valid routine-argument sub-expression"))
+              ([ROUTINE-MISSING-DOC-STRING] of diagnostic
+                                            (message-format-string "Routine %g is missing it's doc-string. Please add it after the name (even if it is empty)"))
+              )
 (defmodule lang0-identify-routines
            (import lang0-common
                    ?ALL)
@@ -201,7 +220,8 @@
                           (contents $?fields))
          =>
          (if (not (stringp ?documentation)) then
-           (send [ROUTINE-MISSING-DOC-STRING] issue ERROR))
+           (send [ROUTINE-MISSING-DOC-STRING] issue ERROR 
+                 ?name))
          (unmake-instance ?f
                           ?tok
                           ?a
@@ -235,7 +255,21 @@
                         (parent ?rab)
                         (variable ?variable)
                         (kind ?kind)))
-; error handling system needs to be defined and handled as we go through this
+
+(defrule lang0-identify-routines::identify-bad-routine-argument
+         (object (is-a routine-argument-block)
+                 (name ?rab)
+                 (parent ?routine)
+                 (contents $? ?target $?))
+         (test (not (instancep ?target)))
+         (object (is-a routine)
+                 (name ?routine)
+                 (title ?title))
+         =>
+         (send [BAD-ROUTINE-ARGUMENT-BLOCK-ARGS] issue 
+               ERROR
+               ?title 
+               (str-cat ?target)))
 
 ; ---
 (deftemplate lang0-identify-routines::meaningful-parent-finder
@@ -305,6 +339,7 @@
          =>
          (modify-instance ?routine
                           (translation-unit ?tu)))
+
 ; ---
 (defmodule lang0-identify-builtin-expressions
            (import lang0-common
