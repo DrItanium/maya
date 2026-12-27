@@ -198,6 +198,7 @@
   (is-a has-parent
         has-kind
         associated-with-translation-unit)
+  ; slot overrides allow this to be an expression so heads-up!
   (slot kind
         (source composite)
         (type INSTANCE
