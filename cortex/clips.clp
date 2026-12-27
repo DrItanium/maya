@@ -315,7 +315,13 @@
                          before
                          after)))
 ; ----
-; [ ] defclass construct
+; [ ] defrule construct
+; ----
+(defmodule identify-defrule-constructs
+           (import clips-common
+                   ?ALL))
+; ----
+; [x] defclass construct
 ; ----
 (defmodule identify-defclass-constructs
            (import clips-common
@@ -1180,12 +1186,6 @@
                         (translation-unit ?tu)
                         (value $?rest)))
 
-; ----
-; [ ] defrule construct
-; ----
-(defmodule identify-defrule-constructs
-           (import clips-common
-                   ?ALL))
 ; ----
 ; [x] defmessage-handler construct
 ; ----
