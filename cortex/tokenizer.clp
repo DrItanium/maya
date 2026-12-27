@@ -419,8 +419,16 @@
 (defmodule constraint-identification
            (import tokenizer
                    ?ALL)
-           (export ?ALL))
+           (export defclass
+                   ?ALL))
 
+(deffunction constraint-identification::token-kind->constraint-kind
+             (?kind)
+             (switch ?kind
+                     (case NOT_CONSTRAINT then NOT)
+                     (case AND_CONSTRAINT then AND)
+                     (case OR_CONSTRAINT then OR)
+                     (default FALSE)))
 (defclass constraint-identification::constraint
   (is-a typed-atom)
   (slot kind
@@ -443,9 +451,4 @@
                         (parent ?p)
                         (value ?value)
                         (translation-unit ?tu)
-                        (kind (switch ?kind
-                                      (case NOT_CONSTRAINT then NOT)
-                                      (case AND_CONSTRAINT then AND)
-                                      (case OR_CONSTRAINT then OR)
-                                      (default UNKNOWN)))))
-
+                        (kind (token-kind->constraint-kind ?kind))))
