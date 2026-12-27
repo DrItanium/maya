@@ -244,8 +244,7 @@
                          non-reactive))
   (multislot slots)
   (multislot message-handlers)
-  (multislot rest 
-             (default ?NONE)))
+  (multislot rest ))
 (defclass clips-common::defclass-slot
   (is-a has-kind
         has-title
@@ -300,7 +299,7 @@
                          (contents is-a $?super-classes))
          =>
          (unmake-instance ?expr
-                           ?isa)
+                          ?isa)
          (make-instance ?expr of defclass-construct
                         (parent ?tu)
                         (translation-unit ?tu)
@@ -323,7 +322,7 @@
                          (contents is-a $?super-classes))
          =>
          (unmake-instance ?expr
-                           ?isa)
+                          ?isa)
          (make-instance ?expr of defclass-construct
                         (parent ?tu)
                         (translation-unit ?tu)
@@ -360,7 +359,52 @@
                           (pattern-match-role ?pm)
                           (rest $?rest)))
 
-         
+(defrule identify-defclass-constructs::default-the-role
+         (declare (salience -5000))
+         ?x <- (object (is-a defclass-construct)
+                       (role FALSE))
+         =>
+         (modify-instance ?x
+                          (role concrete)))
+
+(defrule identify-defclass-constructs::default-the-pattern-match
+         (declare (salience -5000))
+         ?x <- (object (is-a defclass-construct)
+                       (pattern-match-role FALSE))
+         =>
+         (modify-instance ?x
+                          (pattern-match-role reactive)))
+
+(defrule identify-defclass-constructs::add-slot-declarations
+         ?dc <- (object (is-a defclass-construct)
+                        (rest ?target-slot
+                              $?rest)
+                        (slots $?slots))
+         (object (is-a expression)
+                 (name ?target-slot)
+                 (contents slot|single-slot|multislot $?))
+         =>
+         (modify-instance ?dc
+                          (rest $?rest)
+                          (slots $?slots
+                                 ?target-slot)))
+
+(defrule identify-defclass-constructs::add-message-handlers
+         "Add all of the remaining entries once we find the first message-handler expression"
+         ?dc <- (object (is-a defclass-construct)
+                        (rest ?target
+                              $?docs)
+                        (message-handlers $?handlers))
+         (object (is-a expression)
+                 (name ?target)
+                 (contents message-handler $?))
+         =>
+         ; this is safe to do because clips requires message-handlers to come after all slots
+         (modify-instance ?dc
+                          (rest)
+                          (message-handlers ?handlers
+                                            ?target
+                                            ?docs)))
 
 ; ----
 ; [x] defmethod construct
