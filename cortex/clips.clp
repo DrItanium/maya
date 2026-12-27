@@ -46,9 +46,11 @@
 (defclass clips-common::defmodule-construct
   (is-a titled-construct)
   (multislot port-specifications))
+
 (defclass clips-common::port-specification
-  (is-a construct
-        has-kind)
+  (is-a has-parent
+        has-kind
+        associated-with-translation-unit)
   (slot kind
         (source composite)
         (allowed-symbols import
@@ -74,6 +76,7 @@
         (default export)))
 
 ; ----
+; [x] form defmodule constructs
 (defmodule identify-defmodule-constructs
            (import clips-common
                    ?ALL))
@@ -83,7 +86,7 @@
          (object (is-a expression)
                  (translation-unit ?tu)
                  (name ?e)
-                 (parent ?p)
+                 (parent ?tu)
                  (contents defmodule 
                            ?module-name
                            ?doc-string&:(stringp ?doc-string)
@@ -91,7 +94,7 @@
          =>
          (unmake-instance ?e)
          (make-instance ?e of defmodule-construct
-                        (parent ?p)
+                        (parent ?tu)
                         (translation-unit ?tu)
                         (comment ?doc-string)
                         (title ?module-name)
@@ -100,14 +103,14 @@
          (object (is-a expression)
                  (translation-unit ?tu)
                  (name ?e)
-                 (parent ?p)
+                 (parent ?tu)
                  (contents defmodule 
                            ?module-name
                            $?specs))
          =>
          (unmake-instance ?e)
          (make-instance ?e of defmodule-construct
-                        (parent ?p)
+                        (parent ?tu)
                         (translation-unit ?tu)
                         (comment "")
                         (title ?module-name)
@@ -144,6 +147,81 @@
                         (translation-unit ?tu)
                         (module-name ?module-name)
                         (port-item ?contents)))
+; ----
+; [x] defglobal construct
+; ----
+(defclass clips-common::defglobal-construct
+  (is-a construct)
+  (multislot defmodule-name
+             (type SYMBOL)
+             (cardinality 0 1))
+  (multislot assignments))
+
+(defclass clips-common::global-assignment
+  (is-a has-parent
+        associated-with-translation-unit)
+  (slot variable
+        (default ?NONE))
+  (slot expression
+        (default ?NONE)))
+
+(defmodule identify-defglobal-constructs
+           (import clips-common
+                   ?ALL))
+
+(defrule identify-defglobal-constructs::create-defglobal-construct-with-explicit-module
+         (declare (salience 1))
+         (object (is-a expression)
+                 (name ?expr)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (contents defglobal 
+                           ?module-name&:(symbolp ?module-name)
+                           $?rest))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defglobal-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (defmodule-name ?module-name)
+                        (assignments $?rest)))
+
+(defrule identify-defglobal-constructs::create-defglobal-construct
+         (object (is-a expression)
+                 (name ?expr)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (contents defglobal 
+                           $?rest))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defglobal-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (defmodule-name)
+                        (assignments $?rest)))
+(defrule identify-defglobal-constructs::create-assignment
+         ?dgo <- (object (is-a defglobal-construct)
+                         (name ?construct)
+                         (translation-unit ?tu)
+                         (assignments $?a ?var =(sym-cat "=") ?expr $?b))
+         ?v <- (object (is-a expression)
+                       (name ?expr))
+         ?q <- (object (is-a variable)
+                       (name ?var))
+         =>
+         (bind ?intermediary
+               (make-instance of global-assignment
+                              (parent ?construct)
+                              (translation-unit ?tu)
+                              (variable ?var)
+                              (expression ?expr)))
+         (modify-instance ?dgo
+                          (assignments $?a ?intermediary $?b))
+         (modify-instance ?v
+                          (parent ?intermediary))
+         (modify-instance ?q
+                          (parent ?intermediary)))
 
 
 ; ----
@@ -170,6 +248,7 @@
                                        wildcard-identification
                                        variable-identification
                                        identify-defmodule-constructs
+                                       identify-defglobal-constructs
                                        finish-translation-unit-processing))
 
 
