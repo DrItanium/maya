@@ -148,7 +148,8 @@
 
 (defclass tokenizer::token
   (is-a has-parent
-        has-kind)
+        has-kind
+        associated-with-translation-unit)
   (multislot value
              (storage local)
              (visibility public)
@@ -160,6 +161,14 @@
                     (switch ?self:kind
                             (case STOP then (create$))
                             (default (nth$ 1 ?self:value))))
+
+(defclass tokenizer::atom
+  (is-a has-parent
+        has-single-value
+        associated-with-translation-unit))
+(defclass tokenizer::typed-atom
+  (is-a atom
+        has-kind))
 
 (deftemplate tokenizer::tracker
              (slot logical-name
@@ -203,11 +212,13 @@
                                        $?value))
          ?obj <- (object (is-a expression)
                          (name ?expr)
+                         (translation-unit ?tu)
                          (contents $?contents))
          =>
          (modify-instance ?obj
                           (contents $?contents
                                     (make-instance of token
+                                                   (translation-unit ?tu)
                                                    (parent ?expr)
                                                    (kind ?kind)
                                                    (value $?value))))
@@ -223,12 +234,14 @@
                         (current-token LEFT_PARENTHESIS $?))
          ?obj <- (object (is-a expression)
                          (name ?expr)
+                         (translation-unit ?tu)
                          (contents $?contents))
          =>
          (modify-instance ?obj
                           (contents $?contents
                                     (bind ?new-expr
                                           (make-instance of expression
+                                                         (translation-unit ?tu)
                                                          (parent ?expr)
                                                          (contents)))))
          (modify ?f
@@ -329,16 +342,15 @@
                    ?ALL)
            (export ?ALL))
 (defclass wildcard-identification::wildcard
-    (is-a has-parent
-          has-single-value)
-    (slot is-multifield
-          (type SYMBOL)
-          (allowed-symbols FALSE
-                           TRUE
-                           UNDEFINED)
-          (storage local)
-          (visibility public)
-          (default ?NONE)))
+  (is-a atom)
+  (slot is-multifield
+        (type SYMBOL)
+        (allowed-symbols FALSE
+                         TRUE
+                         UNDEFINED)
+        (storage local)
+        (visibility public)
+        (default ?NONE)))
 (defmessage-handler common::has-single-value 
                     reconstruct primary
                     ()
@@ -347,6 +359,7 @@
 (defrule wildcard-identification::convert
          ?t <- (object (is-a token)
                        (kind ?kind&SF_WILDCARD|MF_WILDCARD)
+                       (translation-unit ?tu)
                        (value ?value)
                        (name ?tok)
                        (parent ?p))
@@ -355,11 +368,11 @@
          (make-instance ?tok of wildcard
                         (parent ?p)
                         (value ?value)
+                        (translation-unit ?tu)
                         (is-multifield (switch ?kind
                                                (case SF_WILDCARD then FALSE)
                                                (case MF_WILDCARD then TRUE)
                                                (default UNDEFINED)))))
-
 
 (defmodule variable-identification
            (import tokenizer
@@ -367,8 +380,7 @@
            (export ?ALL))
 
 (defclass variable-identification::variable
-  (is-a has-parent
-        has-single-value)
+  (is-a atom)
   (slot is-multifield
         (type SYMBOL)
         (allowed-symbols FALSE
@@ -389,10 +401,12 @@
                        (kind ?kind&SF_VARIABLE|MF_VARIABLE|GBL_VARIABLE|MF_GBL_VARIABLE)
                        (value ?value)
                        (name ?tok)
+                       (translation-unit ?tu)
                        (parent ?p))
          =>
          (unmake-instance ?t)
          (make-instance ?tok of variable
+                        (translation-unit ?tu)
                         (parent ?p)
                         (value ?value)
                         (is-global (not (neq ?kind
@@ -408,9 +422,7 @@
            (export ?ALL))
 
 (defclass constraint-identification::constraint
-  (is-a has-parent
-        has-kind
-        has-single-value)
+  (is-a typed-atom)
   (slot kind
         (source composite)
         (allowed-symbols NOT
@@ -421,6 +433,7 @@
 (defrule constraint-identification::convert
          ?t <- (object (is-a token)
                        (kind ?kind&NOT_CONSTRAINT|AND_CONSTRAINT|OR_CONSTRAINT)
+                       (translation-unit ?tu)
                        (value ?value)
                        (name ?tok)
                        (parent ?p))
@@ -429,26 +442,10 @@
          (make-instance ?tok of constraint
                         (parent ?p)
                         (value ?value)
+                        (translation-unit ?tu)
                         (kind (switch ?kind
                                       (case NOT_CONSTRAINT then NOT)
                                       (case AND_CONSTRAINT then AND)
                                       (case OR_CONSTRAINT then OR)
                                       (default UNKNOWN)))))
-
-; ---
-(defmodule generate-connectivity-linkage
-           (import tokenizer
-                   ?ALL))
-
-(defrule generate-connectivity-linkage::map-target-expression-to-corresponding-translation-unit
-         ?q <- (object (is-a expression)
-                       (translation-unit FALSE)
-                       (parent ?p)
-                       (name ?expr))
-         (object (is-a expression)
-                 (name ?p)
-                 (translation-unit ?tu&~FALSE))
-         =>
-         (modify-instance ?q
-                          (translation-unit ?tu)))
 
