@@ -318,11 +318,30 @@
 (defclass clips-common::defrule-construct
   (is-a titled-construct
         has-actions)
-  (slot declaration
+  (slot salience
+        (type INTEGER
+              SYMBOL)
+        (range -10000 
+               10000)
+        (allowed-symbols FALSE)
+        (default-dynamic FALSE))
+  (slot auto-focus
+        (type SYMBOL)
+        (allowed-symbols UNKNOWN
+                         TRUE
+                         FALSE))
+  (multislot conditional-elements))
+(defclass clips-common::pattern-conditional-element
+  (is-a has-parent
+        associated-with-translation-unit)
+  (slot variable
         (type INSTANCE
               SYMBOL)
         (allowed-symbols FALSE))
-  (multislot conditional-elements))
+  (slot pattern-ce
+        (type INSTANCE)
+        (default ?NONE)))
+
 
 ; ----
 ; [ ] defrule construct
@@ -330,6 +349,51 @@
 (defmodule identify-defrule-constructs
            (import clips-common
                    ?ALL))
+(defrule identify-defrule-constructs::bind-pattern-conditional-element
+         (declare (salience 3))
+         ?construct <- (object (is-a defrule-construct)
+                               (name ?t)
+                               (translation-unit ?tu)
+                               (conditional-elements $?a ?var <- ?pattern $?b))
+         (object (is-a variable)
+                 (name ?var))
+         (object (is-a expression)
+                 (name ?pattern))
+         =>
+         (modify-instance ?construct
+                          (conditional-elements $?a 
+                                                (bind ?result 
+                                                      (make-instance of pattern-conditional-element
+                                                                     (parent ?t)
+                                                                     (translation-unit ?tu)
+                                                                     (variable ?var)
+                                                                     (pattern-ce ?pattern)))
+                                                $?b))
+         (modify-instance ?var
+                          (parent ?result))
+         (modify-instance ?pattern
+                          (parent ?result)))
+(defrule identify-defrule-constructs::create-pattern-conditional-element
+         (declare (salience 2))
+         ?construct <- (object (is-a defrule-construct)
+                               (name ?t)
+                               (translation-unit ?tu)
+                               (conditional-elements $?a ?pattern $?b))
+         (object (is-a expression)
+                 (name ?pattern))
+         =>
+         (modify-instance ?construct
+                          (conditional-elements $?a
+                                                (bind ?result
+                                                      (make-instance of pattern-conditional-element
+                                                                     (parent ?t)
+                                                                     (translation-unit ?tu)
+                                                                     (variable FALSE)
+                                                                     (pattern-ce ?pattern)))
+                                                $?b))
+         (modify-instance ?pattern
+                          (parent ?result)))
+
 (defrule identify-defrule-constructs::create-defrule-construct-full
          (declare (salience 1))
          ?expr <- (object (is-a expression)
@@ -371,7 +435,94 @@
                         (comment "")
                         (conditional-elements $?conditional-elements)
                         (actions $?actions)))
+(defrule identify-defrule-constructs::extract-declare-expression:salience-only
+         (declare (salience 10))
+         ?construct <- (object (is-a defrule-construct)
+                               (conditional-elements ?declaration 
+                                                     $?conds)
+                               (salience FALSE)
+                               (auto-focus UNKNOWN))
+         ?a <- (object (is-a expression)
+                       (name ?declaration)
+                       (contents declare $?))
+         ?b <- (object (is-a expression)
+                       (parent ?declaration)
+                       (contents salience 
+                                 ?salience))
+         (not (object (is-a expression)
+                      (parent ?declaration)
+                      (contents auto-focus ?)))
+         =>
+         (unmake-instance ?a 
+                          ?b)
+         (modify-instance ?construct
+                          (auto-focus FALSE)
+                          (salience ?salience)
+                          (conditional-elements $?conds)))
+(defrule identify-defrule-constructs::extract-declare-expression:auto-focus-only
+         (declare (salience 10))
+         ?construct <- (object (is-a defrule-construct)
+                               (conditional-elements ?declaration 
+                                                     $?conds)
+                               (salience FALSE)
+                               (auto-focus UNKNOWN))
+         ?a <- (object (is-a expression)
+                       (name ?declaration)
+                       (contents declare $?))
+         (not (object (is-a expression)
+                      (parent ?declaration)
+                      (contents salience ?)))
+         ?b <- (object (is-a expression)
+                       (parent ?declaration)
+                       (contents auto-focus ?af))
+         =>
+         (unmake-instance ?a 
+                          ?b)
+         (modify-instance ?construct
+                          (auto-focus ?af)
+                          (salience 0)
+                          (conditional-elements $?conds)))
 
+(defrule identify-defrule-constructs::extract-declare-expression:both
+         (declare (salience 10))
+         ?construct <- (object (is-a defrule-construct)
+                               (conditional-elements ?declaration 
+                                                     $?conds)
+                               (salience FALSE)
+                               (auto-focus UNKNOWN))
+         ?a <- (object (is-a expression)
+                       (name ?declaration)
+                       (contents declare $?))
+         ?c <- (object (is-a expression)
+                      (parent ?declaration)
+                      (contents salience ?salience))
+         ?b <- (object (is-a expression)
+                       (parent ?declaration)
+                       (contents auto-focus ?af))
+         =>
+         (unmake-instance ?a 
+                          ?b
+                          ?c)
+         (modify-instance ?construct
+                          (auto-focus ?af)
+                          (salience ?salience)
+                          (conditional-elements $?conds)))
+
+(defrule identify-defrule-constructs::extract-declare-expression:neither
+         (declare (salience 10))
+         ?construct <- (object (is-a defrule-construct)
+                               (conditional-elements ?declaration 
+                                                     $?conds)
+                               (salience FALSE)
+                               (auto-focus UNKNOWN))
+         (not (object (is-a expression)
+                      (name ?declaration)
+                      (contents declare $?)))
+         =>
+         (modify-instance ?construct
+                          (auto-focus FALSE)
+                          (salience 0)
+                          (conditional-elements $?conds)))
 ; ----
 ; [x] defclass construct
 ; ----
