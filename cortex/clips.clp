@@ -206,7 +206,7 @@
 
   (multislot expressions
              (default ?NONE)))
-        
+
 
 (defclass clips-common::defmethod-construct
   (is-a titled-construct
@@ -228,9 +228,142 @@
              (default ?NONE)))
 
 
+(defclass clips-common::defclass-construct
+  (is-a titled-construct)
+  (multislot superclasses
+             (default ?NONE))
+  (slot role
+        (type SYMBOL)
+        (allowed-symbols FALSE
+                         concrete
+                         abstract))
+  (slot pattern-match-role
+        (type SYMBOL)
+        (allowed-symbols FALSE
+                         reactive
+                         non-reactive))
+  (multislot slots)
+  (multislot message-handlers)
+  (multislot rest 
+             (default ?NONE)))
+(defclass clips-common::defclass-slot
+  (is-a has-kind
+        has-title
+        has-parent
+        associated-with-translation-unit)
+  (slot kind
+        (source composite)
+        (type SYMBOL)
+        (allowed-symbols slot
+                         single-slot
+                         multislot)
+        (default ?NONE))
+  (multislot facets
+             (default ?NONE)))
+(defclass clips-common::defclass-facet
+  (is-a has-kind
+        has-parent
+        associated-with-translation-unit)
+  (multislot value
+             (default ?NONE)))
+(defclass clips-common::handler-documentation
+  (is-a has-title
+        has-kind
+        has-parent
+        associated-with-translation-unit)
+  (slot kind
+        (source composite)
+        (type SYMBOL)
+        (allowed-symbols primary
+                         around
+                         before
+                         after)))
+; ----
+; [ ] defclass construct
+; ----
+(defmodule identify-defclass-constructs
+           (import clips-common
+                   ?ALL))
+
+(defrule identify-defclass-constructs::construct-defclass:full
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defclass 
+                           ?name
+                           ?comment
+                           ?is-a
+                           $?rest))
+         ?isa <- (object (is-a expression)
+                         (name ?is-a)
+                         (contents is-a $?super-classes))
+         =>
+         (unmake-instance ?expr
+                           ?isa)
+         (make-instance ?expr of defclass-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (comment ?comment)
+                        (superclasses $?super-classes)
+                        (rest $?rest)))
+
+(defrule identify-defclass-constructs::construct-defclass:no-comment
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defclass 
+                           ?name
+                           ?is-a
+                           $?rest))
+         ?isa <- (object (is-a expression)
+                         (name ?is-a)
+                         (contents is-a $?super-classes))
+         =>
+         (unmake-instance ?expr
+                           ?isa)
+         (make-instance ?expr of defclass-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (comment "")
+                        (superclasses $?super-classes)
+                        (rest $?rest)))
+; after building the initial defclass-construct we can go through an identify the elements in rest
+(defrule identify-defclass-constructs::identify-role
+         (declare (salience 1))
+         ?obj <- (object (is-a defclass-construct)
+                         (rest ?role
+                               $?rest))
+         ?r <- (object (is-a expression)
+                       (name ?role)
+                       (contents role ?the-role))
+         =>
+         (unmake-instance ?r)
+         (modify-instance ?obj
+                          (role ?the-role)
+                          (rest $?rest)))
+
+(defrule identify-defclass-constructs::identify-pattern-match
+         (declare (salience 1))
+         ?obj <- (object (is-a defclass-construct)
+                         (rest ?q
+                               $?rest))
+         (object (is-a expression)
+                 (name ?q)
+                 (contents pattern-match ?pm))
+         =>
+         (unmake-instance ?q)
+         (modify-instance ?obj
+                          (pattern-match-role ?pm)
+                          (rest $?rest)))
+
+         
 
 ; ----
-; [ ] defmethod construct
+; [x] defmethod construct
 ; ----
 (defmodule identify-defmethod-constructs
            (import clips-common
@@ -278,7 +411,7 @@
                         (comment "")
                         (parameters ?params)
                         (actions $?actions)))
-                 
+
 (defrule identify-defmethod-constructs::create-defmethod-declaration:comment
          (object (is-a expression)
                  (parent ?tu)
@@ -895,12 +1028,6 @@
 ; [ ] defrule construct
 ; ----
 (defmodule identify-defrule-constructs
-           (import clips-common
-                   ?ALL))
-; ----
-; [ ] defclass construct
-; ----
-(defmodule identify-defclass-constructs
            (import clips-common
                    ?ALL))
 ; ----
