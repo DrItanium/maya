@@ -36,12 +36,19 @@
            (import constraint-identification
                    ?ALL)
            (export ?ALL))
+(defclass clips-common::decomposable-title
+  (is-a has-title)
+  (multislot decomposed-title
+             (type SYMBOL)))
+
+
+
 (defclass clips-common::construct
   (is-a has-parent
         associated-with-translation-unit))
 (defclass clips-common::titled-construct
   (is-a construct
-        has-title
+        decomposable-title
         has-comment))
 (defclass clips-common::defmodule-construct
   (is-a titled-construct)
@@ -224,7 +231,7 @@
                           (parent ?intermediary)))
 
 ; ----
-; [ ] deffunction construct
+; [x] deffunction construct
 ; ----
 (defclass clips-common::deffunction-construct
   (is-a titled-construct)
@@ -327,6 +334,71 @@
                         (singlefield-arguments)
                         (multifield-argument)))
 ; ----
+; [ ] defgeneric construct
+; ----
+(defclass clips-common::defgeneric-construct
+  (is-a titled-construct))
+
+(defmodule identify-defgeneric-constructs
+           (import clips-common
+                   ?ALL))
+(defrule identify-defgeneric-constructs::create-defgeneric-construct
+         ?f <- (object (is-a expression)
+                       (name ?expr)
+                       (translation-unit ?tu)
+                       (parent ?tu)
+                       (contents defgeneric ?name))
+         =>
+         (unmake-instance ?f)
+         (make-instance ?expr of defgeneric-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (comment "")))
+
+(defrule identify-defgeneric-constructs::create-defgeneric-construct-with-comment
+         (declare (salience 1))
+         ?f <- (object (is-a expression)
+                       (name ?expr)
+                       (translation-unit ?tu)
+                       (parent ?tu)
+                       (contents defgeneric 
+                                 ?name
+                                 ?comment))
+
+         =>
+         (unmake-instance ?f)
+         (make-instance ?expr of defgeneric-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (comment ?comment)))
+
+
+; ----
+; [ ] common rules to decompose titles
+; ----
+(defmodule decompose-titles
+           (import clips-common
+                   ?ALL))
+(defrule decompose-titles::try-decompose-title
+         ?obj <- (object (is-a decomposable-title)
+                         (title ?original-title)
+                         (decomposed-title))
+         =>
+         ; split-once will return strings so we want to convert them back into fields
+         (bind ?fields
+               (create$))
+         (progn$ (?a (split-once ?original-title
+                                 ::))
+                 (bind ?fields 
+                       ?fields
+                       (string-to-field ?a)))
+
+         (modify-instance ?obj
+                          (decomposed-title ?fields)))
+
+; ----
 (defmodule clips
            "top-level clips module that is used for parsing functionality"
            (import common
@@ -352,6 +424,8 @@
                                        identify-defmodule-constructs
                                        identify-defglobal-constructs
                                        identify-deffunction-constructs
+                                       identify-defgeneric-constructs
+                                       decompose-titles
                                        finish-translation-unit-processing))
 
 
