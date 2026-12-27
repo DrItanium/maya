@@ -259,29 +259,42 @@
         (default ?NONE))
   (slot storage
         (type SYMBOL)
-        (allowed-symbols local
+        (allowed-symbols FALSE
+                         local
                          shared))
   (slot access
         (type SYMBOL)
-        (allowed-symbols read-write
+        (allowed-symbols FALSE
+                         read-write
                          read-only
                          initialize-only))
   (slot propagation
         (type SYMBOL)
-        (allowed-symbols inherit
+        (allowed-symbols FALSE
+                         inherit
                          no-inherit))
   (slot source
         (type SYMBOL)
-        (allowed-symbols exclusive
+        (allowed-symbols FALSE
+                         exclusive
                          composite))
   (slot pattern-match
         (type SYMBOL)
-        (allowed-symbols reactive
+        (allowed-symbols FALSE
+                         reactive
                          non-reactive))
   (slot visibility
         (type SYMBOL)
-        (allowed-symbols private
+        (allowed-symbols FALSE
+                         private
                          public))
+  (slot create-accessor
+        (type SYMBOL
+              INSTANCE)
+        (allowed-symbols FALSE
+                         read-write
+                         write
+                         read))
   (multislot facets))
 (defclass clips-common::defclass-slot-facet
   (is-a has-kind
@@ -337,17 +350,33 @@
                  (facets $?a ?slot $?b))
          =>
          (if (message-handler-existp clips-common::defclass-slot
-                                     (sym-cat put- 
-                                              ?kind)) then
-           (unmake-instance ?facet)
-           (send ?p
-                 (sym-cat put- 
-                          ?kind)
-                 ?value)
-           (modify-instance ?p
-                            (facets $?a $?b))))
-
-
+                                     (bind ?get-msg
+                                           (sym-cat get-
+                                                    ?kind))) then
+           (bind ?current-value
+                 (send ?p
+                       ?get-msg))
+           (if ?current-value then
+             (printout stderr
+                       "ERROR: reassigning " ?kind " multiple times in a single defclass slot named " ?p 
+                       ", right now it is " ?current-value " and it would've changed to: " ?value crlf
+                       tab "halting..." crlf)
+             (halt))
+           (bind ?put-msg
+                 (sym-cat put-
+                          ?kind))
+           (if (message-handler-existp clips-common::defclass-slot
+                                       ?put-msg) then
+             (unmake-instance ?facet)
+             (send ?p
+                   ?put-msg
+                   ?value)
+             (if (instancep ?value) then
+               (send ?value
+                     put-parent 
+                     ?p))
+             (modify-instance ?p
+                              (facets $?a $?b)))))
 
 (defrule identify-defclass-constructs::create-defclass-slot-facet
          (object (is-a defclass-slot)
