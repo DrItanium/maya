@@ -43,8 +43,91 @@
   (is-a construct
         has-title
         has-comment))
+(defclass clips-common::defmodule-construct
+  (is-a titled-construct)
+  (multislot port-specifications))
+(defclass clips-common::port-specification
+  (is-a construct
+        has-kind)
+  (slot kind
+        (source composite)
+        (allowed-symbols import
+                         export))
+  (multislot port-item))
+             
+(defclass clips-common::import-specification
+  (is-a port-specification)
+  (slot kind
+        (source composite)
+        (access initialize-only)
+        (storage shared)
+        (default import))
+  (slot module-name
+        (type SYMBOL)
+        (default ?NONE)))
+(defclass clips-common::export-specification
+  (is-a port-specification)
+  (slot kind
+        (source composite)
+        (access initialize-only)
+        (storage shared)
+        (default export)))
 
 
+; ----
+(defmodule identify-defmodule-constructs
+           (import clips-common
+                   ?ALL))
+
+(defrule identify-defmodule-constructs::create-defmodule-with-doc-string
+         (declare (salience 1))
+         (object (is-a expression)
+                 (translation-unit ?tu)
+                 (name ?e)
+                 (parent ?p)
+                 (contents defmodule 
+                           ?module-name
+                           ?doc-string&:(stringp ?doc-string)
+                           $?specs))
+         =>
+         (unmake-instance ?e)
+         (make-instance ?e of defmodule-construct
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (comment ?doc-string)
+                        (title ?module-name)
+                        (port-specifications $?specs)))
+(defrule identify-defmodule-constructs::create-defmodule
+         (object (is-a expression)
+                 (translation-unit ?tu)
+                 (name ?e)
+                 (parent ?p)
+                 (contents defmodule 
+                           ?module-name
+                           $?specs))
+         =>
+         (unmake-instance ?e)
+         (make-instance ?e of defmodule-construct
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (comment "")
+                        (title ?module-name)
+                        (port-specifications $?specs)))
+
+(defrule identify-defmodule-constructs::identify-export-specification
+         (object (is-a defmodule-construct)
+                 (port-specifications $? ?target $?))
+         (object (is-a expression)
+                 (name ?target)
+                 (parent ?p)
+                 (translation-unit ?tu)
+                 (contents export $?contents))
+         =>
+         (unmake-instance ?target)
+         (make-instance ?target of export-specification
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (port-item ?contents)))
 
 ; ----
 (defmodule clips
@@ -69,6 +152,7 @@
                                        constraint-identification
                                        wildcard-identification
                                        variable-identification
+                                       identify-defmodule-constructs
                                        finish-translation-unit-processing))
 
 
