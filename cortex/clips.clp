@@ -41,6 +41,20 @@
   (multislot decomposed-title
              (type SYMBOL)))
 
+(defclass clips-common::has-parameters
+  (is-a USER)
+  (slot parameters
+        (type INSTANCE)
+        (visibility public)
+        (storage local)
+        (default ?NONE)))
+(defclass clips-common::has-actions
+  (is-a USER)
+  (multislot actions
+             (storage local)
+             (visibility public)
+             (default ?NONE)))
+
 
 
 (defclass clips-common::construct
@@ -63,7 +77,7 @@
         (allowed-symbols import
                          export))
   (multislot port-item))
-             
+
 (defclass clips-common::import-specification
   (is-a port-specification)
   (slot kind
@@ -81,6 +95,85 @@
         (access initialize-only)
         (storage shared)
         (default export)))
+
+(defclass clips-common::defmessage-handler-construct
+  (is-a titled-construct
+        has-parameters
+        has-actions)
+  (slot message-name
+        (type SYMBOL)
+        (default ?NONE))
+  (slot handler-type
+        (type SYMBOL)
+        (allowed-symbols primary
+                         before
+                         after
+                         around)))
+
+(defclass clips-common::defglobal-construct
+  (is-a construct)
+  (multislot defmodule-name
+             (type SYMBOL)
+             (cardinality 0 1))
+  (multislot assignments))
+
+(defclass clips-common::global-assignment
+  (is-a has-parent
+        associated-with-translation-unit)
+  (slot variable
+        (default ?NONE))
+  (slot expression
+        (default ?NONE)))
+
+(defclass clips-common::deffunction-construct
+  (is-a titled-construct
+        has-parameters
+        has-actions))
+(defclass clips-common::function-arguments
+  (is-a has-parent
+        associated-with-translation-unit)
+
+  (multislot singlefield-arguments
+             (default ?NONE))
+  (multislot multifield-argument
+             (cardinality 0 1)
+             (default ?NONE)))
+
+(defclass clips-common::defgeneric-construct
+  (is-a titled-construct))
+(defclass clips-common::deffacts-construct
+  (is-a titled-construct)
+  (multislot patterns
+             (default ?NONE)))
+(defclass clips-common::rhs-pattern
+  (is-a has-parent
+        associated-with-translation-unit)
+  (slot first
+        (type SYMBOL)
+        (default ?NONE))
+  (multislot rest))
+(defclass clips-common::deftemplate-construct
+  (is-a titled-construct)
+  (multislot slot-definitions))
+
+(defclass clips-common::deftemplate-slot-definition
+  (is-a has-kind
+        has-parent
+        associated-with-translation-unit)
+  (slot kind
+        (type SYMBOL)
+        (source composite)
+        (allowed-symbols slot
+                         multislot)
+        (default ?NONE))
+  (multislot attributes))
+
+(defclass clips-common::deftemplate-slot-attribute
+  (is-a has-kind
+        has-parent
+        associated-with-translation-unit)
+  (multislot value
+             (default ?NONE)))
 
 ; ----
 ; [x] form defmodule constructs
@@ -157,20 +250,6 @@
 ; ----
 ; [x] defglobal construct
 ; ----
-(defclass clips-common::defglobal-construct
-  (is-a construct)
-  (multislot defmodule-name
-             (type SYMBOL)
-             (cardinality 0 1))
-  (multislot assignments))
-
-(defclass clips-common::global-assignment
-  (is-a has-parent
-        associated-with-translation-unit)
-  (slot variable
-        (default ?NONE))
-  (slot expression
-        (default ?NONE)))
 
 (defmodule identify-defglobal-constructs
            (import clips-common
@@ -233,22 +312,6 @@
 ; ----
 ; [x] deffunction construct
 ; ----
-(defclass clips-common::deffunction-construct
-  (is-a titled-construct)
-  (slot parameters
-        (type INSTANCE)
-        (default ?NONE))
-  (multislot actions
-             (default ?NONE)))
-(defclass clips-common::deffunction-arguments
-  (is-a has-parent
-        associated-with-translation-unit)
-
-  (multislot singlefield-arguments
-             (default ?NONE))
-  (multislot multifield-argument
-             (cardinality 0 1)
-             (default ?NONE)))
 
 ; ----
 (defmodule identify-deffunction-constructs
@@ -273,7 +336,8 @@
                         (translation-unit ?tu)
                         (parent ?tu)
                         (parameters ?args)
-                        (actions $?actions)))
+                        (actions $?actions))
+         (focus identify-function-arguments))
 
 (defrule identify-deffunction-constructs::found-deffunction-no-doc-string
          ?q <- (object (is-a expression)
@@ -292,9 +356,14 @@
                         (translation-unit ?tu)
                         (parent ?tu)
                         (parameters ?args)
-                        (actions $?actions)))
-(defrule identify-deffunction-constructs::convert-deffunctions-args:has-args
-         (object (is-a deffunction-construct)
+                        (actions $?actions))
+         ; opt in and identify those arguments
+         (focus identify-function-arguments))
+(defmodule identify-function-arguments
+           (import clips-common
+                   ?ALL))
+(defrule identify-function-arguments::convert-deffunctions-args:has-args
+         (object (is-a has-parameters)
                  (parameters ?params))
          ?a <- (object (is-a expression)
                        (name ?params)
@@ -307,7 +376,7 @@
                  (is-multifield ?is-mf))
          =>
          (unmake-instance ?a)
-         (make-instance ?params of deffunction-arguments
+         (make-instance ?params of function-arguments
                         (parent ?p)
                         (translation-unit ?tu)
                         (singlefield-arguments $?singles
@@ -319,8 +388,8 @@
                                                else
                                                (create$)))))
 
-(defrule identify-deffunction-constructs::convert-deffunctions-args:has-no-args
-         (object (is-a deffunction-construct)
+(defrule identify-function-arguments::convert-deffunctions-args:has-no-args
+         (object (is-a has-parameters)
                  (parameters ?params))
          ?a <- (object (is-a expression)
                        (name ?params)
@@ -329,7 +398,7 @@
                        (contents))
          =>
          (unmake-instance ?a)
-         (make-instance ?params of deffunction-arguments
+         (make-instance ?params of function-arguments
                         (parent ?p)
                         (translation-unit ?tu)
                         (singlefield-arguments)
@@ -337,8 +406,6 @@
 ; ----
 ; [x] defgeneric construct
 ; ----
-(defclass clips-common::defgeneric-construct
-  (is-a titled-construct))
 
 (defmodule identify-defgeneric-constructs
            (import clips-common
@@ -401,18 +468,7 @@
 ; ----
 ; [x] deffacts construct
 ; ----
-(defclass clips-common::deffacts-construct
-  (is-a titled-construct)
-  (multislot patterns
-             (default ?NONE)))
-(defclass clips-common::rhs-pattern
-  (is-a has-parent
-        associated-with-translation-unit)
-  (slot first
-        (type SYMBOL)
-        (default ?NONE))
-  (multislot rest))
-             
+
 (defmodule identify-deffacts-constructs
            (import clips-common
                    ?ALL))
@@ -472,28 +528,6 @@
 ; ----
 ; [ ] deftemplate construct
 ; ----
-(defclass clips-common::deftemplate-construct
-  (is-a titled-construct)
-  (multislot slot-definitions))
-
-(defclass clips-common::deftemplate-slot-definition
-  (is-a has-kind
-        has-parent
-        associated-with-translation-unit)
-  (slot kind
-        (type SYMBOL)
-        (source composite)
-        (allowed-symbols slot
-                         multislot)
-        (default ?NONE))
-  (multislot attributes))
-
-(defclass clips-common::deftemplate-slot-attribute
-  (is-a has-kind
-        has-parent
-        associated-with-translation-unit)
-  (multislot value
-             (default ?NONE)))
 
 
 
@@ -576,6 +610,138 @@
            (import clips-common
                    ?ALL))
 ; ----
+; [ ] defmethod construct
+; ----
+(defmodule identify-defmethod-constructs
+           (import clips-common
+                   ?ALL))
+; ----
+; [ ] defclass construct
+; ----
+(defmodule identify-defclass-constructs
+           (import clips-common
+                   ?ALL))
+; ----
+; [ ] definstances construct
+; ----
+(defmodule identify-definstances-constructs
+           (import clips-common
+                   ?ALL))
+; ----
+; [ ] defmessage-handler construct
+; ----
+
+(defmodule identify-defmessage-handler-constructs
+           (import clips-common
+                   ?ALL))
+(defrule identify-defmessage-handler-constructs::make-deftemplate-handler-full
+         (declare (salience 3))
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defmessage-handler 
+                           ?class-name
+                           ?message-name
+                           ?handler-type&:(symbolp ?handler-type)
+                           ?comment&:(stringp ?comment)
+                           ?parameters
+                           $?actions))
+         (object (is-a expression)
+                 (name ?parameters))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defmessage-handler-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?class-name)
+                        (message-name ?message-name)
+                        (handler-type ?handler-type)
+                        (comment ?comment)
+                        (parameters ?parameters)
+                        (actions $?actions))
+         (focus identify-function-arguments))
+
+(defrule identify-defmessage-handler-constructs::make-deftemplate-handler:no-comment
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defmessage-handler 
+                           ?class-name
+                           ?message-name
+                           ?handler-type&:(symbolp ?handler-type)
+                           ?parameters
+                           $?actions))
+         (object (is-a expression)
+                 (name ?parameters))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defmessage-handler-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?class-name)
+                        (message-name ?message-name)
+                        (handler-type ?handler-type)
+                        (comment "")
+                        (parameters ?parameters)
+                        (actions $?actions))
+         (focus identify-function-arguments))
+
+(defrule identify-defmessage-handler-constructs::make-deftemplate-handler
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defmessage-handler 
+                           ?class-name
+                           ?message-name
+                           ?parameters
+                           $?actions))
+         (object (is-a expression)
+                 (name ?parameters))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defmessage-handler-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?class-name)
+                        (message-name ?message-name)
+                        (handler-type primary)
+                        (comment "")
+                        (parameters ?parameters)
+                        (actions $?actions))
+         (focus identify-function-arguments))
+
+(defrule identify-defmessage-handler-constructs::make-deftemplate-handler:comment-only
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defmessage-handler 
+                           ?class-name
+                           ?message-name
+                           ?comment&:(stringp ?comment)
+                           ?parameters
+                           $?actions))
+         (object (is-a expression)
+                 (name ?parameters))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defmessage-handler-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?class-name)
+                        (message-name ?message-name)
+                        (handler-type primary)
+                        (comment ?comment)
+                        (parameters ?parameters)
+                        (actions $?actions))
+         (focus identify-function-arguments))
+
+
+
+; ----
 (defmodule clips
            "top-level clips module that is used for parsing functionality"
            (import common
@@ -600,7 +766,10 @@
                                                 identify-deffacts-constructs
                                                 identify-deftemplate-constructs
                                                 identify-defrule-constructs
-                                                )
+                                                identify-defmethod-constructs
+                                                identify-defclass-constructs
+                                                identify-definstances-constructs
+                                                identify-defmessage-handler-constructs)
            ?*module-passes* = (create$ tokenizer
                                        raise-constants
                                        constraint-identification
