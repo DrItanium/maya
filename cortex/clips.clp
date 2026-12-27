@@ -285,8 +285,47 @@
                         (parent ?tu)
                         (parameters ?args)
                         (actions $?actions)))
+(defrule identify-deffunction-constructs::convert-deffunctions-args:has-args
+         (object (is-a deffunction-construct)
+                 (parameters ?params))
+         ?a <- (object (is-a expression)
+                       (name ?params)
+                       (parent ?p)
+                       (translation-unit ?tu)
+                       (contents $?singles 
+                                 ?last))
+         (object (is-a variable)
+                 (name ?last)
+                 (is-multifield ?is-mf))
+         =>
+         (unmake-instance ?a)
+         (make-instance ?params of deffunction-arguments
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (singlefield-arguments $?singles
+                                               (if (not ?is-mf) then
+                                                 ?last
+                                                 else
+                                                 (create$)))
+                        (multifield-argument (if ?is-mf then ?last
+                                               else
+                                               (create$)))))
 
-
+(defrule identify-deffunction-constructs::convert-deffunctions-args:has-no-args
+         (object (is-a deffunction-construct)
+                 (parameters ?params))
+         ?a <- (object (is-a expression)
+                       (name ?params)
+                       (parent ?p)
+                       (translation-unit ?tu)
+                       (contents))
+         =>
+         (unmake-instance ?a)
+         (make-instance ?params of deffunction-arguments
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (singlefield-arguments)
+                        (multifield-argument)))
 ; ----
 (defmodule clips
            "top-level clips module that is used for parsing functionality"
