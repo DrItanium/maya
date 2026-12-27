@@ -476,6 +476,28 @@
   (is-a titled-construct)
   (multislot slot-definitions))
 
+(defclass clips-common::deftemplate-slot-definition
+  (is-a has-kind
+        has-parent
+        associated-with-translation-unit)
+  (slot kind
+        (type SYMBOL)
+        (source composite)
+        (allowed-symbols slot
+                         multislot)
+        (default ?NONE))
+  (multislot attributes))
+
+(defclass clips-common::deftemplate-slot-attribute
+  (is-a has-kind
+        has-parent
+        associated-with-translation-unit)
+  (multislot value
+             (default ?NONE)))
+
+
+
+
 (defmodule identify-deftemplate-constructs
            (import clips-common
                    ?ALL))
@@ -515,6 +537,37 @@
                         (comment "")
                         (slot-definitions $?defs)))
 
+
+(defrule identify-deftemplate-constructs::identify-deftemplate-slot
+         (object (is-a deftemplate-construct)
+                 (slot-definitions $? ?def $?))
+         (object (is-a expression)
+                 (name ?def)
+                 (parent ?p)
+                 (translation-unit ?tu)
+                 (contents ?kind&slot|multislot $?rest))
+         =>
+         (unmake-instance ?def)
+         (make-instance ?def of deftemplate-slot-definition
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (kind ?kind)
+                        (attributes $?rest)))
+(defrule identify-deftemplate-constructs::identify-deftemplate-slot-attribute
+         (object (is-a deftemplate-slot-definition)
+                 (attributes $? ?x $?))
+         (object (is-a expression)
+                 (name ?x)
+                 (parent ?p)
+                 (translation-unit ?tu)
+                 (contents ?kind $?rest))
+         =>
+         (unmake-instance ?x)
+         (make-instance ?x of deftemplate-slot-attribute
+                        (kind ?kind)
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (value $?rest)))
 
 ; ----
 ; [ ] defrule construct
