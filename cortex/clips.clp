@@ -399,7 +399,7 @@
          (modify-instance ?obj
                           (decomposed-title ?fields)))
 ; ----
-; [ ] deffacts construct
+; [x] deffacts construct
 ; ----
 (defclass clips-common::deffacts-construct
   (is-a titled-construct)
@@ -470,6 +470,59 @@
 
 ; in a later pass we need to connect deffacts up to the deftemplates and such
 ; ----
+; [ ] deftemplate construct
+; ----
+(defclass clips-common::deftemplate-construct
+  (is-a titled-construct)
+  (multislot slot-definitions))
+
+(defmodule identify-deftemplate-constructs
+           (import clips-common
+                   ?ALL))
+(defrule identify-deftemplate-constructs::create-deftemplate-construct-full
+         (declare (salience 1))
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents deftemplate
+                           ?name
+                           ?comment&:(stringp ?comment)
+                           $?defs))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of deftemplate-construct
+                        (title ?name)
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (comment ?comment)
+                        (slot-definitions $?defs)))
+
+(defrule identify-deftemplate-constructs::create-deftemplate-construct
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents deftemplate
+                           ?name
+                           $?defs))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of deftemplate-construct
+                        (title ?name)
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (comment "")
+                        (slot-definitions $?defs)))
+
+
+; ----
+; [ ] defrule construct
+; ----
+(defmodule identify-defrule-constructs
+           (import clips-common
+                   ?ALL))
+; ----
 (defmodule clips
            "top-level clips module that is used for parsing functionality"
            (import common
@@ -487,16 +540,20 @@
            (export ?ALL))
 
 (defglobal clips
+           ?*constructs-to-identify* = (create$ identify-defmodule-constructs
+                                                identify-defglobal-constructs
+                                                identify-deffunction-constructs
+                                                identify-defgeneric-constructs
+                                                identify-deffacts-constructs
+                                                identify-deftemplate-constructs
+                                                identify-defrule-constructs
+                                                )
            ?*module-passes* = (create$ tokenizer
                                        raise-constants
                                        constraint-identification
                                        wildcard-identification
                                        variable-identification
-                                       identify-defmodule-constructs
-                                       identify-defglobal-constructs
-                                       identify-deffunction-constructs
-                                       identify-defgeneric-constructs
-                                       identify-deffacts-constructs
+                                       ?*constructs-to-identify*
                                        decompose-titles
                                        finish-translation-unit-processing))
 
