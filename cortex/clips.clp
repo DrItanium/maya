@@ -184,13 +184,69 @@
   (multislot instance-templates
              (default ?NONE)))
 
+(defclass clips-common::instance-definition
+  (is-a has-parent
+        has-kind
+        associated-with-translation-unit)
+  (multislot instance-name-expression
+             (cardinality 0 1)
+             (default ?NONE))
+  (multislot overrides
+             (default ?NONE)))
 
+(defclass clips-common::slot-override
+  (is-a has-parent
+        has-kind
+        associated-with-translation-unit)
+  (slot kind
+        (source composite)
+        (type INSTANCE
+              SYMBOL))
+
+  (multislot expressions
+             (default ?NONE)))
+        
 ; ----
 ; [ ] definstances construct
 ; ----
 (defmodule identify-definstances-constructs
            (import clips-common
                    ?ALL))
+(defrule identify-definstances-constructs::make-instance-definition
+         (object (is-a definstances-construct)
+                 (instance-templates $? ?construct $?))
+         (object (is-a expression)
+                 (name ?construct)
+                 (parent ?p)
+                 (translation-unit ?tu)
+                 (contents $?iname of ?class-name
+                           $?overrides))
+         =>
+         (unmake-instance ?construct)
+         (make-instance ?construct of instance-definition
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (kind ?class-name)
+                        (instance-name-expression ?iname)
+                        (overrides ?overrides)))
+(defrule identify-definstances-constructs::make-slot-override
+         (object (is-a instance-definition)
+                 (overrides $? ?override $?))
+         (object (is-a expression)
+                 (name ?override)
+                 (parent ?p)
+                 (translation-unit ?tu)
+                 (contents ?slot-name-expression
+                           $?expressions))
+         =>
+         (unmake-instance ?override)
+         (make-instance ?override of slot-override
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (kind ?slot-name-expression)
+                        (expressions $?expressions)))
+
+
 
 (defrule identify-definstances-constructs::create-definstances-construct:full
          (declare (salience 2))
