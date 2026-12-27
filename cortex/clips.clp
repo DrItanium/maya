@@ -314,12 +314,64 @@
                          around
                          before
                          after)))
+
+(defclass clips-common::defrule-construct
+  (is-a titled-construct
+        has-actions)
+  (slot declaration
+        (type INSTANCE
+              SYMBOL)
+        (allowed-symbols FALSE))
+  (multislot conditional-elements))
+
 ; ----
 ; [ ] defrule construct
 ; ----
 (defmodule identify-defrule-constructs
            (import clips-common
                    ?ALL))
+(defrule identify-defrule-constructs::create-defrule-construct-full
+         (declare (salience 1))
+         ?expr <- (object (is-a expression)
+                          (parent ?tu)
+                          (translation-unit ?tu)
+                          (name ?dr)
+                          (contents defrule
+                                    ?rule-name
+                                    ?comment&:(stringp ?comment)
+                                    $?conditional-elements
+                                    =>
+                                    $?actions))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?dr of defrule-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?rule-name)
+                        (comment ?comment)
+                        (conditional-elements $?conditional-elements)
+                        (actions $?actions)))
+
+(defrule identify-defrule-constructs::create-defrule-construct-no-comment
+         ?expr <- (object (is-a expression)
+                          (parent ?tu)
+                          (translation-unit ?tu)
+                          (name ?dr)
+                          (contents defrule
+                                    ?rule-name
+                                    $?conditional-elements
+                                    =>
+                                    $?actions))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?dr of defrule-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?rule-name)
+                        (comment "")
+                        (conditional-elements $?conditional-elements)
+                        (actions $?actions)))
+
 ; ----
 ; [x] defclass construct
 ; ----
