@@ -257,9 +257,33 @@
                          single-slot
                          multislot)
         (default ?NONE))
-  (multislot facets
-             (default ?NONE)))
-(defclass clips-common::defclass-facet
+  (slot storage
+        (type SYMBOL)
+        (allowed-symbols local
+                         shared))
+  (slot access
+        (type SYMBOL)
+        (allowed-symbols read-write
+                         read-only
+                         initialize-only))
+  (slot propagation
+        (type SYMBOL)
+        (allowed-symbols inherit
+                         no-inherit))
+  (slot source
+        (type SYMBOL)
+        (allowed-symbols exclusive
+                         composite))
+  (slot pattern-match
+        (type SYMBOL)
+        (allowed-symbols reactive
+                         non-reactive))
+  (slot visibility
+        (type SYMBOL)
+        (allowed-symbols private
+                         public))
+  (multislot facets))
+(defclass clips-common::defclass-slot-facet
   (is-a has-kind
         has-parent
         associated-with-translation-unit)
@@ -283,6 +307,65 @@
 (defmodule identify-defclass-constructs
            (import clips-common
                    ?ALL))
+(defrule identify-defclass-constructs::construct-defclass-slot
+         (object (is-a defclass-construct)
+                 (slots $? ?slot $?))
+         ?f <- (object (is-a expression)
+                       (name ?slot)
+                       (parent ?p)
+                       (translation-unit ?tu)
+                       (contents ?kind 
+                                 ?name
+                                 $?facets))
+         =>
+         (unmake-instance ?f)
+         (make-instance ?slot of defclass-slot
+                        (kind ?kind)
+                        (title ?name)
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (facets $?facets)))
+
+(defrule identify-defclass-constructs::handle-facet
+         ?facet <- (object (is-a defclass-slot-facet)
+                           (kind ?kind)
+                           (value ?value)
+                           (name ?slot)
+                           (parent ?p))
+         (object (is-a defclass-slot)
+                 (name ?p)
+                 (facets $?a ?slot $?b))
+         =>
+         (if (message-handler-existp clips-common::defclass-slot
+                                     (sym-cat put- 
+                                              ?kind)) then
+           (unmake-instance ?facet)
+           (send ?p
+                 (sym-cat put- 
+                          ?kind)
+                 ?value)
+           (modify-instance ?p
+                            (facets $?a $?b))))
+
+
+
+(defrule identify-defclass-constructs::create-defclass-slot-facet
+         (object (is-a defclass-slot)
+                 (facets $? ?facet $?))
+         ?f <- (object (is-a expression)
+                       (name ?facet)
+                       (parent ?p)
+                       (translation-unit ?tu)
+                       (contents ?kind $?value))
+         =>
+         (unmake-instance ?f)
+         (make-instance ?facet of defclass-slot-facet
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (kind ?kind)
+                        (value $?value)))
+
+
 
 (defrule identify-defclass-constructs::construct-defclass:full
          (object (is-a expression)
