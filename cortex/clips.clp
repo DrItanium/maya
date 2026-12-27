@@ -125,6 +125,7 @@
   (slot expression
         (default ?NONE)))
 
+; ---
 (defclass clips-common::deffunction-construct
   (is-a titled-construct
         has-parameters
@@ -132,13 +133,12 @@
 (defclass clips-common::function-arguments
   (is-a has-parent
         associated-with-translation-unit)
-
   (multislot singlefield-arguments
              (default ?NONE))
   (multislot multifield-argument
              (cardinality 0 1)
              (default ?NONE)))
-
+; ---
 (defclass clips-common::defgeneric-construct
   (is-a titled-construct))
 (defclass clips-common::deffacts-construct
@@ -152,6 +152,7 @@
         (type SYMBOL)
         (default ?NONE))
   (multislot rest))
+; ---
 (defclass clips-common::deftemplate-construct
   (is-a titled-construct)
   (multislot slot-definitions))
@@ -175,6 +176,7 @@
   (multislot value
              (default ?NONE)))
 
+; ---
 (defclass clips-common::definstances-construct
   (is-a titled-construct)
   (slot do-active-make-instance
@@ -208,6 +210,7 @@
              (default ?NONE)))
 
 
+; ---
 (defclass clips-common::defmethod-construct
   (is-a titled-construct
         has-parameters
@@ -228,6 +231,7 @@
              (default ?NONE)))
 
 
+; ---
 (defclass clips-common::defclass-construct
   (is-a titled-construct)
   (multislot superclasses
@@ -331,68 +335,14 @@
                          TRUE
                          FALSE))
   (multislot conditional-elements))
-(defclass clips-common::pattern-conditional-element
-  (is-a has-parent
-        associated-with-translation-unit)
-  (slot variable
-        (type INSTANCE
-              SYMBOL)
-        (allowed-symbols FALSE))
-  (slot pattern-ce
-        (type INSTANCE)
-        (default ?NONE)))
 
 
 ; ----
-; [ ] defrule construct
+; [x] defrule construct
 ; ----
 (defmodule identify-defrule-constructs
            (import clips-common
                    ?ALL))
-(defrule identify-defrule-constructs::bind-pattern-conditional-element
-         (declare (salience 3))
-         ?construct <- (object (is-a defrule-construct)
-                               (name ?t)
-                               (translation-unit ?tu)
-                               (conditional-elements $?a ?var <- ?pattern $?b))
-         (object (is-a variable)
-                 (name ?var))
-         (object (is-a expression)
-                 (name ?pattern))
-         =>
-         (modify-instance ?construct
-                          (conditional-elements $?a 
-                                                (bind ?result 
-                                                      (make-instance of pattern-conditional-element
-                                                                     (parent ?t)
-                                                                     (translation-unit ?tu)
-                                                                     (variable ?var)
-                                                                     (pattern-ce ?pattern)))
-                                                $?b))
-         (modify-instance ?var
-                          (parent ?result))
-         (modify-instance ?pattern
-                          (parent ?result)))
-(defrule identify-defrule-constructs::create-pattern-conditional-element
-         (declare (salience 2))
-         ?construct <- (object (is-a defrule-construct)
-                               (name ?t)
-                               (translation-unit ?tu)
-                               (conditional-elements $?a ?pattern $?b))
-         (object (is-a expression)
-                 (name ?pattern))
-         =>
-         (modify-instance ?construct
-                          (conditional-elements $?a
-                                                (bind ?result
-                                                      (make-instance of pattern-conditional-element
-                                                                     (parent ?t)
-                                                                     (translation-unit ?tu)
-                                                                     (variable FALSE)
-                                                                     (pattern-ce ?pattern)))
-                                                $?b))
-         (modify-instance ?pattern
-                          (parent ?result)))
 
 (defrule identify-defrule-constructs::create-defrule-construct-full
          (declare (salience 1))
