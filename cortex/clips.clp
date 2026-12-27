@@ -207,12 +207,124 @@
   (multislot expressions
              (default ?NONE)))
         
+
+(defclass clips-common::defmethod-construct
+  (is-a titled-construct
+        has-parameters
+        has-actions)
+  (slot index
+        (type SYMBOL
+              INTEGER)
+        (range 0 ?VARIABLE)
+        (allowed-symbols FALSE)))
+
+(defclass clips-common::parameter-restriction
+  (is-a has-parent
+        associated-with-translation-unit)
+  (slot target-variable
+        (type INSTANCE)
+        (default ?NONE))
+  (multislot rest
+             (default ?NONE)))
+
+
+
 ; ----
 ; [ ] defmethod construct
 ; ----
 (defmodule identify-defmethod-constructs
            (import clips-common
                    ?ALL))
+
+(defrule identify-defmethod-constructs::create-defmethod-declaration
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defmethod
+                           ?name
+                           ?params
+                           $?actions))
+         (object (is-a expression)
+                 (name ?params))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defmethod-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (comment "")
+                        (parameters ?params)
+                        (actions $?actions)))
+                 
+(defrule identify-defmethod-constructs::create-defmethod-declaration:comment
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defmethod
+                           ?name
+                           ?comment&:(stringp ?comment)
+                           ?params
+                           $?actions))
+         (object (is-a expression)
+                 (name ?params))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defmethod-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (comment ?comment)
+                        (parameters ?params)
+                        (actions $?actions)))
+
+(defrule identify-defmethod-constructs::create-defmethod-declaration:index
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defmethod
+                           ?name
+                           ?index&:(integerp ?index)
+                           ?params
+                           $?actions))
+         (object (is-a expression)
+                 (name ?params))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defmethod-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (index ?index)
+                        (comment "")
+                        (parameters ?params)
+                        (actions $?actions)))
+
+(defrule identify-defmethod-constructs::create-defmethod-declaration:index-and-comment
+         (object (is-a expression)
+                 (parent ?tu)
+                 (translation-unit ?tu)
+                 (name ?expr)
+                 (contents defmethod
+                           ?name
+                           ?index&:(integerp ?index)
+                           ?comment&:(stringp ?comment)
+                           ?params
+                           $?actions))
+         (object (is-a expression)
+                 (name ?params))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of defmethod-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (index ?index)
+                        (comment ?comment)
+                        (parameters ?params)
+                        (actions $?actions)))
 ; ----
 ; [x] definstances construct
 ; ----
