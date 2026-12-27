@@ -208,7 +208,13 @@
              (default ?NONE)))
         
 ; ----
-; [ ] definstances construct
+; [ ] defmethod construct
+; ----
+(defmodule identify-defmethod-constructs
+           (import clips-common
+                   ?ALL))
+; ----
+; [x] definstances construct
 ; ----
 (defmodule identify-definstances-constructs
            (import clips-common
@@ -755,12 +761,6 @@
 ; [ ] defrule construct
 ; ----
 (defmodule identify-defrule-constructs
-           (import clips-common
-                   ?ALL))
-; ----
-; [ ] defmethod construct
-; ----
-(defmodule identify-defmethod-constructs
            (import clips-common
                    ?ALL))
 ; ----
