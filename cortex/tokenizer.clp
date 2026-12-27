@@ -452,3 +452,16 @@
                         (value ?value)
                         (translation-unit ?tu)
                         (kind (token-kind->constraint-kind ?kind))))
+
+; ---
+(defmodule finish-translation-unit-processing
+           (import tokenizer
+                   defclass translation-unit))
+
+(defrule finish-translation-unit-processing::mark-successful-translation-unit-processing
+         ?obj <- (object (is-a translation-unit)
+                         (status TOKENIZED))
+         =>
+         (modify-instance ?obj
+                          (status PARSED)))
+
