@@ -175,6 +175,101 @@
   (multislot value
              (default ?NONE)))
 
+(defclass clips-common::definstances-construct
+  (is-a titled-construct)
+  (slot do-active-make-instance
+        (type SYMBOL)
+        (allowed-symbols FALSE
+                         TRUE))
+  (multislot instance-templates
+             (default ?NONE)))
+
+
+; ----
+; [ ] definstances construct
+; ----
+(defmodule identify-definstances-constructs
+           (import clips-common
+                   ?ALL))
+
+(defrule identify-definstances-constructs::create-definstances-construct:full
+         (declare (salience 2))
+         (object (is-a expression)
+                 (contents definstances 
+                           ?name
+                           active
+                           ?comment&:(stringp ?comment)
+                           $?templates)
+                 (name ?expr)
+                 (parent ?tu)
+                 (translation-unit ?tu))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of definstances-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (do-active-make-instance TRUE)
+                        (comment ?comment)
+                        (instance-templates $?templates)))
+
+(defrule identify-definstances-constructs::create-definstances-construct:no-active
+         (declare (salience 2))
+         (object (is-a expression)
+                 (contents definstances 
+                           ?name
+                           ?comment&:(stringp ?comment)
+                           $?templates)
+                 (name ?expr)
+                 (parent ?tu)
+                 (translation-unit ?tu))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of definstances-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (comment ?comment)
+                        (instance-templates $?templates)))
+
+(defrule identify-definstances-constructs::create-definstances-construct:active-only
+         (declare (salience 1))
+         (object (is-a expression)
+                 (contents definstances 
+                           ?name
+                           active
+                           $?templates)
+                 (name ?expr)
+                 (parent ?tu)
+                 (translation-unit ?tu))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of definstances-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (do-active-make-instance TRUE)
+                        (title ?name)
+                        (comment "")
+                        (instance-templates $?templates)))
+
+(defrule identify-definstances-constructs::create-definstances-construct
+         (object (is-a expression)
+                 (contents definstances 
+                           ?name
+                           $?templates)
+                 (name ?expr)
+                 (parent ?tu)
+                 (translation-unit ?tu))
+         =>
+         (unmake-instance ?expr)
+         (make-instance ?expr of definstances-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (title ?name)
+                        (comment "")
+                        (instance-templates $?templates)))
+
+
 ; ----
 ; [x] form defmodule constructs
 (defmodule identify-defmodule-constructs
@@ -526,12 +621,8 @@
 
 ; in a later pass we need to connect deffacts up to the deftemplates and such
 ; ----
-; [ ] deftemplate construct
+; [x] deftemplate construct
 ; ----
-
-
-
-
 (defmodule identify-deftemplate-constructs
            (import clips-common
                    ?ALL))
@@ -622,13 +713,7 @@
            (import clips-common
                    ?ALL))
 ; ----
-; [ ] definstances construct
-; ----
-(defmodule identify-definstances-constructs
-           (import clips-common
-                   ?ALL))
-; ----
-; [ ] defmessage-handler construct
+; [x] defmessage-handler construct
 ; ----
 
 (defmodule identify-defmessage-handler-constructs
