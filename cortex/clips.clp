@@ -73,7 +73,6 @@
         (storage shared)
         (default export)))
 
-
 ; ----
 (defmodule identify-defmodule-constructs
            (import clips-common
@@ -128,6 +127,24 @@
                         (parent ?p)
                         (translation-unit ?tu)
                         (port-item ?contents)))
+(defrule identify-defmodule-constructs::identify-import-specification
+         (object (is-a defmodule-construct)
+                 (port-specifications $? ?target $?))
+         (object (is-a expression)
+                 (name ?target)
+                 (parent ?p)
+                 (translation-unit ?tu)
+                 (contents import
+                           ?module-name
+                           $?contents))
+         =>
+         (unmake-instance ?target)
+         (make-instance ?target of import-specification
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (module-name ?module-name)
+                        (port-item ?contents)))
+
 
 ; ----
 (defmodule clips
