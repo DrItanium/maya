@@ -223,6 +223,69 @@
          (modify-instance ?q
                           (parent ?intermediary)))
 
+; ----
+; [ ] deffunction construct
+; ----
+(defclass clips-common::deffunction-construct
+  (is-a titled-construct)
+  (slot parameters
+        (type INSTANCE)
+        (default ?NONE))
+  (multislot actions
+             (default ?NONE)))
+(defclass clips-common::deffunction-arguments
+  (is-a has-parent
+        associated-with-translation-unit)
+
+  (multislot singlefield-arguments
+             (default ?NONE))
+  (multislot multifield-argument
+             (cardinality 0 1)
+             (default ?NONE)))
+; ----
+(defmodule identify-deffunction-constructs
+           (import clips-common
+                   ?ALL))
+(defrule identify-deffunction-constructs::found-deffunction-full
+         (declare (salience 2))
+         ?q <- (object (is-a expression)
+                       (contents deffunction 
+                                 ?name
+                                 ?comment&:(stringp ?comment)
+                                 ?args
+                                 $?actions)
+                       (name ?expr)
+                       (parent ?tu)
+                       (translation-unit ?tu))
+         =>
+         (unmake-instance ?q)
+         (make-instance ?expr of deffunction-construct
+                        (comment ?comment)
+                        (title ?name)
+                        (translation-unit ?tu)
+                        (parent ?tu)
+                        (parameters ?args)
+                        (actions $?actions)))
+
+(defrule identify-deffunction-constructs::found-deffunction-no-doc-string
+         ?q <- (object (is-a expression)
+                       (contents deffunction 
+                                 ?name
+                                 ?args
+                                 $?actions)
+                       (name ?expr)
+                       (parent ?tu)
+                       (translation-unit ?tu))
+         =>
+         (unmake-instance ?q)
+         (make-instance ?expr of deffunction-construct
+                        (comment "")
+                        (title ?name)
+                        (translation-unit ?tu)
+                        (parent ?tu)
+                        (parameters ?args)
+                        (actions $?actions)))
+
 
 ; ----
 (defmodule clips
@@ -249,6 +312,7 @@
                                        variable-identification
                                        identify-defmodule-constructs
                                        identify-defglobal-constructs
+                                       identify-deffunction-constructs
                                        finish-translation-unit-processing))
 
 
