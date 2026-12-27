@@ -235,6 +235,28 @@
 (defmodule identify-defmethod-constructs
            (import clips-common
                    ?ALL))
+(defrule identify-defmethod-constructs::create-parameter-restriction:create-specific-parameter-restriction
+         (object (is-a defmethod-construct)
+                 (parameters ?params))
+         (object (is-a expression)
+                 (name ?params)
+                 (contents $? ?target $?))
+         (object (is-a expression)
+                 (name ?target)
+                 (parent ?p)
+                 (translation-unit ?tu)
+                 (contents ?var
+                           $?rest))
+         (object (is-a variable)
+                 (name ?var))
+         =>
+         (unmake-instance ?target)
+         (make-instance ?target of parameter-restriction
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (target-variable ?var)
+                        ; @todo implement support for differentiating between types and the query expression
+                        (rest $?rest)))
 
 (defrule identify-defmethod-constructs::create-defmethod-declaration
          (object (is-a expression)
