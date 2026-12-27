@@ -249,6 +249,7 @@
   (multislot multifield-argument
              (cardinality 0 1)
              (default ?NONE)))
+
 ; ----
 (defmodule identify-deffunction-constructs
            (import clips-common
@@ -334,7 +335,7 @@
                         (singlefield-arguments)
                         (multifield-argument)))
 ; ----
-; [ ] defgeneric construct
+; [x] defgeneric construct
 ; ----
 (defclass clips-common::defgeneric-construct
   (is-a titled-construct))
@@ -376,7 +377,7 @@
 
 
 ; ----
-; [ ] common rules to decompose titles
+; [x] common rules to decompose titles
 ; ----
 (defmodule decompose-titles
            (import clips-common
@@ -397,7 +398,77 @@
 
          (modify-instance ?obj
                           (decomposed-title ?fields)))
+; ----
+; [ ] deffacts construct
+; ----
+(defclass clips-common::deffacts-construct
+  (is-a titled-construct)
+  (multislot patterns
+             (default ?NONE)))
+(defclass clips-common::rhs-pattern
+  (is-a has-parent
+        associated-with-translation-unit)
+  (slot first
+        (type SYMBOL)
+        (default ?NONE))
+  (multislot rest))
+             
+(defmodule identify-deffacts-constructs
+           (import clips-common
+                   ?ALL))
 
+(defrule identify-deffacts-constructs::make-deffacts-construct:full
+         (declare (salience 1))
+         ?e <- (object (is-a expression)
+                       (parent ?tu)
+                       (translation-unit ?tu)
+                       (name ?expr)
+                       (contents deffacts
+                                 ?name
+                                 ?comment&:(stringp ?comment)
+                                 $?patterns))
+         =>
+         (unmake-instance ?e)
+         (make-instance ?expr of deffacts-construct
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (patterns $?patterns)
+                        (comment ?comment)))
+
+(defrule identify-deffacts-constructs::make-deffacts-construct
+         ?e <- (object (is-a expression)
+                       (parent ?tu)
+                       (translation-unit ?tu)
+                       (name ?expr)
+                       (contents deffacts
+                                 ?name
+                                 $?patterns))
+         =>
+         (unmake-instance ?e)
+         (make-instance ?expr of deffacts-construct
+                        (title ?name)
+                        (parent ?tu)
+                        (translation-unit ?tu)
+                        (patterns $?patterns)
+                        (comment "")))
+
+(defrule identify-deffacts-constructs::make-rhs-pattern
+         (object (is-a deffacts-construct)
+                 (patterns $? ?rhs $?))
+         (object (is-a expression)
+                 (name ?rhs)
+                 (parent ?p)
+                 (translation-unit ?tu)
+                 (contents ?first $?rest))
+         =>
+         (unmake-instance ?rhs)
+         (make-instance ?rhs of rhs-pattern
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (first ?first)
+                        (rest $?rest)))
+
+; in a later pass we need to connect deffacts up to the deftemplates and such
 ; ----
 (defmodule clips
            "top-level clips module that is used for parsing functionality"
@@ -425,6 +496,7 @@
                                        identify-defglobal-constructs
                                        identify-deffunction-constructs
                                        identify-defgeneric-constructs
+                                       identify-deffacts-constructs
                                        decompose-titles
                                        finish-translation-unit-processing))
 
