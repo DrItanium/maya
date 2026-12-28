@@ -69,8 +69,9 @@ The type vocabulary and mechanics for declaring aliases and resolving type names
 source-type identities remain open. An alias denotes its resolved canonical type; different
 spellings may denote the same type, but matching register footprints alone do not.
 Cross-unit function declarations compare these identities, not textual names. Function types
-are structurally equivalent when their resolved parameter types, transport, result type
-(or `void`), and fixed return footprint match; function identity remains distinct.
+are structurally equivalent when their resolved fixed parameter types, optional final
+wildcard element type, transport, result type (or `void`), and fixed return footprint
+match; function identity remains distinct.
 The result declaration is `(result <source-type-or-void> [<register-count>])`; other type
 designators and remaining declaration details are open. Other compatibility and proof
 mechanics, and cross-unit linkage, remain open.

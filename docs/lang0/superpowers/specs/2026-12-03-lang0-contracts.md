@@ -900,7 +900,8 @@ string or substituting a non-string value is a source error. The count is option
 `void` and `VOID` both imply zero, while a value type implies its fixed count. A supplied count
 must agree with the type. Each parameter has one bare source-type designator after its variable,
 as in `(?value <source-type>)`, without an enclosing `(type ...)` restriction form.
-The type-designator vocabulary and remaining parameter-list syntax remain open.
+The type-designator vocabulary and remaining parameter-list syntax remain open, except for
+the final typed wildcard parameter described below.
 An `extern-routine` uses the same header, including the required documentation string, without
 a body to declare an external function; an empty `routine` is not an external declaration.
 Its documentation string is independent of the corresponding `routine` string. Different
@@ -935,19 +936,31 @@ value back requires the caller to explicitly bind a returned updated value. This
 identity, not a mandatory copy of underlying memory or a physical register allocation. If a
 parameter holds an address, an explicit store through it can change shared memory; an explicit
 update to a mutable global also remains visible to the caller. Call arguments' observable effects
-follow the existing left-to-right rule. An ordinary call supplies exactly one argument expression
-for each declared parameter; mismatched counts are invalid. An argument expression supplies one
-value, subject to the parameter's still-open value-kind compatibility rules. Using `$?name` as an
-argument does not expand its current multifield value into multiple arguments, nor does passing a
-fixed-width wide value expand it into word arguments; neither spelling is an implicit conversion.
-Whether lang0 later provides an explicit expansion operation for multifields or wide values is a
-separate question. Variadic parameters, including a possible final multifield parameter and how it
-would receive excess arguments, are deferred without a source form or contract.
+follow the existing left-to-right rule. A call supplies exactly one expression for each fixed
+parameter. A function may declare one final typed wildcard parameter, schematically
+`($?rest <32-bit-source-type>)`, after all fixed parameters. Nothing may follow it in the
+parameter list; another wildcard or any subsequent fixed parameter is a source error. Such a
+call supplies at least the fixed arguments and may supply zero or more additional expressions,
+each yielding a value of the wildcard's declared 32-bit source type. Without a wildcard,
+extra or missing arguments are invalid. The wildcard becomes a callee-local multifield of
+these word values; `?rest` and `$?rest` name the same binding, without spelling alone
+converting another value into a multifield. The exact type-designator spelling remains open.
 
-**Direction established for argument transport:** Register placement begins at `g0` and uses at
-most `g0`–`g11` in source parameter order, without inserting alignment padding or reordering
-arguments to align later ones. Each argument needing one word or less occupies one register,
-including types smaller than a word: subword values are not packed together.
+Each expression still supplies one argument, not an implicit expansion: passing an existing
+`$?name` supplies one multifield value, and a fixed-width wide value supplies one wide value.
+An ordinary fixed parameter accepting a multifield receives a two-word pointer/count
+descriptor as one argument, in consecutive argument registers or consecutive wildcard-block
+slots under the same placement rule as other two-word values. The count is in full 32-bit
+words; zero makes the pointer irrelevant. Passing the captured wildcard this way copies its
+descriptor, not its elements, and does not splice those elements into a callee's wildcard.
+An explicit expansion operation for multifields or wide values remains a separate design.
+The descriptor's storage must remain available while a receiving call uses it; rules for
+escaping a borrowed wildcard descriptor beyond its source invocation remain open.
+
+**Direction established for argument transport:** Fixed-parameter placement begins at `g0`
+and uses at most `g0`–`g11` in source order, without inserting alignment padding or reordering.
+Each fixed argument needing one word or less occupies one register, including types smaller
+than a word: subword values are not packed together.
 Two-word values occupy two consecutive registers; an even base (`g0`, `g2`, `g4`, `g6`, `g8`, or
 `g10`) is preferred for performance but not required. Three- and four-word values occupy three
 or four consecutive registers; bases divisible by four (`g0`, `g4`, or `g8`) are preferred but
@@ -962,6 +975,23 @@ Direct and indirect calls use this same sequential placement; neither declaratio
 site can request a different layout or an adapter. Remaining runtime argument-expression code
 stays in written order.
 
+If the next fixed argument would cross `g11`, leave any remaining register slots unused
+and put that entire argument and every later fixed argument in the **wildcard** block.
+No argument is split between registers and memory. Every argument supplied to the final
+`$?rest` parameter goes into the same block, even if fixed arguments left free registers.
+The caller passes the block's 16-byte-aligned base in `g12` and its total occupied length
+in `g13`, measured in full 32-bit words, not in source arguments or bytes. Spilled fixed
+arguments come first, then the variadic words. Each subword fixed argument in the block
+has its own full 32-bit slot; each wide fixed argument occupies consecutive slots matching
+its register footprint. There is no inter-argument padding. The callee knows the fixed
+spill footprint from its parameter types, locates the wildcard tail after those slots,
+and obtains its number of elements by subtracting those fixed spill words from `g13`.
+When no slots are occupied, the caller sets `g13` to zero and the callee ignores `g12`.
+The block remains available for the duration of the call. Crossing a preferred memory
+alignment boundary may cost performance but does not change placement or make the call
+invalid. Report a fixed-argument spill at the call site; an intentional variadic tail
+alone is not a spill diagnostic.
+
 **Direction established for body-known call elimination:** A call to a known routine may be
 inlined, including eliminating the call when its available body only constructs a value, if
 the replacement preserves the actual target, source result type, argument and body evaluation
@@ -973,19 +1003,20 @@ of one 128-bit ordinal from four words, not an implicit numeric conversion or a 
 the calling convention at any remaining routine boundary. A bodyless `extern-routine`
 declaration alone supplies no proof that this replacement is valid.
 
-Argument transport is determined by the common sequential-register or all-stack rule and the
-parameters' widths. An `extern-routine` exposes this contract when the body is unavailable;
-a callable function value preserves it. Its source value is an opaque 32-bit one-register value,
-not a source-visible machine address; its physical encoding remains open. An indirect call must
-have one known compatible transport contract across its possible callees before lowering; it
-does not select an alternate placement or install an adapter at runtime. How transport
-compatibility is established and checked remains open.
+Argument transport is determined by the common register-prefix/wildcard-block rule and the
+parameters' widths and optional final wildcard type. An `extern-routine` exposes this contract
+when the body is unavailable; a callable function value preserves it. Its source value is an
+opaque 32-bit one-register value, not a source-visible machine address; its physical encoding
+remains open. An indirect call must have one known compatible transport contract across its
+possible callees before lowering; it does not select an alternate placement or install an
+adapter at runtime. How transport compatibility is established and checked remains open.
 
 **Direction established for first-class function types:** Source type grammar provides a
-signature-bearing type for a function value, carrying its declared parameter restrictions,
-argument transport, source result type (or `void`), and fixed return footprint. The type's
-spelling remains open. These types are structurally equivalent when their resolved
-parameter types in order, their fixed argument transport, source result type (or `void`),
+signature-bearing type for a function value, carrying its fixed parameter restrictions,
+optional final wildcard element type, argument transport, source result type (or `void`),
+and fixed return footprint. The type's spelling remains open. These types are
+structurally equivalent when their resolved fixed parameter types in order, presence and
+element type of a final wildcard, fixed argument transport, source result type (or `void`),
 and fixed return footprint match. Parameter variable names do not distinguish function
 types; no custom register mapping distinguishes them. An eligible function value
 occupies one opaque 32-bit register, independently of the return footprint of the
@@ -1002,7 +1033,8 @@ invocation, the actual retained callee accepts the actual value of each correspo
 The proof may use correlations between the retained callee and arguments; impossible
 combinations need not be accepted. A nonempty intersection of restrictions alone does
 not prove the call safe. One representation per argument and one transport contract
-must work at the site, including fixed register placement or stack-block field placement. All
+must work at the site, including fixed register placement and wildcard-block slot placement.
+Whether each possible callee accepts the same variable-length tail must also be proven. All
 possible retained callees must declare the same source result type (or all `void`) and fixed
 return-register footprint, even when the call result is ignored. Equal footprints do not make
 different source types interchangeable; a later view or conversion cannot repair the call-site
@@ -1028,83 +1060,27 @@ site, not at the earlier bindings. The same local may be called at separate site
 individually established common contracts. This does not waive declared parameter restrictions or
 other independent assignment errors, and it prescribes no particular proof algorithm.
 
-If the arguments cannot all fit in `g0`–`g11`, the caller puts **all** arguments in a stack
-argument block and passes its pointer in `g0`. The fallback does not mix a register-passed prefix
-with stack-passed remaining arguments. The cutoff counts registers needed for argument values,
-not source arguments; misalignment alone does not force the stack fallback. `g0` carries the block
-pointer on entry to a stack-based call; its separate return-register role applies after the call
-returns. Emit a call-site diagnostic when this all-stack fallback is selected; it is not a source
-error, and the diagnostic must make clear that no arguments remain register-passed.
+**Calling-convention worked placements:** Each width is one fixed source argument, not a
+number of separate arguments. `byte` and `short` each take one register or one 32-bit block
+slot; `3` and `4` denote three- and four-word values. Block offsets are in 32-bit slots
+from the address in `g12`; `g13` is the number of occupied slots.
 
-**Calling-convention worked placements:** The lists below give parameter widths in source order;
-each entry is one source argument, not a sequence of separate word arguments. A `byte` or `short`
-still uses one register when passed by register; `3` and `4` denote three- and four-word values.
-All placements follow the same sequential rule, with no hidden alignment gap or reordering.
-
-| Argument widths in source order | Register words | Transport | Diagnostic |
+| Fixed widths in source order | `g0`–`g11` fixed prefix | `g12` block and `g13` | Diagnostic |
 | --- | --- | --- | --- |
-| `1, 3, 1` | 5 | `g0`; `g1`–`g3`; `g4` | Performance warning: triple begins at `g1`, not `g0` or `g4`. |
-| `1, 4` | 5 | `g0`; `g1`–`g4` | Performance warning: quad begins at `g1`; no automatic gap before it. |
-| `4, 4, 4` | 12 | `g0`–`g3`; `g4`–`g7`; `g8`–`g11` | No alignment or fallback diagnostic. |
-| `1, 3, 4, 4` | 12 | `g0`; `g1`–`g3`; `g4`–`g7`; `g8`–`g11` | Performance warning for the triple; exactly 12 words still fit. |
-| `1, 3, 4, 4, 1` | 13 | All arguments in one stack block; `g0` carries its pointer. | Call-site all-stack diagnostic; no register-passed prefix. |
-| `byte, short, 3, 4` | 9 | `g0`; `g1`; `g2`–`g4`; `g5`–`g8` | Performance warnings for the triple and quad; subwords are not packed. |
+| `1, 3, 1` | `g0`; `g1`–`g3`; `g4` | Empty; `g13 = 0` | Performance warning: triple begins at `g1`. |
+| `4, 4, 4` | `g0`–`g3`; `g4`–`g7`; `g8`–`g11` | Empty; `g13 = 0` | None. |
+| `1, 3, 4, 4, 1` | `g0`; `g1`–`g3`; `g4`–`g7`; `g8`–`g11` | Fifth argument at slot 0; `g13 = 1` | Triple alignment warning; fixed spill diagnostic. |
+| `4, 4, 2, 3, 1` | `g0`–`g3`; `g4`–`g7`; `g8`–`g9`; `g10`–`g11` unused | Triple at slots 0–2, word at slot 3; `g13 = 4` | Fixed spill diagnostic; no argument split. |
+| `byte, short, 3, 4` | `g0`; `g1`; `g2`–`g4`; `g5`–`g8` | Empty; `g13 = 0` | Triple and quad alignment warnings. |
 
-These register-path warnings do not make a call invalid or force stack transport by themselves.
-In the 13-word case there is no partial register assignment: even arguments that would have fit
-earlier in the sequence move to the stack block. The all-stack diagnostic replaces any hypothetical
-warning about an unaligned wide *register* argument in that case. The stack block's separate field
-alignments and padding rules below apply instead; no source-level argument is expanded into words.
-
-**Working stack-block direction:** The caller builds the argument block in parameter order, and
-`g0` points to its 16-byte-aligned base. Each byte argument occupies a 1-byte field, aligned to a
-byte; each short argument occupies a 2-byte field starting on a 2-byte boundary. One-word values
-start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- or four-word values
-on 16-byte boundaries. The compiler inserts padding between values as needed while preserving
-parameter order. This differs from the register path, where it does not silently pad or rearrange
-arguments to obtain preferred alignment. The i960 has separate byte and short memory accesses,
-including signed narrow loads; adjacent narrow fields are still independent arguments even when
-they occupy the same 4-byte memory region, not a single packed register value. This does not
-settle source signedness or type-restriction grammar. Unaligned wide memory accesses are possible,
-but crossing a 16-byte boundary can cost time. A misaligned 16-bit access can span two 16-bit bus
-quantities on 16-bit-bus variants. The stack alignment rule avoids these costs; neither
-misalignment is a new source error. Padding contents are unspecified by default: the caller need
-not initialize padding, and callee parameter access reads only the corresponding argument field.
-This does not specify an optional padding-initialization mechanism.
-
-**Worked all-stack field offsets:** In the two sequences below, each entry is one argument in
-parameter order. `byte` and `short` occupy one register word apiece when testing the cutoff;
-`1` through `4` denote values of that many register words. Each sequence needs 13 register
-words, so every argument uses the stack block and `g0` carries its pointer. Starts, occupied
-bytes, and padding are offsets from that block's 16-byte-aligned base; `—` means no padding
-before the field.
-
-For the `1, 3, 4, 4, 1` sequence from the calling-convention placements above:
-
-| Argument | Padding before (byte offsets) | Field start | Occupied byte offsets |
-| --- | --- | --- | --- |
-| 1 (`1`) | — | 0 | 0–3 |
-| 2 (`3`) | 4–15 | 16 | 16–27 |
-| 3 (`4`) | 28–31 | 32 | 32–47 |
-| 4 (`4`) | — | 48 | 48–63 |
-| 5 (`1`) | — | 64 | 64–67 |
-
-For a `byte, short, byte, 2, 3, 4, 1` sequence:
-
-| Argument | Padding before (byte offsets) | Field start | Occupied byte offsets |
-| --- | --- | --- | --- |
-| 1 (`byte`) | — | 0 | 0 |
-| 2 (`short`) | 1 | 2 | 2–3 |
-| 3 (`byte`) | — | 4 | 4 |
-| 4 (`2`) | 5–7 | 8 | 8–15 |
-| 5 (`3`) | — | 16 | 16–27 |
-| 6 (`4`) | 28–31 | 32 | 32–47 |
-| 7 (`1`) | — | 48 | 48–51 |
-
-The first byte and short in the second sequence occupy separate fields within the same
-four-byte memory region, not one packed register argument; byte offset 1 is padding.
-These examples specify only field positions and intervening padding, not a final block size,
-tail-padding rule, or initialized padding contents.
+With fixed widths `4, 4, 2, 3, 1`, a final typed `$?rest` and two additional word
+arguments yield slots 0–2 for the spilled triple, slot 3 for the spilled word, and
+slots 4–5 for the variadic words. Thus `g13 = 6`, and the callee obtains a two-element
+multifield after its four fixed spill words. With no fixed spill and two variadic words,
+they start at slots 0–1 regardless of the number of unused `g0`–`g11` registers.
+Adjacent narrow fixed arguments in the block each receive a distinct full word slot;
+neither memory padding nor packing changes `g13`. Word-slot contents outside a narrow
+argument's own value are unspecified. These warnings do not make a call invalid.
 
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
 type of argument value it accepts after its variable name; the compiler/interpreter does not infer
@@ -1113,9 +1089,9 @@ fixed-width wide value, its restriction identifies the accepted width. A wide va
 multifield remain different kinds regardless of `?name` or `$?name` spelling. Type restrictions
 in CLIPS functions and methods motivate the source direction, but this restriction is a bare
 source-type designator after the variable name; its accepted type vocabulary and inner type
-grammar remain open. At a call, each argument must meet its
-corresponding parameter's declared restriction; the variable token's spelling does not imply
-conversion or expansion.
+grammar remain open. At a call, each fixed argument must meet its corresponding restriction and
+each additional argument must meet the wildcard's declared 32-bit restriction; variable
+spelling does not imply conversion or expansion.
 Initially, one parameter restriction admits exactly one source type. Differentiating functions
 by input argument types or return types is a possible future design, not present method overloading
 or permission for a restriction to admit multiple types.
@@ -1173,12 +1149,12 @@ address representation, and cross-unit connection remain open.
 **Still to settle:** Specify type-designator syntax and accepted type kinds, other individual
 type-to-footprint assignments, remaining type-compatibility rules, type-alias declaration
 and cross-unit identity-resolution and linkage mechanics, remaining activation-link lowering,
-stack-block details, other register preservation, proof mechanisms for indirect calls,
+wildcard-block lowering details, other register preservation, proof mechanisms for indirect calls,
 function-value lifetime and physical encoding, and details of dynamically selecting a callable
-value. Method overloading, variadic parameters, and explicit argument expansion remain separate
-deferred designs. The typed-value draft sketches viewing
-and conversion; their heads and operand orders are set, while target-type spellings and
-remaining accepted operands remain open.
+value. Other variadic element representations and explicit argument expansion remain separate
+deferred designs. The typed-value draft sketches viewing and conversion; their heads
+and operand orders are set, while target-type spellings and remaining accepted operands
+remain open.
 Target-first source evaluation does not force use of the machine `call` opcode or place the machine
 call before argument computations.
 
@@ -1195,10 +1171,11 @@ through the builtins and hardware-required uses are distinct from automatic allo
 does not alter the separate calling convention's argument and result registers.
 
 **Calling convention established:** An assembly caller of a lang0 routine and an assembly
-implementation exposed as a routine use the same sequential `g0`–`g11` argument transport or
-all-stack block pointer in `g0`, and the same declared return-register prefix in `g0`–`g3`.
-There is no per-routine assembly exception or call-site adapter. This does not decide other
-register preservation, assembly loading, or implicit nested-function activation-link lowering.
+implementation exposed as a routine use the same `g0`–`g11` fixed-argument prefix and
+`g12` wildcard-block pointer/`g13` word count, including a final typed variadic tail,
+and the same declared return-register prefix in `g0`–`g3`. There is no per-routine
+assembly exception or call-site adapter. This does not decide other register
+preservation, assembly loading, or implicit nested-function activation-link lowering.
 
 **Still to settle:** The precise builtin set and how either assembly path is assembled and loaded by
 an on-device interactive system.

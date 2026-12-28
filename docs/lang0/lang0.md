@@ -191,34 +191,39 @@ body-bearing forms remains open.
    source-level address, nor does a call require a programmer-written EFA item. Each parameter
    receives its argument value in a fresh callee-local binding; rebinding that parameter changes
    no caller binding. This does not prevent explicit updates to shared globals or memory through
-   a passed address. Ordinary calls require exactly one argument expression per declared
-   parameter: `$?name` does not splice a multifield; a wide value does not expand into word
-   arguments.
-   Variadic parameters, potentially represented by a trailing multifield variable, and any
-   explicit multifield or wide-value argument expansion need separate designs. Machine arguments
-   use global registers `g0`–`g11`. They start at `g0` in source order, without alignment
-   padding or reordering. A one-word or smaller argument takes one register; subword arguments
-   are not packed together. Two-, three-, and four-word arguments take consecutive registers.
-   Even bases for doubles and four-register-aligned bases for triples and quads are preferred for
-   performance, not required. An unaligned wide argument is valid but receives a performance
-   warning: after a word in `g0`, a triple uses `g1`–`g3` rather than being moved to `g4`–`g6`.
-   The next argument starts at `g4`; the convention never inserts an alignment gap or reorders
-   arguments. All direct and indirect register-passed calls use this placement without an alternate
-   layout or adapter.
-   Runtime argument-expression code remains in written order; register placement does not change
-   left-to-right evaluation. A wide value still counts as one source argument. If the arguments
-   do not fit in `g0`–`g11`, the caller uses a stack block for all of them and passes its pointer
-   in `g0`, with no register-passed prefix. The cutoff depends on register words, not the
-   number of source arguments. Report the all-stack fallback at the call site; it is not a source
-   error. `g0` points to a 16-byte-aligned block.
-   Arguments stay in parameter order. A byte argument uses a 1-byte field; a short argument uses
-   a 2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
-   two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
-   The compiler inserts padding as needed to avoid costly memory accesses across bus boundaries,
-   without padding the register path. Adjacent narrow fields remain separate arguments
-   even when they occupy the same 4-byte memory region; they are not packed into one register
-   value. Padding contents are unspecified by default; callers need not initialize them, and
-   parameter access uses only its own field.
+   a passed address. A routine or `extern-routine` may declare one final typed wildcard parameter,
+   schematically `($?rest <32-bit-source-type>)`; another parameter after it is an error.
+   Calls supply every fixed argument and then zero or more additional arguments of the
+   wildcard's declared 32-bit type. A routine without this parameter requires exactly
+   its fixed arguments. Each call argument expression supplies one value: `$?name` does
+   not splice a multifield, and a wide value does not expand into word arguments.
+   Passing a captured `$?rest` to a fixed multifield parameter sends a single two-word
+   pointer/count descriptor, not copies of or separate arguments for its elements.
+   Explicit argument expansion and other variadic element representations remain open.
+
+   Fixed machine arguments use global registers `g0`–`g11` from `g0` in source order,
+   without alignment padding or reordering. A one-word or smaller fixed argument takes
+   one register; subword arguments are not packed together. Two-, three-, and four-word
+   fixed arguments take consecutive registers. Even bases for doubles and four-register-aligned
+   bases for triples and quads are preferred for performance, not required. An unaligned wide
+   argument is valid but receives a performance warning: after a word in `g0`, a triple uses
+   `g1`–`g3` rather than being moved to `g4`–`g6`. The next argument starts at `g4`;
+   the convention never inserts an alignment gap or reorders arguments. If the next
+   fixed argument cannot fit wholly within `g0`–`g11`, that entire argument and all
+   later fixed arguments go into a block; any unused trailing register slots stay
+   unused. Every variadic argument also goes into the block, even
+   if registers remain free. The caller passes its 16-byte-aligned pointer in `g12`
+   and its occupied length in `g13` as a count of full 32-bit words. With no block
+   contents, `g13` is zero and `g12` is ignored. Spilled fixed arguments precede
+   variadic words, so the callee derives the variadic count by subtracting its
+   statically known fixed spill words. Each narrow fixed argument occupies one
+   32-bit slot; wide arguments occupy consecutive slots without inter-argument
+   padding. Crossing preferred memory alignment boundaries may cost performance,
+   but neither inserts padding nor invalidates the call. Report fixed-argument
+   spills at the call site; intentional variadic arguments alone do not trigger
+   that diagnostic. All direct and indirect calls use this one transport contract
+   without a layout adapter. Runtime argument-expression code remains in written
+   order; register placement does not change left-to-right evaluation.
 
    A call with a known actual target and available body may be inlined or eliminated when the
    replacement preserves its source result type, evaluation order, required runtime operations,
@@ -227,23 +232,25 @@ body-bearing forms remains open.
    already placed there. This does not promise a copy-free lowering in every context or permit
    such a substitution for a bodyless `extern-routine` on the strength of its signature alone.
 
-   Argument transport is fixed by parameter widths and the common register-or-all-stack rule.
-   An `extern-routine` exposes that contract when the body is unavailable, and a callable
-   function value preserves it. An indirect call must have one known compatible transport
-   contract across its possible callees before lowering; it cannot choose an alternate
-   placement or install an adapter at runtime. Remaining compatibility-checking mechanics
-   remain open.
+   Argument transport is fixed by parameter widths, an optional typed wildcard, and the
+   common register-prefix/wildcard-block rule. An `extern-routine` exposes that contract
+   when the body is unavailable, and a callable function value preserves it. An indirect
+   call must have one known compatible transport contract across its possible callees
+   before lowering; it cannot choose an alternate placement or install an adapter at
+   runtime. Remaining compatibility-checking mechanics remain open.
 
    Source type grammar provides a signature-bearing type for first-class function values. Its
-   signature records parameter restrictions, argument transport, declared source result type
-   (or `void`), and fixed return footprint. These function types are structurally equivalent
-   when their resolved parameter types in order, argument transport, source result type
-   (or `void`), and return footprint match; parameter variable names do not distinguish
-   types. Their spelling remains open. A first-class function value itself occupies one
-   opaque 32-bit register, independently of its function's return footprint; its bits are
-   not a source-visible raw code address. Its physical encoding and further lifetime
-   rules remain open. A nested function reading parent locals is ineligible as a
-   first-class value until a capture/lifetime contract exists; direct nested calls
+   signature records fixed parameter restrictions, optional wildcard element type,
+   argument transport, declared source result type (or `void`), and fixed return
+   footprint. These function types are structurally equivalent when their resolved
+   fixed parameter types in order, presence and element type of a final wildcard,
+   argument transport, source result type (or `void`), and return footprint match;
+   parameter variable names do not distinguish types. Their spelling remains open.
+   A first-class function value itself occupies one opaque 32-bit register, independently
+   of its function's return footprint; its bits are not a source-visible raw code address.
+   Its physical encoding and further lifetime rules remain open. A nested function
+   reading parent locals is ineligible as a first-class value until a capture/lifetime
+   contract exists; direct nested calls
    still use their implicit activation link.
 
    More generally, an indirect call requires one statically usable invocation contract across its
@@ -254,10 +261,11 @@ body-bearing forms remains open.
    argument values; impossible combinations need not be accepted. A nonempty overlap of
    restrictions alone is insufficient. Each argument needs one representation usable at
    the call site, and the call uses one transport contract, including fixed register placement
-   or stack-block fields, and one result contract. All possible retained callees must declare the
-   same source result type (or all declare `void`) and identical fixed return-register footprints,
-   even if the call's result is ignored. Equal footprints alone do not suffice, and a later view or
-   conversion cannot repair different result types at this site. It cannot select a callee-specific
+   and wildcard-block slots, and one result contract. All possible retained callees
+   must declare the same source result type (or all declare `void`) and identical
+   fixed return-register footprints, even if the call's result is ignored. Equal
+   footprints alone do not suffice, and a later view or conversion cannot repair
+   different result types at this site. It cannot select a callee-specific
    conversion, adapter, or result interpretation at runtime. Failure to establish this
    common contract before lowering is a source error at the call site, not a runtime signature
    choice. Each callable value preserves its own declared signature; the common invocation contract
@@ -520,7 +528,8 @@ The compiler's register allocator never assigns `g14`, `fp`, `rip`, `pfp`, or `s
 values or temporaries. This never-allocated set is exactly the set accessible through the
 [`get-register` and `set-register` builtins](BuiltinOperators.md#direct-register-manipulators);
 their explicit uses and the registers' hardware roles are not allocator assignments. The rule
-does not change the `g0`–`g11` argument and `g0`–`g3` result conventions.
+does not change the `g0`–`g11` fixed-argument prefix, `g12`/`g13` wildcard
+transport, or `g0`–`g3` result convention.
 
 7. **Per-instruction lang0 contracts:** For each supported i960 instruction or builtin, specify
    source operands, legal literal/register forms, result kind, CCR effects, control-flow edges,
@@ -675,10 +684,12 @@ does not change the `g0`–`g11` argument and `g0`–`g3` result conventions.
     including its assembler and loader, needs a separate architecture contract.
 
     Assembly that calls a lang0 routine or supplies a callable routine body follows the same
-    sequential `g0`–`g11` argument placement, all-stack fallback with the block pointer in `g0`,
-    and declared `g0`–`g3` return prefix. There is no alternate layout for assembly entry points
-    and no automatic calling-convention adapter. General register preservation, inline assembly
-    effects, and the implicit activation link for nested functions remain separate questions.
+    sequential `g0`–`g11` fixed-argument prefix, `g12` wildcard-block pointer and `g13`
+    occupied-word count, and declared `g0`–`g3` return prefix. A final typed variadic
+    parameter receives the tail after any spilled fixed words. There is no alternate layout
+    for assembly entry points and no automatic calling-convention adapter. General register
+    preservation, inline assembly effects, and the implicit activation link for nested
+    functions remain separate questions.
 
     Compiled and interpreted lang0 execution ensure i960 AC floating normalizing mode
     (bit 29) and all five floating-exception masks (bits 24–28) are enabled whenever

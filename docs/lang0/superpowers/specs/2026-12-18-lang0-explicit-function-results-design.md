@@ -21,8 +21,9 @@ documentation string is a source error. The count may be omitted for any result 
 `void`/`VOID` implies zero, and an admissible value type implies its fixed footprint. If
 supplied, the count must match that footprint; writing a matching count is valid even though it
 can be inferred. Each parameter has a bare source-type designator after its variable name,
-as in `(?value <source-type>)`; there is no enclosing `(type ...)` restriction form. The
-header has no argument-register layout declaration. A declaration with no body uses
+as in `(?value <source-type>)`; there is no enclosing `(type ...)` restriction form.
+A final typed `($?rest <32-bit-source-type>)` is permitted, with no later parameter.
+The header has no argument-register layout declaration. A declaration with no body uses
 `extern-routine` instead of `routine` and exposes the same header shape: `[name]`, required
 documentation string, result, and parameters. It has no executable body; an
 empty `routine` is not an external declaration. Type-designator spellings, remaining parameter-list
@@ -89,10 +90,11 @@ type spelling or equal register footprints. A type alias is transparent: it name
 canonical source type rather than establishing a new nominal type.
 Different spellings that resolve to the same type may match; identical spelling resolving
 to different types does not. Signature-bearing function types are structurally equivalent
-when their resolved parameter types in order, argument transport, source result type
-(or `void`), and fixed return footprint match. Parameter variable names do not distinguish
-the types; argument transport follows the same convention for all functions. This
-equivalence concerns types, not the identity of callable functions.
+when their resolved fixed parameter types in order, presence and element type of a
+final wildcard, argument transport, source result type (or `void`), and fixed return
+footprint match. Parameter variable names do not distinguish the types; argument
+transport follows the same convention for all functions. This equivalence concerns
+types, not the identity of callable functions.
 Alias declaration syntax, identity-resolution mechanics, and cross-unit linkage remain open.
 At an indirect call with more than one possible callee, the existing requirement for one usable
 site-specific result contract now requires the same declared source result type (or all `void`) and

@@ -94,16 +94,24 @@ the fixed lang0 calling convention; the routine cannot declare a different regis
 (routine [name] ; required INSTANCE_NAME token
          ?doc-string ; required string literal, including ""
          (result ?type) ; or (result ?type ?register-count)
-         ($?args) ; a list of nested expressions that goes (?name ?type) where ?type is a SYMBOL
+         ($?args) ; fixed (?name ?type) parameters, optionally ending in ($?rest ?word-type)
          $?body ; the actual contents of the function. Last expression returns its value (so remember to discard)
          )
 ```
 
 The result type determines the number of return registers, including zero for `void` or `VOID`,
 which are equivalent spellings. If a count is supplied, it must match the type's fixed footprint.
-Arguments use consecutive `g0`–`g11` registers in parameter order when they fit; otherwise all
-arguments use a stack block whose pointer is passed in `g0`. There is no per-routine
-argument-register layout declaration for either `routine` or `extern-routine`.
+Fixed arguments use consecutive `g0`–`g11` registers in parameter order, without
+splitting an argument that does not fit. Such an argument and later fixed arguments
+use consecutive 32-bit slots in the wildcard block. A final typed `$?rest` parameter
+captures zero or more additional arguments of its declared 32-bit source type; they
+always use that block, even when registers are free. No parameter may follow it.
+`g12` points to the 16-byte-aligned block, and `g13` counts all its occupied 32-bit
+words, including spilled fixed arguments. With zero words, `g13` is zero and `g12`
+is ignored. Passing `$?rest` as one ordinary multifield argument copies its
+two-word pointer/count descriptor into its fixed-argument location; it does not
+expand the elements. There is no per-routine argument-register layout declaration
+for either `routine` or `extern-routine`.
 
 The documentation string immediately follows the routine name. It is mandatory even when the
 routine needs no additional documentation: use `""` to state that intent explicitly. Omitting

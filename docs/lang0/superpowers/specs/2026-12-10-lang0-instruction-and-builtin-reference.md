@@ -171,14 +171,16 @@ rather than inferred for the whole catalog.
   The count is optional for any result type and, when supplied, must match the footprint
   inferred from that type. `VOID` and `void` are equivalent and imply zero return registers.
   Each parameter uses a bare source-type designator after its variable name, as in
-  `(?value <source-type>)`, without an enclosing `(type ...)` form. The header has no
-  argument-register layout declaration; type-designator vocabulary remains open.
-- **Contract:** All calls use the single register-or-all-stack convention below. A bodyless
-  `extern-routine` uses the same header, including a required documentation string, and exposes
-  the same result and argument transport contract; an empty `routine` is not an external
-  declaration. Remaining external-declaration details are open. The external string may differ
-  from the corresponding routine's string, including when one is `""`, without a declaration or
-  signature error.
+  `(?value <source-type>)`, without an enclosing `(type ...)` form. A final
+  `($?rest <32-bit-source-type>)` accepts zero or more words of that declared type;
+  nothing may follow it. The header has no argument-register layout declaration;
+  type-designator vocabulary remains open.
+- **Contract:** All calls use the single register-prefix/wildcard-block convention
+  below. A bodyless `extern-routine` uses the same header, including a required
+  documentation string, and exposes the same result and argument transport contract;
+  an empty `routine` is not an external declaration. Remaining external-declaration
+  details are open. The external string may differ from the corresponding routine's
+  string, including when one is `""`, without a declaration or signature error.
   A bodyless `extern-routine` supplies no implementation or effect guarantee. Its signature,
   name, and documentation string do not license replacing a call with an assumed result;
   optimization based on a later available implementation requires its actual behavior. A future
@@ -195,18 +197,21 @@ rather than inferred for the whole catalog.
   corresponding evaluated argument. `bind` or `replace-lane` on that parameter does not update the
   caller's binding. This does not prevent an explicit store through a passed address or an update
   to a shared mutable global. Argument effects follow the established left-to-right source order;
-  an ordinary call supplies exactly one argument expression for each declared parameter. `$?name`
-  does not expand a multifield into arguments, and a wide-value argument does not implicitly
-  expand into words. Variadic parameters and explicit expansion of multifield or wide-value
-  arguments are deferred. Machine arguments use at most `g0`–`g11`; they start at `g0` in
-  source order, without automatic alignment padding or reordering.
+  a call supplies exactly one argument expression per fixed parameter and, if there is
+  a final typed wildcard parameter, zero or more additional expressions of its declared
+  32-bit type. Without it, the fixed argument count is exact. Passing `$?name` as an
+  ordinary multifield argument copies one two-word pointer/count descriptor; it does
+  not expand its elements. A wide-value argument also remains one source argument.
+  Explicit expansion remains deferred. Fixed machine arguments use at most
+  `g0`–`g11`; they start at `g0` in source order, without automatic alignment
+  padding or reordering.
   One-word and subword values each take one register without packing; wide values take consecutive
   registers. Even bases for two-word values and four-register-aligned bases for three- and
   four-word values are preferred for performance, not required. An unaligned wide value is valid
   but receives a performance warning: after a word in `g0`, a triple may take `g1`–`g3`, rather
   than moving to `g4`–`g6`. The next word uses `g4`; a triple beginning at an aligned base
   leaves its fourth group slot for the next one-register argument. No alignment gaps or
-  reordering are introduced. All direct and indirect register-passed calls use this
+  reordering are introduced. All direct and indirect calls use this
   sequential placement without an alternate layout or adapter. Runtime argument-expression
   code remains in written order; register location does not change evaluation order.
   When the actual target and body are known, the compiler may inline the call or omit its
@@ -215,29 +220,28 @@ rather than inferred for the whole catalog.
   consecutive word parameters can reuse their `g0`–`g3` argument values as `g0`–`g3` result
   lanes when already in place; another context may require moves. This does not make
   a bodyless `extern-routine` transparent or change the calling convention.
-  If the arguments do not fit in `g0`–`g11`, the caller puts all arguments in a stack block
-  and passes its pointer in `g0`; no register-passed argument prefix accompanies it. This
-  concerns machine transport, not expansion of one wide value into multiple source arguments.
-  The all-stack call gets a call-site diagnostic, not an error.
-  `g0` points to a 16-byte-aligned block. In parameter order, each byte argument uses a 1-byte
-  field, and each short argument uses a 2-byte field starting on a 2-byte boundary.
-  One-word values start on 4-byte boundaries, two-word values on 8-byte boundaries, and three- and
-  four-word values on 16-byte boundaries. The compiler pads as needed to avoid costly boundary
-  crossings; it does not apply that rule to register arguments. Adjacent narrow fields remain
-  separate arguments even within the same 4-byte memory region, not one packed register value.
-  Padding contents are unspecified by default; callers need not initialize them, and parameter
-  access uses only its own field.
+  If a fixed argument would cross `g11`, the whole argument and all subsequent
+  fixed arguments use the wildcard block; any remaining register slots stay unused.
+  All variadic arguments use the block even when fixed arguments leave registers free.
+  `g12` points to its 16-byte-aligned base, and `g13` counts its occupied 32-bit slots.
+  The spilled fixed slots precede variadic words, whose number the callee derives by
+  subtracting its statically known fixed spill count. When empty, `g13` is zero and
+  `g12` is ignored. Narrow fixed arguments each use one full word slot, while wide
+  fixed arguments occupy consecutive slots without alignment padding or splitting.
+  Crossing a preferred memory boundary can cost performance but is valid. A fixed
+  spill gets a call-site diagnostic, not an error; a variadic tail alone does not.
 
-  Argument transport follows the single sequential-register or all-stack convention
-  determined by parameter widths. An `extern-routine` exposes that contract when the body is
-  unavailable, and a callable function value preserves it.
+  Argument transport follows the single register-prefix/wildcard-block convention
+  determined by fixed widths and any typed wildcard. An `extern-routine` exposes it
+  when the body is unavailable, and a callable function value preserves it.
   An indirect call must have one known compatible transport contract across its possible
   callees before lowering; it does not choose a layout or install an adapter at runtime.
   Remaining compatibility-checking mechanics remain open.
   Source type grammar provides a signature-bearing type for a first-class function value: it
-  records parameter restrictions, transport, declared source result type (or `void`), and fixed
-  return footprint. Such types are structurally equivalent when these resolved signature
-  components match, independently of parameter variable names or function identity.
+  records fixed parameter restrictions, any final typed wildcard element type, transport,
+  declared source result type (or `void`), and fixed return footprint. Such types are
+  structurally equivalent when these resolved signature components match,
+  independently of parameter variable names or function identity.
   An eligible function value occupies one opaque 32-bit register independently of its
   function's return footprint; it is not a source-visible machine code address.
   Nested functions reading parent locals are not first-class values until a capture
@@ -251,12 +255,13 @@ rather than inferred for the whole catalog.
   actual retained callee; the proof may use correlations and need not accept
   unreachable callee–argument combinations. Overlap alone does not suffice. Each
   argument needs one representation usable at the site; the caller uses one
-  transport contract, including fixed register placement or stack-block fields, and one usable
-  result contract, without callee-specific conversion, adapter, or result interpretation. Failure to
-  establish this contract is a source error at the call site. Each callable value preserves
-  its declared signature; the common contract is site-specific. Every possible retained callee
-  must declare the same source result type (or all `void`) and return footprint, even when the call
-  result is ignored. Equal footprints do not suffice for different types; a later view or conversion
+  transport contract, including fixed register placement and wildcard-block slots,
+  and one usable result contract, without callee-specific conversion, adapter, or
+  result interpretation. Failure to establish this contract is a source error at the
+  call site. Each callable value preserves its declared signature; the common contract
+  is site-specific. Every possible retained callee must declare the same source result
+  type (or all `void`) and return footprint, even when the call result is ignored.
+  Equal footprints do not suffice for different types; a later view or conversion
   cannot repair this mismatch. Cross-unit function declarations compare resolved canonical
   source-type identity, not text or register footprint alone. Aliases are transparent
   to canonical identity; alias declaration and resolution mechanics, other

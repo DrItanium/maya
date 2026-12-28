@@ -181,7 +181,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   `(result <source-type-or-void> [<register-count>])` declaration and parameter list. The
   string may be `""` to explicitly say the routine needs no additional documentation; omission
   is a source error. Each parameter has a bare source-type designator after its variable,
-  as in `(?value <source-type>)`. The header has no custom register-placement declaration.
+  as in `(?value <source-type>)`. A final typed `($?rest <32-bit-source-type>)`
+  parameter captures zero or more extra words; a subsequent parameter is invalid.
+  The header has no custom register-placement declaration.
   An `extern-routine` uses the same required header fields, including a documentation
   string, without a body. Its string may differ from the matching routine's string,
   including when one is `""`; this does not invalidate the declaration. The final form's
@@ -231,19 +233,23 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   that binding, not the caller's binding, as already specified for `replace-lane` on a wide-valued
   parameter. An explicit store through a passed address or update to a mutable global can still
   affect shared state. The compiler/interpreter chooses i960 `call` or `callx` internally; call
-  target and lowering rules are detailed in the contracts. Ordinary calls supply one argument
-  expression per declared parameter, with no implicit multifield or wide-value expansion.
-  Machine argument placement uses at most `g0`–`g11`. It begins at `g0` in source order,
-  without alignment padding or reordering. A one-word or smaller value takes one register,
-  without subword packing; two-, three-, and four-word values take consecutive registers. Even
-  bases for double words and four-register-aligned bases for triple and quad words are preferred
-  for performance, not required for valid placement. An unaligned wide value produces a
+  target and lowering rules are detailed in the contracts. Calls supply one expression
+  per fixed parameter, plus zero or more expressions of the declared 32-bit type for
+  a final wildcard. Without that parameter, the fixed argument count is exact. A
+  captured `$?rest` passed to a fixed multifield parameter is one two-word pointer/count
+  descriptor, not an implicit expansion; a wide value is likewise one argument.
+  Fixed machine argument placement uses at most `g0`–`g11`. It begins at `g0` in
+  source order, without alignment padding or reordering. A one-word or smaller fixed
+  value takes one register, without subword packing; two-, three-, and four-word
+  fixed values take consecutive registers. Even bases for double words and
+  four-register-aligned bases for triple and quad words are preferred for performance,
+  not required for valid placement. An unaligned wide value produces a
   performance warning; after a one-word argument in `g0`, a triple may use `g1`–`g3` rather than
   moving to `g4`–`g6`. The next one-register argument uses `g4`; a triple beginning at an aligned
   base occupies only three registers, so the following one-register argument uses its fourth group
   slot. The convention adds no alignment gaps.
-  All direct and indirect register-passed calls use this sequential placement; neither
-  a declaration nor a call site can choose another layout or request an adapter.
+  Direct and indirect calls use the same placement; neither a declaration nor a
+  call site can choose another layout or request an adapter.
   The compiler lays out remaining runtime argument-expression code in written order.
   Register location does not change left-to-right argument evaluation.
   A known routine body may be inlined or its machine call omitted when this preserves the
@@ -254,25 +260,26 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   and types do not prove that it performs this construction or has no effects.
   A future extension could add explicit, verifiable behavioral guarantees for such declarations;
   no such guarantee is available now.
-  If the arguments do not fit in `g0`–`g11`, the caller instead puts all of them in a stack
-  block and passes its pointer in `g0`, without a register-passed prefix. A multiword value still
-  counts as one source argument. A call-site diagnostic reports the all-stack fallback; it is
-  not an error. The block base in `g0` is 16-byte aligned. In parameter order, the
-  compiler pads as needed: each byte argument uses a 1-byte field; each short argument uses a
-  2-byte field starting on a 2-byte boundary. One-word values start on 4-byte boundaries,
-  two-word values on 8-byte boundaries, and three- and four-word values on 16-byte boundaries.
-  Unlike register placement, the all-stack path inserts padding to avoid costly accesses across bus
-  boundaries. Adjacent narrow fields remain separate arguments even within the same 4-byte memory
-  region; they are not packed into one register value. Padding contents are unspecified by default;
-  callers need not initialize them, and parameter access uses only its own field.
+  If a fixed argument would cross `g11`, it and every later fixed argument instead
+  occupy a block without splitting a value; free trailing registers remain unused.
+  Every variadic word also occupies the block, whether or not fixed arguments fill
+  the registers. `g12` points to its 16-byte-aligned base, and `g13` counts the
+  occupied 32-bit slots, including spilled fixed words before any variadic tail.
+  With zero occupied slots, `g13` is zero and `g12` is ignored. The callee knows
+  its spilled fixed footprint and subtracts it to find the number of captured words.
+  Each subword fixed argument gets a separate full word slot; wide fixed arguments
+  use consecutive slots, with no alignment padding or implicit expansion. Crossings
+  of preferred memory alignment boundaries may cost performance but are valid.
+  A fixed spill produces a call-site diagnostic; variadic words alone do not.
 
-  Argument transport follows one sequential-register or all-stack convention determined by
-  parameter widths. An `extern-routine` exposes that contract when the body is unavailable,
+  Argument transport follows one register-prefix/wildcard-block convention determined by
+  fixed widths and any final typed wildcard. An `extern-routine` exposes it without a body,
   and a callable function value preserves it. Source type grammar provides a signature-bearing
-  type for such values, recording parameter restrictions, transport, source result type (or
-  `void`), and fixed return footprint. Function types are structurally equivalent when those
-  resolved components match; aliases are transparent to canonical type identity. An eligible
-  function value itself occupies one opaque 32-bit register, not a source-visible code address.
+  type for such values, recording fixed parameter restrictions, optional wildcard element type,
+  transport, source result type (or `void`), and fixed return footprint. Function types are
+  structurally equivalent when those resolved components match; aliases are
+  transparent to canonical type identity. An eligible function value itself occupies
+  one opaque 32-bit register, not a source-visible code address.
   Its type spelling, physical encoding, and further lifetime rules remain open. An indirect call
   must have one known compatible transport contract across its possible callees before lowering;
   it does not choose a layout or install an adapter at runtime. How compatibility is established
@@ -284,8 +291,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   if, on every reachable invocation, the actual retained callee accepts each actual argument
   value. The proof may exploit correlations; impossible callee–argument combinations need
   not be accepted. Overlap alone does not suffice. Each argument needs one representation
-  usable at the site; one transport contract, including fixed register placement or stack-block
-  fields, and one usable result contract must work without callee-specific conversion, adapter,
+  usable at the site; one transport contract, including fixed register placement and wildcard
+  block slots, and one usable result contract must work without callee-specific conversion, adapter,
   or result interpretation. Failure to prove this before lowering is a source error
   at the call site. Each callable value preserves its own declared signature; the common
   contract is site-specific. Every possible retained callee must declare the same source
@@ -307,7 +314,7 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Declared parameter restrictions still apply to their bindings; this rule does not excuse
   independently invalid assignments.
 
-  Variadic parameters and explicit expansion require separate designs.
+  Other variadic element representations and explicit expansion require separate designs.
   Type-designator and remaining parameter-list grammar remain open. Each parameter explicitly
   declares its accepted type bare after its variable; a fixed-width wide-value restriction
   includes its width. Initially one parameter restriction admits exactly one source type.
