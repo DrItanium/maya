@@ -130,6 +130,7 @@
   (is-a titled-construct
         has-parameters
         has-actions))
+
 (defclass clips-common::function-arguments
   (is-a has-parent
         associated-with-translation-unit)
@@ -1099,6 +1100,7 @@
                         (actions $?actions))
          ; opt in and identify those arguments
          (focus identify-function-arguments))
+
 (defmodule identify-function-arguments
            (import clips-common
                    ?ALL))
@@ -1143,6 +1145,7 @@
                         (translation-unit ?tu)
                         (singlefield-arguments)
                         (multifield-argument)))
+
 ; ----
 ; [x] defgeneric construct
 ; ----
