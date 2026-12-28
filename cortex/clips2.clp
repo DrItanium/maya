@@ -29,10 +29,19 @@
            (import common
                    ?ALL)
            (export ?ALL))
-(defgeneric clips::parse-file
-            "given a file, parse the contents")
+(defclass clips::expression
+  (is-a container)
+  (slot translation-unit
+        (type INSTANCE
+              SYMBOL)
+        (visibility public)
+        (storage local)
+        (allowed-symbols FALSE)))
 (defclass clips::translation-unit
-  (is-a has-parent)
+  (is-a expression)
+  (slot translation-unit
+        (source composite)
+        (access initialize-only))
   (slot parent
         (source composite)
         (storage shared)
@@ -44,7 +53,15 @@
         (visibility public)
         (access initialize-only)
         (default ?NONE))
+  (slot permissions
+        (type STRING)
+        (access initialize-only)
+        (default-dynamic "r"))
   (slot valid
+        (type SYMBOL)
+        (allowed-symbols FALSE
+                         TRUE))
+  (slot is-open
         (type SYMBOL)
         (allowed-symbols FALSE
                          TRUE))
@@ -53,17 +70,52 @@
         (allowed-symbols CREATED
                          PROCESSING
                          ERROR
+                         INVALID
                          FINISHED))
-  (slot invalid-reason
-        (type LEXEME)
-        (default-dynamic FALSE))
   (multislot current-symbol)
+  (slot current-expression
+        (type INSTANCE
+              SYMBOL)
+        (allowed-symbols FALSE))
   (message-handler next primary)
-  (message-handler init after))
-                         
+  (message-handler init after)
+  (message-handler close primary)
+  (message-handler delete before))
 
-(defmethod clips::parse-file
-  ((?id SYMBOL)
-   (?path LEXEME))
+(defmessage-handler clips::translation-unit
+                    init after
+                    ()
+                    ; use the name of this class as the logical-name for the open-file command
+                    (bind ?result
+                          (open ?self:path
+                                (instance-name-to-symbol (instance-name ?self))
+                                ?self:permissions))
+                    (bind ?self:is-open
+                          ?result)
+                    (bind ?self:valid
+                          ?result)
+                    (bind ?self:status 
+                          (if ?result then CREATED else INVALID)))
+(defmessage-handler clips::translation-unit
+                    close primary
+                    ()
+                    (if ?self:is-open then
+                      (bind ?self:is-open
+                            FALSE)
+                      (close (instance-name-to-symbol (instance-name ?self)))))
+
+(defmessage-handler clips::translation-unit
+                    next primary
+                    ()
+                    (if ?self:is-open then
+                      (bind ?self:current-symbol
+                            (next-token (instance-name-to-symbol (instance-name ?self))))))
+
+(defmessage-handler clips::translation-unit
+                    delete before
+                    ()
+                    (send ?self
+                          close))
+
 
 
