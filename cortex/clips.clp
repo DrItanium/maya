@@ -1145,19 +1145,39 @@
                         (translation-unit ?tu)
                         (singlefield-arguments)
                         (multifield-argument)))
-(defrule identify-function-arguments::hoist-sf-variables-up
-         ?args <- (object (is-a function-arguments)
-                          (singlefield-arguments $?a 
-                                                 ?var 
-                                                 $?b))
+(deftemplate clips-common::parameter-variable-link
+             (slot parameter-variable
+                   (default ?NONE))
+             (slot action-variable
+                   (default ?NONE))
+             (slot variable-title
+                   (type SYMBOL)
+                   (default ?NONE)))
+(defrule identify-function-arguments::connect-function-parameters-to-action-body:direct-layer
+         (object (is-a function-arguments)
+                 (parent ?function)
+                 (name ?fa)
+                 (singlefield-arguments $?
+                                        ?var 
+                                        $?))
          (object (is-a variable)
                  (name ?var)
-                 (value ?title))
+                 (value ?proc-arg))
+         (object (is-a variable)
+                 (parent ?expr)
+                 (value ?proc-arg)
+                 (name ?target-variable))
+         (test (and (send ?target-variable
+                          isa-parent
+                          ?function)
+                    (not (send ?target-variable
+                               isa-parent
+                               ?fa))))
          =>
-         (modify-instance ?args
-                          (singlefield-arguments $?a
-                                                 ?title
-                                                 $?b)))
+         (assert (parameter-variable-link (parameter-variable ?var)
+                                          (action-variable ?target-variable)
+                                          (variable-title ?proc-arg))))
+
 ; ----
 ; [x] defgeneric construct
 ; ----

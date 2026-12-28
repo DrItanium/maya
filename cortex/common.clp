@@ -82,10 +82,10 @@
 (defmessage-handler common::has-parent 
                     isa-parent primary
                     (?parent)
-                    (or (eq ?self:parent
+                    (or (eq (dynamic-get parent)
                             ?parent)
-                        (send ?self:parent
-                              has-parent
+                        (send (dynamic-get parent)
+                              isa-parent
                               ?parent)))
 (defmessage-handler PRIMITIVE 
                     isa-parent primary
