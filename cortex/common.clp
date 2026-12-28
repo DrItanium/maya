@@ -102,3 +102,12 @@
                                    make-parent-chain)))
 (defmessage-handler USER make-parent-chain primary () (create$))
 (defmessage-handler PRIMITIVE make-parent-chain primary () (create$))
+
+(defmethod common::get-token-type
+  ((?token-data MULTIFIELD))
+  (nth$ 1 
+        ?token-data))
+(defmethod common::get-token-value
+  ((?token-data MULTIFIELD))
+  (nth$ 2
+        ?token-data))

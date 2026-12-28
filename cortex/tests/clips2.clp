@@ -60,5 +60,5 @@
                        (name ?diag))
          =>
          (send ?d
-               display werror))
+               display stderr))
 
