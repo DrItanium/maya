@@ -1146,6 +1146,8 @@
                         (singlefield-arguments)
                         (multifield-argument)))
 (deftemplate clips-common::parameter-variable-link
+             (slot owning-construct
+                   (default ?NONE))
              (slot parameter-variable
                    (default ?NONE))
              (slot action-variable
@@ -1153,7 +1155,7 @@
              (slot variable-title
                    (type SYMBOL)
                    (default ?NONE)))
-(defrule identify-function-arguments::connect-function-parameters-to-action-body:direct-layer
+(defrule identify-function-arguments::connect-function-parameters-to-action-body
          (object (is-a function-arguments)
                  (parent ?function)
                  (name ?fa)
@@ -1174,9 +1176,45 @@
                                isa-parent
                                ?fa))))
          =>
-         (assert (parameter-variable-link (parameter-variable ?var)
+         (assert (parameter-variable-link (owning-construct ?function)
+                                          (parameter-variable ?var)
                                           (action-variable ?target-variable)
                                           (variable-title ?proc-arg))))
+(defgeneric clips-common::demultifield-variable)
+(defmethod clips-common::demultifield-variable
+  ((?var LEXEME
+         (has-prefix ?current-argument
+                     "$")))
+  (sym-cat (sub-string 2 
+                       (str-length ?var)
+                       ?var)))
+
+            
+(defrule identify-function-arguments::connect-wild-parameter
+         (object (is-a function-arguments)
+                 (parent ?function)
+                 (name ?fa)
+                 (multifield-argument $?
+                                       ?var 
+                                       $?))
+         (object (is-a variable)
+                 (name ?var)
+                 (value ?proc-arg))
+         (object (is-a variable)
+                 (parent ?expr)
+                 (value =(demultifield-variable ?proc-arg))
+                 (name ?target-variable))
+         (test (and (send ?target-variable
+                          isa-parent
+                          ?function)
+                    (not (send ?target-variable
+                               isa-parent
+                               ?fa))))
+         =>
+         (assert (parameter-variable-link (owning-construct ?function)
+                                          (parameter-variable ?var)
+                                          (action-variable ?target-variable)
+                                          (variable-title (demultifield-variable ?proc-arg)))))
 
 ; ----
 ; [x] defgeneric construct
