@@ -214,7 +214,23 @@
                  (kind ?kind)
                  (contents ?value)
                  (translation-unit ?tu)))
-
+(defmethod clips::parse-token
+  ((?tu translation-unit)
+   (?expr expression)
+   (?kind SYMBOL
+          (not (neq ?current-argument
+                    SYMBOL
+                    STRING
+                    INTEGER
+                    FLOAT)))
+   ?value)
+  ?value)
+(defmethod clips::make-empty-expression
+  ((?tu translation-unit)
+   (?parent expression))
+  (make-instance of expression
+                 (parent ?parent)
+                 (translation-unit ?tu)))
 (defmethod clips::parse-token
   ((?tu translation-unit)
    (?expr expression)
@@ -222,13 +238,21 @@
           (eq ?current-argument
               LEFT_PARENTHESIS))
    ?value)
-  (bind ?new-expr
-        (make-instance of expression
-                       (parent ?expr)
-                       (translation-unit ?tu)))
   (bind ?data
         (send ?tu
               next))
+  (bind ?new-expr
+        (switch (get-token-type ?data)
+                (case SYMBOL then 
+                  (bind ?first-value
+                        (get-token-value ?data))
+                  (send ?tu
+                        next)
+                  (switch ?first-value
+                          (default (make-empty-expression ?tu
+                                                          ?expr))))
+                (default (make-empty-expression ?tu
+                                                ?expr))))
   (while (neq (get-token-type ?data)
               RIGHT_PARENTHESIS
               STOP) do
