@@ -189,24 +189,57 @@
 
 (defmethod clips::parse-token
   ((?tu translation-unit))
-  (parse-token ?tu 
-               ?tu)
+  (bind ?data
+        (send ?tu
+              next))
+  (while (neq (get-token-type ?data)
+              STOP) do
+         (send ?tu
+               add
+               (parse-token ?tu 
+                            ?tu
+                            (expand$ ?data)))
+         (bind ?data
+               (send ?tu
+                     next)))
   ?tu)
 
 (defmethod clips::parse-token
   ((?tu translation-unit)
-   (?expr expression))
-  ; primary body expression
-  (bind ?args
+   (?expr expression)
+   (?kind SYMBOL)
+   ?value)
+  (make-instance of atom
+                 (parent ?expr)
+                 (kind ?kind)
+                 (contents ?value)
+                 (translation-unit ?tu)))
+
+(defmethod clips::parse-token
+  ((?tu translation-unit)
+   (?expr expression)
+   (?kind SYMBOL
+          (eq ?current-argument
+              LEFT_PARENTHESIS))
+   ?value)
+  (bind ?new-expr
+        (make-instance of expression
+                       (parent ?expr)
+                       (translation-unit ?tu)))
+  (bind ?data
         (send ?tu
               next))
-  (while (neq (get-token-type ?args)
+  (while (neq (get-token-type ?data)
+              RIGHT_PARENTHESIS
               STOP) do
-         (parse-token ?tu
-                      ?expr
-                      (expand$ ?args))
-         (bind ?args
+         (send ?new-expr
+               add
+               (parse-token ?tu
+                            ?new-expr
+                            (expand$ ?data)))
+         (bind ?data
                (send ?tu
-                     next))))
+                     next)))
 
+  ?new-expr)
 

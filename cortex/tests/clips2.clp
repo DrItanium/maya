@@ -46,7 +46,8 @@
                   (path /this/is/not/a/real/path)))
 
 (defrule MAIN::run-tokenization
-         ?tu <- (object (is-a translation-unit)
-                        (status CREATED))
+         (object (is-a translation-unit)
+                 (status CREATED)
+                 (name ?tu))
          =>
          (parse-token ?tu))
