@@ -42,8 +42,10 @@
 (defmessage-handler clips::diagnostic
                     display primary
                     (?router)
-                    (printout ?router
-                              "[" ?self:id "]" ?self:message crlf))
+                    (format ?router
+                            "[%s] %s%n"
+                            ?self:id
+                            ?self:message))
 
 
 (defclass clips::expression
@@ -95,7 +97,8 @@
               SYMBOL)
         (allowed-symbols FALSE))
   (slot diagnostic
-        (type SYMBOL)
+        (type SYMBOL
+              INSTANCE)
         (default FALSE))
   (message-handler next primary)
   (message-handler init after)
