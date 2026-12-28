@@ -76,7 +76,14 @@
         (type INSTANCE
               SYMBOL)
         (allowed-symbols FALSE)
-        (default-dynamic FALSE)))
+        (default-dynamic FALSE))
+  (message-handler add primary))
+(defmessage-handler clips::expression
+                    add primary
+                    (?item)
+                    (bind ?self:contents
+                          ?self:contents
+                          ?item))
 
 (defclass clips::translation-unit
   (is-a expression)
@@ -158,7 +165,8 @@
                     ()
                     (if ?self:is-open then
                       (bind ?self:current-token
-                            (next-token (instance-name-to-symbol (instance-name ?self))))))
+                            (next-token (instance-name-to-symbol (instance-name ?self)))))
+                    ?self:current-token)
 
 (defmessage-handler clips::translation-unit
                     delete before
@@ -176,3 +184,29 @@
              (source composite)
              (cardinality 0 1)
              (default ?NONE)))
+
+(defgeneric clips::parse-token)
+
+(defmethod clips::parse-token
+  ((?tu translation-unit))
+  (parse-token ?tu 
+               ?tu)
+  ?tu)
+
+(defmethod clips::parse-token
+  ((?tu translation-unit)
+   (?expr expression))
+  ; primary body expression
+  (bind ?args
+        (send ?tu
+              next))
+  (while (neq (get-token-type ?args)
+              STOP) do
+         (parse-token ?tu
+                      ?expr
+                      (expand$ ?args))
+         (bind ?args
+               (send ?tu
+                     next))))
+
+

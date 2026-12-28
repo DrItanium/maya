@@ -46,19 +46,7 @@
                   (path /this/is/not/a/real/path)))
 
 (defrule MAIN::run-tokenization
-         (object (is-a translation-unit)
-                 (status CREATED))
+         ?tu <- (object (is-a translation-unit)
+                        (status CREATED))
          =>
-         (focus clips))
-
-(defrule MAIN::display-diagnostic
-         "Print out status messages while processing translation units"
-         (declare (salience 1))
-         (object (is-a translation-unit)
-                 (diagnostic ?diag))
-         ?d <- (object (is-a diagnostic)
-                       (name ?diag))
-         =>
-         (send ?d
-               display stderr))
-
+         (parse-token ?tu))
