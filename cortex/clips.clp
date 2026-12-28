@@ -1145,7 +1145,19 @@
                         (translation-unit ?tu)
                         (singlefield-arguments)
                         (multifield-argument)))
-
+(defrule identify-function-arguments::hoist-sf-variables-up
+         ?args <- (object (is-a function-arguments)
+                          (singlefield-arguments $?a 
+                                                 ?var 
+                                                 $?b))
+         (object (is-a variable)
+                 (name ?var)
+                 (value ?title))
+         =>
+         (modify-instance ?args
+                          (singlefield-arguments $?a
+                                                 ?title
+                                                 $?b)))
 ; ----
 ; [x] defgeneric construct
 ; ----
