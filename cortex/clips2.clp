@@ -94,6 +94,8 @@
                           ?result)
                     (bind ?self:valid
                           ?result)
+                    (bind ?self:translation-unit
+                          (instance-name ?self))
                     (bind ?self:status 
                           (if ?result then CREATED else INVALID)))
 (defmessage-handler clips::translation-unit
