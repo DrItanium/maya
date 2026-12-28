@@ -25,11 +25,11 @@
 
 (include cortex/common.clp)
 
-(defmodule clips
+(defmodule clips-common
            (import common
                    ?ALL)
            (export ?ALL))
-(defclass clips::diagnostic
+(defclass clips-common::diagnostic
   (is-a USER)
   (slot id
         (type SYMBOL)
@@ -39,7 +39,7 @@
         (default ?NONE))
   (message-handler display primary))
 
-(defmessage-handler clips::diagnostic
+(defmessage-handler clips-common::diagnostic
                     display primary
                     (?router)
                     (format ?router
@@ -48,7 +48,7 @@
                             ?self:message))
 
 
-(defclass clips::expression
+(defclass clips-common::expression
   (is-a container)
   (slot translation-unit
         (type INSTANCE
@@ -56,7 +56,7 @@
         (visibility public)
         (storage local)
         (allowed-symbols FALSE)))
-(defclass clips::translation-unit
+(defclass clips-common::translation-unit
   (is-a expression)
   (slot translation-unit
         (source composite)
@@ -105,7 +105,7 @@
   (message-handler close primary)
   (message-handler delete before))
 
-(defmessage-handler clips::translation-unit
+(defmessage-handler clips-common::translation-unit
                     init after
                     ()
                     ; use the name of this class as the logical-name for the open-file command
@@ -123,7 +123,7 @@
                           (instance-name ?self))
                     (bind ?self:status 
                           (if ?result then CREATED else INVALID)))
-(defmessage-handler clips::translation-unit
+(defmessage-handler clips-common::translation-unit
                     close primary
                     ()
                     (if ?self:is-open then
@@ -131,19 +131,107 @@
                             FALSE)
                       (close (instance-name-to-symbol (instance-name ?self)))))
 
-(defmessage-handler clips::translation-unit
+(defmessage-handler clips-common::translation-unit
                     next primary
                     ()
                     (if ?self:is-open then
                       (bind ?self:current-token
                             (next-token (instance-name-to-symbol (instance-name ?self))))))
 
-(defmessage-handler clips::translation-unit
+(defmessage-handler clips-common::translation-unit
                     delete before
                     ()
                     (send ?self
                           close))
 
+(defclass clips-common::atom
+  (is-a expression)
+  (slot kind
+        (type SYMBOL)
+        (default ?NONE))
+  (multislot contents
+             (source composite)
+             (cardinality 0 1)
+             (default ?NONE)))
+        
+(defmodule clips
+           (import clips-common
+                   ?ALL)
+           (export ?ALL))
+(defrule clips::do-next-token
+         (declare (salience -10000))
+         ?z <- (object (is-a translation-unit)
+                       (status PROCESSING))
+         =>
+         (send ?z
+               next))
+(defrule clips::create-expression
+         (declare (salience 1))
+         ?z <- (object (is-a translation-unit)
+                       (status PROCESSING)
+                       (current-token LEFT_PARENTHESIS $?)
+                       (name ?tu)
+                       (current-expression ?expr))
+         ?ex <- (object (is-a expression)
+                        (name ?expr)
+                        (translation-unit ?tu)
+                        (contents $?contents))
+         =>
+         (send ?tu
+               next)
+         (modify-instance ?ex
+                          (contents $?contents
+                                    (bind ?obj
+                                          (make-instance of expression
+                                                         (parent ?expr)
+                                                         (translation-unit ?tu)))))
+         (modify-instance ?z
+                          (current-expression ?obj)))
+(defrule clips::finish-expression
+         (declare (salience 1))
+         ?z <- (object (is-a translation-unit)
+                       (status PROCESSING)
+                       (current-token RIGHT_PARENTHESIS $?)
+                       (name ?tu)
+                       (path ?path)
+                       (current-expression ?expr))
+         (object (is-a expression)
+                 (name ?expr)
+                 (parent ?p))
+         =>
+         (if ?p then
+           (modify-instance ?z
+                            (current-expression ?p))
+           else
+           (modify-instance ?z
+                            (status ERROR)
+                            (diagnostic (make-instance of diagnostic
+                                                       (id TOO-MANY-RIGHT-PARENS)
+                                                       (message (format nil
+                                                                        "found extra right parens while processing %s!"
+                                                                        ?path)))))))
+
+(defrule clips::create-atom
+         (object (is-a translation-unit)
+                 (status PROCESSING)
+                 (current-token ?kind 
+                                $?content)
+                 (name ?tu)
+                 (path ?path)
+                 (current-expression ?expr))
+         ?k <- (object (is-a expression)
+                       (name ?expr)
+                       (contents $?contents))
+         =>
+         (modify-instance ?k
+                          (contents $?contents
+                                    (make-instance of atom
+                                                   (kind ?kind)
+                                                   (contents ?contents)
+                                                   (parent ?expr)
+                                                   (translation-unit ?tu)))))
+
+         
 
 
 (defrule clips::start-processing-translation-unit
@@ -159,6 +247,7 @@
                           (status PROCESSING)))
 
 (defrule clips::stop-processing-translation-unit:passed-processing
+         (declare (salience 1))
          ?tu <- (object (is-a translation-unit)
                         (name ?x)
                         (status PROCESSING)
@@ -172,6 +261,7 @@
          (modify-instance ?tu
                           (status FINISHED)))
 (defrule clips::stop-processing-translation-unit:not-back-at-top
+         (declare (salience 1))
          ?tu <- (object (is-a translation-unit)
                         (name ?x)
                         (status PROCESSING)
