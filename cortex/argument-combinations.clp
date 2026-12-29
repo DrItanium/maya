@@ -51,6 +51,7 @@
 (deffacts base-combinations
           (stage (current build-register-combinations)
                  (rest construct-combinations
+                       fuse-alignment
                        normalize-combinations
                        assign-registers
                        check-alignment
@@ -71,8 +72,7 @@
                        (contents 1))
           (combination (sum 2)
                        (contents 2))
-          (combination (sum 3)
-                       (contents 3))
+          ; base 3 is aligned on quad boundaries
           (combination (sum 3)
                        (contents 3 0))
           (combination (sum 4)
@@ -97,7 +97,13 @@
                                       ?sb))
                               (contents ?a 
                                         ?b))))
-
+(defrule fuse-single-to-zero
+         (stage (current fuse-alignment))
+         ; we can merge 0 1 into 1
+         ?f <- (combination (contents $?a 0 1 $?b))
+         =>
+         (modify ?f
+                 (contents $?a 1 $?b)))
 (defrule add-zero-to-combination
          (stage (current normalize-combinations))
          ?f <- (combination (contents $?a))
