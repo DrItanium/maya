@@ -338,6 +338,25 @@
                          FALSE))
   (multislot conditional-elements))
 
+(defgeneric clips-common::demultifield-variable)
+(defmethod clips-common::demultifield-variable
+  ((?var LEXEME
+         (has-prefix ?current-argument
+                     "$")))
+  (sym-cat (sub-string 2 
+                       (str-length ?var)
+                       ?var)))
+
+(defclass clips-common::argument-link
+          (is-a has-parent
+                associated-with-translation-unit)
+          (slot argument
+                (type INSTANCE)
+                (default ?NONE))
+          (slot variable-title
+                (type SYMBOL)
+                (default ?NONE)))
+
 
 ; ----
 ; [x] defrule construct
@@ -1104,147 +1123,6 @@
          ; opt in and identify those arguments
          (focus identify-function-arguments))
 
-(defmodule identify-function-arguments
-           (import clips-common
-                   ?ALL))
-(deftemplate identify-function-arguments::parameter-variable-link
-             (slot owning-construct
-                   (default ?NONE))
-             (slot parameter-variable
-                   (default ?NONE))
-             (slot action-variable
-                   (default ?NONE))
-             (slot variable-title
-                   (type SYMBOL)
-                   (default ?NONE)))
-(defgeneric clips-common::demultifield-variable)
-(defmethod clips-common::demultifield-variable
-  ((?var LEXEME
-         (has-prefix ?current-argument
-                     "$")))
-  (sym-cat (sub-string 2 
-                       (str-length ?var)
-                       ?var)))
-
-(defclass clips-common::argument-link
-          (is-a has-parent
-                associated-with-translation-unit)
-          (slot argument
-                (type INSTANCE)
-                (default ?NONE))
-          (slot variable-title
-                (type SYMBOL)
-                (default ?NONE)))
-(defrule identify-function-arguments::convert-deffunctions-args:has-args
-         (object (is-a has-parameters)
-                 (parameters ?params))
-         ?a <- (object (is-a expression)
-                       (name ?params)
-                       (parent ?p)
-                       (translation-unit ?tu)
-                       (contents $?singles 
-                                 ?last))
-         (object (is-a variable)
-                 (name ?last)
-                 (is-multifield ?is-mf))
-         =>
-         (unmake-instance ?a)
-         (make-instance ?params of function-arguments
-                        (parent ?p)
-                        (translation-unit ?tu)
-                        (singlefield-arguments $?singles
-                                               (if (not ?is-mf) then
-                                                 ?last
-                                                 else
-                                                 (create$)))
-                        (multifield-argument (if ?is-mf then ?last
-                                               else
-                                               (create$)))))
-
-(defrule identify-function-arguments::convert-deffunctions-args:has-no-args
-         (object (is-a has-parameters)
-                 (parameters ?params))
-         ?a <- (object (is-a expression)
-                       (name ?params)
-                       (parent ?p)
-                       (translation-unit ?tu)
-                       (contents))
-         =>
-         (unmake-instance ?a)
-         (make-instance ?params of function-arguments
-                        (parent ?p)
-                        (translation-unit ?tu)
-                        (singlefield-arguments)
-                        (multifield-argument)))
-
-(defrule identify-function-arguments::connect-function-parameters-to-action-body
-         (object (is-a function-arguments)
-                 (parent ?function)
-                 (name ?fa)
-                 (singlefield-arguments $?
-                                        ?var 
-                                        $?))
-         (object (is-a variable)
-                 (name ?var)
-                 (value ?proc-arg))
-         (object (is-a variable)
-                 (parent ?expr)
-                 (value ?proc-arg)
-                 (name ?target-variable))
-         (test (and (send ?target-variable
-                          isa-parent
-                          ?function)
-                    (not (send ?target-variable
-                               isa-parent
-                               ?fa))))
-         =>
-         (assert (parameter-variable-link (owning-construct ?function)
-                                          (parameter-variable ?var)
-                                          (action-variable ?target-variable)
-                                          (variable-title ?proc-arg))))
-            
-(defrule identify-function-arguments::connect-wild-parameter
-         (object (is-a function-arguments)
-                 (parent ?function)
-                 (name ?fa)
-                 (multifield-argument $?
-                                       ?var 
-                                       $?))
-         (object (is-a variable)
-                 (name ?var)
-                 (value ?proc-arg))
-         (object (is-a variable)
-                 (parent ?expr)
-                 (value =(demultifield-variable ?proc-arg))
-                 (name ?target-variable))
-         (test (and (send ?target-variable
-                          isa-parent
-                          ?function)
-                    (not (send ?target-variable
-                               isa-parent
-                               ?fa))))
-         =>
-         (assert (parameter-variable-link (owning-construct ?function)
-                                          (parameter-variable ?var)
-                                          (action-variable ?target-variable)
-                                          (variable-title (demultifield-variable ?proc-arg)))))
-
-(defrule identify-function-arguments::perform-connection-linkage
-         ?f <- (parameter-variable-link (parameter-variable ?var)
-                                        (action-variable ?location)
-                                        (variable-title ?title))
-         ?v <- (object (is-a variable)
-                       (name ?location)
-                       (parent ?p)
-                       (translation-unit ?tu))
-         =>
-         (retract ?f)
-         (unmake-instance ?v)
-         (make-instance ?location of argument-link
-                        (parent ?p)
-                        (translation-unit ?tu)
-                        (argument ?var)
-                        (variable-title ?title)))
 ; ----
 ; [x] defgeneric construct
 ; ----
@@ -1555,6 +1433,216 @@
 
 
 
+; ----
+(defmodule identify-function-arguments
+           (import clips-common
+                   ?ALL))
+(deftemplate identify-function-arguments::parameter-variable-link
+             (slot owning-construct
+                   (default ?NONE))
+             (slot parameter-variable
+                   (default ?NONE))
+             (slot action-variable
+                   (default ?NONE))
+             (slot variable-title
+                   (type SYMBOL)
+                   (default ?NONE)))
+(defrule identify-function-arguments::convert-defmethod-args:has-args
+         (object (is-a has-parameters)
+                 (parameters ?params))
+         ?a <- (object (is-a expression)
+                       (name ?params)
+                       (parent ?p)
+                       (translation-unit ?tu)
+                       (contents $?singles 
+                                 ?last))
+         (object (is-a parameter-restriction)
+                 (name ?last)
+                 (target-variable ?x))
+         (object (is-a variable)
+                 (name ?x)
+                 (is-multifield ?is-mf))
+         =>
+         (unmake-instance ?a)
+         (make-instance ?params of function-arguments
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (singlefield-arguments $?singles
+                                               (if (not ?is-mf) then
+                                                 ?last
+                                                 else
+                                                 (create$)))
+                        (multifield-argument (if ?is-mf then ?last
+                                               else
+                                               (create$)))))
+(defrule identify-function-arguments::convert-deffunctions-args:has-args
+         (object (is-a has-parameters)
+                 (parameters ?params))
+         ?a <- (object (is-a expression)
+                       (name ?params)
+                       (parent ?p)
+                       (translation-unit ?tu)
+                       (contents $?singles 
+                                 ?last))
+         (object (is-a variable)
+                 (name ?last)
+                 (is-multifield ?is-mf))
+         =>
+         (unmake-instance ?a)
+         (make-instance ?params of function-arguments
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (singlefield-arguments $?singles
+                                               (if (not ?is-mf) then
+                                                 ?last
+                                                 else
+                                                 (create$)))
+                        (multifield-argument (if ?is-mf then ?last
+                                               else
+                                               (create$)))))
+
+(defrule identify-function-arguments::convert-deffunctions-args:has-no-args
+         (object (is-a has-parameters)
+                 (parameters ?params))
+         ?a <- (object (is-a expression)
+                       (name ?params)
+                       (parent ?p)
+                       (translation-unit ?tu)
+                       (contents))
+         =>
+         (unmake-instance ?a)
+         (make-instance ?params of function-arguments
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (singlefield-arguments)
+                        (multifield-argument)))
+
+(defrule identify-function-arguments::connect-function-parameters-to-action-body
+         (object (is-a function-arguments)
+                 (parent ?function)
+                 (name ?fa)
+                 (singlefield-arguments $?
+                                        ?var 
+                                        $?))
+         (object (is-a variable)
+                 (name ?var)
+                 (value ?proc-arg))
+         (object (is-a variable)
+                 (parent ?expr)
+                 (value ?proc-arg)
+                 (name ?target-variable))
+         (test (and (send ?target-variable
+                          isa-parent
+                          ?function)
+                    (not (send ?target-variable
+                               isa-parent
+                               ?fa))))
+         =>
+         (assert (parameter-variable-link (owning-construct ?function)
+                                          (parameter-variable ?var)
+                                          (action-variable ?target-variable)
+                                          (variable-title ?proc-arg))))
+
+(defrule identify-function-arguments::connect-method-parameters-to-action-body
+         (object (is-a function-arguments)
+                 (parent ?function)
+                 (name ?fa)
+                 (singlefield-arguments $?
+                                        ?var 
+                                        $?))
+         (object (is-a parameter-restriction)
+                 (name ?var)
+                 (target-variable ?x))
+         (object (is-a variable)
+                 (name ?x)
+                 (value ?proc-arg))
+         (object (is-a variable)
+                 (parent ?expr)
+                 (value ?proc-arg)
+                 (name ?target-variable))
+         (test (and (send ?target-variable
+                          isa-parent
+                          ?function)
+                    (not (send ?target-variable
+                               isa-parent
+                               ?fa))))
+         =>
+         (assert (parameter-variable-link (owning-construct ?function)
+                                          (parameter-variable ?var)
+                                          (action-variable ?target-variable)
+                                          (variable-title ?proc-arg))))
+            
+(defrule identify-function-arguments::connect-wild-parameter
+         (object (is-a function-arguments)
+                 (parent ?function)
+                 (name ?fa)
+                 (multifield-argument $?
+                                       ?var 
+                                       $?))
+         (object (is-a variable)
+                 (name ?var)
+                 (value ?proc-arg))
+         (object (is-a variable)
+                 (parent ?expr)
+                 (value =(demultifield-variable ?proc-arg))
+                 (name ?target-variable))
+         (test (and (send ?target-variable
+                          isa-parent
+                          ?function)
+                    (not (send ?target-variable
+                               isa-parent
+                               ?fa))))
+         =>
+         (assert (parameter-variable-link (owning-construct ?function)
+                                          (parameter-variable ?var)
+                                          (action-variable ?target-variable)
+                                          (variable-title (demultifield-variable ?proc-arg)))))
+
+(defrule identify-function-arguments::connect-wild-parameter:method
+         (object (is-a function-arguments)
+                 (parent ?function)
+                 (name ?fa)
+                 (multifield-argument $?
+                                       ?var 
+                                       $?))
+         (object (is-a parameter-restriction)
+                 (name ?var)
+                 (target-variable ?x))
+         (object (is-a variable)
+                 (name ?x)
+                 (value ?proc-arg))
+         (object (is-a variable)
+                 (parent ?expr)
+                 (value =(demultifield-variable ?proc-arg))
+                 (name ?target-variable))
+         (test (and (send ?target-variable
+                          isa-parent
+                          ?function)
+                    (not (send ?target-variable
+                               isa-parent
+                               ?fa))))
+         =>
+         (assert (parameter-variable-link (owning-construct ?function)
+                                          (parameter-variable ?var)
+                                          (action-variable ?target-variable)
+                                          (variable-title (demultifield-variable ?proc-arg)))))
+
+(defrule identify-function-arguments::perform-connection-linkage
+         ?f <- (parameter-variable-link (parameter-variable ?var)
+                                        (action-variable ?location)
+                                        (variable-title ?title))
+         ?v <- (object (is-a variable)
+                       (name ?location)
+                       (parent ?p)
+                       (translation-unit ?tu))
+         =>
+         (retract ?f)
+         (unmake-instance ?v)
+         (make-instance ?location of argument-link
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (argument ?var)
+                        (variable-title ?title)))
 ; ----
 (defmodule clips
            "top-level clips module that is used for parsing functionality"
