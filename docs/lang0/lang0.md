@@ -168,7 +168,13 @@ body-bearing forms remains open.
    rather than an empty `routine`. Both strings must be present, but the `extern-routine` string
    may differ from the corresponding `routine` string without a declaration error, including
    when either one is `""`. Documentation text is not part of the function's call signature.
-   Neither `routine` nor `extern-routine` accepts a custom argument-register declaration.
+   A fixed parameter may add `ALIGNED` after its bare source type, as in
+   `(?a LONG-ORDINAL ALIGNED)` (with the type spelling illustrative); omission selects packed
+   placement. This is a transport modifier, not a new source type or a choice of arbitrary
+   registers. It is not allowed on the final typed wildcard parameter. Even for a one-register
+   parameter, `ALIGNED` does not combine subword arguments.
+   `routine` and `extern-routine` must match on each fixed parameter's resolved source type
+   and alignment modifier, including across translation units.
    Type-designator spellings and remaining declaration details are open.
    An `extern-routine` specifies the callable signature and transport but says nothing about
    its implementation or effects. Its name, documentation string, and types do not authorize
@@ -202,28 +208,33 @@ body-bearing forms remains open.
    Explicit argument expansion and other variadic element representations remain open.
 
    Fixed machine arguments use global registers `g0`–`g11` from `g0` in source order,
-   without alignment padding or reordering. A one-word or smaller fixed argument takes
-   one register; subword arguments are not packed together. Two-, three-, and four-word
-   fixed arguments take consecutive registers. Even bases for doubles and four-register-aligned
-   bases for triples and quads are preferred for performance, not required. An unaligned wide
-   argument is valid but receives a performance warning: after a word in `g0`, a triple uses
-   `g1`–`g3` rather than being moved to `g4`–`g6`. The next argument starts at `g4`;
-   the convention never inserts an alignment gap or reorders arguments. If the next
-   fixed argument cannot fit wholly within `g0`–`g11`, that entire argument and all
-   later fixed arguments go into a block; any unused trailing register slots stay
-   unused. Every variadic argument also goes into the block, even
-   if registers remain free. The caller passes its 16-byte-aligned pointer in `g12`
-   and its occupied length in `g13` as a count of full 32-bit words. With no block
-   contents, `g13` is zero and `g12` is ignored. Spilled fixed arguments precede
-   variadic words, so the callee derives the variadic count by subtracting its
-   statically known fixed spill words. Each narrow fixed argument occupies one
-   32-bit slot; wide arguments occupy consecutive slots without inter-argument
-   padding. Crossing preferred memory alignment boundaries may cost performance,
-   but neither inserts padding nor invalidates the call. Report fixed-argument
-   spills at the call site; intentional variadic arguments alone do not trigger
-   that diagnostic. All direct and indirect calls use this one transport contract
-   without a layout adapter. Runtime argument-expression code remains in written
-   order; register placement does not change left-to-right evaluation.
+   without reordering. An unmarked parameter uses the next consecutive register (packed
+   placement). A one-word or smaller fixed argument takes one register; subword arguments
+   are not packed together. Two-, three-, and four-word fixed arguments take consecutive
+   registers. Even bases for doubles and four-register-aligned bases for triples and quads
+   are preferred for unmarked arguments, not required; an unaligned packed argument is valid
+   but receives a performance warning. Marking a fixed parameter `ALIGNED` advances to the
+   next even register for a double or next register divisible by four for a triple or quad.
+   For widths `1, 3 ALIGNED, 1`, arguments use `g0`, `g4`–`g6`, and `g7`; `g1`–`g3`
+   cannot be reused for later arguments but may be used internally when safe. Without the
+   modifier the same widths use `g0`, `g1`–`g3`, and `g4`, with an alignment warning.
+   If the next fixed argument cannot fit wholly within `g0`–`g11`, including after its
+   required alignment, that entire argument and all later fixed arguments go into a block;
+   any unused trailing register slots stay unused for arguments. Every variadic argument
+   also goes into the block, even if registers remain free. The caller passes its
+   16-byte-aligned base in `g12` and its used extent in `g13` as a count of 32-bit slots,
+   including internal alignment padding but not unused storage beyond the final argument.
+   With no block slots, `g13` is zero and `g12` is ignored. Spilled fixed arguments precede
+   variadic words. Each narrow fixed argument occupies one 32-bit slot; wide arguments
+   occupy consecutive slots. Unmarked fixed arguments add no padding; an `ALIGNED` double
+   starts at an even slot offset from `g12`, and an `ALIGNED` triple or quad starts at an
+   offset divisible by four. The callee derives the variadic count by subtracting its
+   statically known padded fixed-block extent from `g13`. Crossing preferred memory
+   alignment boundaries with an unmarked argument may cost performance but remains valid.
+   Report fixed-argument spills at the call site; intentional variadic arguments alone
+   do not trigger that diagnostic. All direct and indirect calls use the declared
+   packed-or-aligned transport without a layout adapter. Runtime argument-expression
+   code remains in written order; placement does not change left-to-right evaluation.
 
    A call with a known actual target and available body may be inlined or eliminated when the
    replacement preserves its source result type, evaluation order, required runtime operations,
@@ -232,20 +243,22 @@ body-bearing forms remains open.
    already placed there. This does not promise a copy-free lowering in every context or permit
    such a substitution for a bodyless `extern-routine` on the strength of its signature alone.
 
-   Argument transport is fixed by parameter widths, an optional typed wildcard, and the
-   common register-prefix/wildcard-block rule. An `extern-routine` exposes that contract
-   when the body is unavailable, and a callable function value preserves it. An indirect
-   call must have one known compatible transport contract across its possible callees
-   before lowering; it cannot choose an alternate placement or install an adapter at
-   runtime. Remaining compatibility-checking mechanics remain open.
+   Argument transport is fixed by parameter widths, fixed-parameter alignment modifiers,
+   an optional typed wildcard, and the common register-prefix/wildcard-block rule.
+   An `extern-routine` exposes that contract when the body is unavailable, and a callable
+   function value preserves it. An indirect call must have one known compatible transport
+   contract across its possible callees before lowering; it cannot choose an alternate
+   placement or install an adapter at runtime. Remaining compatibility-checking mechanics
+   remain open.
 
    Source type grammar provides a signature-bearing type for first-class function values. Its
-   signature records fixed parameter restrictions, optional wildcard element type,
-   argument transport, declared source result type (or `void`), and fixed return
+   signature records fixed parameter restrictions and alignment modifiers, optional wildcard
+   element type, argument transport, declared source result type (or `void`), and fixed return
    footprint. These function types are structurally equivalent when their resolved
-   fixed parameter types in order, presence and element type of a final wildcard,
-   argument transport, source result type (or `void`), and return footprint match;
-   parameter variable names do not distinguish types. Their spelling remains open.
+   fixed parameter types and alignment modifiers in order, presence and element type of
+   a final wildcard, argument transport, source result type (or `void`), and return
+   footprint match; parameter variable names do not distinguish types. Their spelling
+   remains open.
    A first-class function value itself occupies one opaque 32-bit register, independently
    of its function's return footprint; its bits are not a source-visible raw code address.
    Its physical encoding and further lifetime rules remain open. A nested function
@@ -428,7 +441,8 @@ body-bearing forms remains open.
    precision-conversion rules, remain open.
    Type vocabulary, other type-to-footprint assignments, alias declaration and resolution
    mechanics, and other literal typing remain open. Cross-unit function declarations
-   compare resolved canonical source-type identity, not textual spelling:
+   compare resolved canonical source-type identity and per-fixed-parameter `ALIGNED`
+   modifiers, not textual type spelling alone:
    different spellings of one resolved type may match, while identical text resolving to different
    types or equal register footprints alone do not suffice. A type alias is transparent
    to canonical source-type identity, not a new nominal type. Exact linkage and
@@ -683,13 +697,14 @@ transport, or `g0`–`g3` result convention.
     [on-device interactive environment](superpowers/specs/2026-12-02-i960-structured-language-design.md#interactive-target),
     including its assembler and loader, needs a separate architecture contract.
 
-    Assembly that calls a lang0 routine or supplies a callable routine body follows the same
-    sequential `g0`–`g11` fixed-argument prefix, `g12` wildcard-block pointer and `g13`
-    occupied-word count, and declared `g0`–`g3` return prefix. A final typed variadic
-    parameter receives the tail after any spilled fixed words. There is no alternate layout
-    for assembly entry points and no automatic calling-convention adapter. General register
-    preservation, inline assembly effects, and the implicit activation link for nested
-    functions remain separate questions.
+    Assembly that calls a lang0 routine or supplies a callable routine body follows its
+    declared packed-or-`ALIGNED` `g0`–`g11` fixed-argument placement, `g12` wildcard-block
+    pointer and `g13` used-slot extent including internal alignment padding, and declared
+    `g0`–`g3` return prefix. A final typed variadic parameter receives the tail after
+    the statically known padded fixed portion. There is no assembly-only alternate layout
+    or automatic calling-convention adapter. General register preservation, inline
+    assembly effects, and the implicit activation link for nested functions remain
+    separate questions.
 
     Compiled and interpreted lang0 execution ensure i960 AC floating normalizing mode
     (bit 29) and all five floating-exception masks (bits 24–28) are enabled whenever
@@ -741,13 +756,15 @@ transport, or `g0`–`g3` result convention.
     specifically for a branch-if's inline deferred taken body, not a general deferred-body form.
     Their optional `[name]` follows the head immediately. Functions use `routine [name]`
     followed immediately by a required documentation string (possibly `""`), then mandatory
-    `(result <source-type-or-void> [<register-count>])` before typed parameters, without a custom
-    register layout. `extern-routine` uses the same header without a body. The count may be
-    omitted for any result type and is then inferred from the type; `VOID` and `void` are
-    equivalent. Finalize type designators, names in other body-bearing forms, conditional heads
-    other than equal-condition `be` and not-equal-condition `bne`, remaining operand positions,
-    and which scanner tokens are valid in each position. Assign the remaining constructs to
-    language layers and identify the lower-layer capabilities they need; other example heads and
+    `(result <source-type-or-void> [<register-count>])` before typed parameters. A fixed
+    parameter may opt into aligned transport with `ALIGNED` after its source type; no
+    arbitrary register layout is declared. `extern-routine` uses the same header without a
+    body. The count may be omitted for any result type and is then inferred from the type;
+    `VOID` and `void` are equivalent. Finalize type designators, names in other body-bearing
+    forms, conditional heads other than equal-condition `be` and not-equal-condition `bne`,
+    remaining operand positions, and which scanner tokens are valid in each position.
+    Assign the remaining constructs to language layers and identify the lower-layer
+    capabilities they need; other example heads and
     selectors remain provisional. A general lazy ordered-body form is a possible future design,
     not established by the branch-if-specific `body` head.
 

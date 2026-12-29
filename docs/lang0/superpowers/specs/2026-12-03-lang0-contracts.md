@@ -901,14 +901,17 @@ string or substituting a non-string value is a source error. The count is option
 must agree with the type. Each parameter has one bare source-type designator after its variable,
 as in `(?value <source-type>)`, without an enclosing `(type ...)` restriction form.
 The type-designator vocabulary and remaining parameter-list syntax remain open, except for
-the final typed wildcard parameter described below.
+the optional `ALIGNED` fixed-parameter modifier after the bare source type and the final typed
+wildcard parameter described below. For example, `(?a LONG-ORDINAL ALIGNED)` marks one fixed
+parameter's argument transport; the source-type spelling here is illustrative.
 An `extern-routine` uses the same header, including the required documentation string, without
 a body to declare an external function; an empty `routine` is not an external declaration.
 Its documentation string is independent of the corresponding `routine` string. Different
 contents, including `""` on either side, are not a source error or a signature mismatch.
 
-The header has no argument-register layout declaration. All `routine` and `extern-routine`
-declarations use the single calling convention below, as do their callers.
+The header has no arbitrary argument-register layout declaration. All `routine` and
+`extern-routine` declarations use the one packed-by-default calling convention below, with
+optional per-fixed-parameter `ALIGNED` placement, as do their callers.
 An `extern-routine` declares a callable signature and transport, not its implementation or
 effects. Its name, documentation string, parameter types, and result type do not establish
 that the body merely constructs or converts a value. Without the actual target's body, the
@@ -958,39 +961,53 @@ The descriptor's storage must remain available while a receiving call uses it; r
 escaping a borrowed wildcard descriptor beyond its source invocation remain open.
 
 **Direction established for argument transport:** Fixed-parameter placement begins at `g0`
-and uses at most `g0`–`g11` in source order, without inserting alignment padding or reordering.
+and uses at most `g0`–`g11` in source order, without reordering. A fixed parameter may
+optionally use `ALIGNED` after its source type; without it, placement is packed with no
+alignment gaps. The modifier changes transport, not the parameter's source type or width.
 Each fixed argument needing one word or less occupies one register, including types smaller
-than a word: subword values are not packed together.
+than a word: subword values are not packed together. `ALIGNED` on a one-word or subword fixed
+parameter has no placement effect; it is not allowed on the final typed wildcard parameter.
 Two-word values occupy two consecutive registers; an even base (`g0`, `g2`, `g4`, `g6`, `g8`, or
-`g10`) is preferred for performance but not required. Three- and four-word values occupy three
-or four consecutive registers; bases divisible by four (`g0`, `g4`, or `g8`) are preferred but
-not required. An unaligned wide argument is valid and receives a performance warning rather than
-being silently moved. For example, after a one-register argument in `g0`, a triple occupies
-`g1`–`g3`, with a warning; the next argument starts at `g4`. An aligned triple starting at `g0`
-occupies `g0`–`g2`, so the next one-register argument uses `g3`. The convention never creates an
-alignment gap.
+`g10`) is preferred for performance in packed mode and required when marked `ALIGNED`.
+Three- and four-word values occupy three or four consecutive registers; bases divisible by four
+(`g0`, `g4`, or `g8`) are similarly preferred in packed mode and required when marked `ALIGNED`.
+For an `ALIGNED` parameter, skip ahead to the next eligible base; skipped registers cannot carry
+later arguments but may be used for internal work when safe. An unaligned packed wide argument
+is valid and receives a performance warning rather than being silently moved. For example,
+after a one-register argument in `g0`, an unmarked triple occupies `g1`–`g3`, with a warning;
+the next argument starts at `g4`. Marking that triple `ALIGNED` instead puts it in `g4`–`g6`,
+leaves `g1`–`g3` unused for arguments, and puts the next one-word argument in `g7`. An aligned
+triple starting at `g0` occupies `g0`–`g2`, so the next one-register argument uses `g3`.
 Physical register placement does not change left-to-right argument evaluation. A wide value
 still counts as one source argument, though it occupies multiple machine registers.
-Direct and indirect calls use this same sequential placement; neither declaration nor call
-site can request a different layout or an adapter. Remaining runtime argument-expression code
-stays in written order.
+Direct and indirect calls use this same declared packed-or-aligned placement; neither a call
+site nor a declaration can specify arbitrary registers or request an adapter. Remaining runtime
+argument-expression code stays in written order.
 
-If the next fixed argument would cross `g11`, leave any remaining register slots unused
-and put that entire argument and every later fixed argument in the **wildcard** block.
+If the next fixed argument would cross `g11`, including after advancing to its required
+aligned base, leave any remaining register slots unused for arguments and put that entire
+argument and every later fixed argument in the **wildcard** block.
 No argument is split between registers and memory. Every argument supplied to the final
 `$?rest` parameter goes into the same block, even if fixed arguments left free registers.
-The caller passes the block's 16-byte-aligned base in `g12` and its total occupied length
-in `g13`, measured in full 32-bit words, not in source arguments or bytes. Spilled fixed
-arguments come first, then the variadic words. Each subword fixed argument in the block
-has its own full 32-bit slot; each wide fixed argument occupies consecutive slots matching
-its register footprint. There is no inter-argument padding. The callee knows the fixed
-spill footprint from its parameter types, locates the wildcard tail after those slots,
-and obtains its number of elements by subtracting those fixed spill words from `g13`.
+The caller passes the block's 16-byte-aligned base in `g12` and its total used extent in
+`g13`, measured in 32-bit slots, not source arguments or bytes. This extent includes
+internal alignment-padding slots but excludes unused storage after the last argument.
+Spilled fixed arguments come first, then the variadic words. Each subword fixed argument
+in the block has its own full 32-bit slot; each wide fixed argument occupies consecutive
+slots matching its register footprint. Packed parameters introduce no padding.
+An `ALIGNED` two-word fixed argument starts at the next even slot offset from `g12`;
+an `ALIGNED` three- or four-word fixed argument starts at the next offset divisible by
+four. Insert padding before it as needed; the padding slots have unspecified contents
+and are not arguments. Variadic words follow the padded fixed portion without additional
+padding. The callee calculates that portion's slot extent statically from the fixed
+parameter widths and modifiers, locates the wildcard tail after those slots, and
+obtains its number of elements by subtracting that extent from `g13`.
 When no slots are occupied, the caller sets `g13` to zero and the callee ignores `g12`.
 The block remains available for the duration of the call. Crossing a preferred memory
-alignment boundary may cost performance but does not change placement or make the call
-invalid. Report a fixed-argument spill at the call site; an intentional variadic tail
-alone is not a spill diagnostic.
+alignment boundary in packed mode may cost performance but does not change placement or
+make the call invalid. Report a fixed-argument spill at the call site; an intentional
+variadic tail alone is not a spill diagnostic. Unaligned packed wide arguments retain
+their performance warnings; an `ALIGNED` argument placed as requested does not.
 
 **Direction established for body-known call elimination:** A call to a known routine may be
 inlined, including eliminating the call when its available body only constructs a value, if
@@ -1003,24 +1020,28 @@ of one 128-bit ordinal from four words, not an implicit numeric conversion or a 
 the calling convention at any remaining routine boundary. A bodyless `extern-routine`
 declaration alone supplies no proof that this replacement is valid.
 
-Argument transport is determined by the common register-prefix/wildcard-block rule and the
-parameters' widths and optional final wildcard type. An `extern-routine` exposes this contract
-when the body is unavailable; a callable function value preserves it. Its source value is an
-opaque 32-bit one-register value, not a source-visible machine address; its physical encoding
-remains open. An indirect call must have one known compatible transport contract across its
-possible callees before lowering; it does not select an alternate placement or install an
-adapter at runtime. How transport compatibility is established and checked remains open.
+Argument transport is determined by the common register-prefix/wildcard-block rule, the
+fixed parameters' widths and alignment modifiers, and any final wildcard type. An
+`extern-routine` exposes this contract when the body is unavailable and must match the
+corresponding `routine` on each resolved fixed parameter type and `ALIGNED` modifier,
+including across translation units; a callable function value preserves it. Its source value
+is an opaque 32-bit one-register value, not a source-visible machine address; its physical
+encoding remains open. An indirect call must have one known compatible transport contract
+across its possible callees before lowering; it does not select an alternate placement or
+install an adapter at runtime. How transport compatibility is established and checked
+remains open.
 
 **Direction established for first-class function types:** Source type grammar provides a
 signature-bearing type for a function value, carrying its fixed parameter restrictions,
-optional final wildcard element type, argument transport, source result type (or `void`),
-and fixed return footprint. The type's spelling remains open. These types are
-structurally equivalent when their resolved fixed parameter types in order, presence and
-element type of a final wildcard, fixed argument transport, source result type (or `void`),
-and fixed return footprint match. Parameter variable names do not distinguish function
-types; no custom register mapping distinguishes them. An eligible function value
-occupies one opaque 32-bit register, independently of the return footprint of the
-function it names. It is not a raw source-level code address. A nested function that
+fixed parameter alignment modifiers, optional final wildcard element type, argument
+transport, source result type (or `void`), and fixed return footprint. The type's spelling
+remains open. These types are structurally equivalent when their resolved fixed parameter
+types and alignment modifiers in order, presence and element type of a final wildcard,
+fixed argument transport, source result type (or `void`), and fixed return footprint match.
+Parameter variable names do not distinguish function types; no arbitrary register mapping
+distinguishes them. An eligible function value occupies one opaque 32-bit register,
+independently of the return footprint of the function it names. It is not a raw
+source-level code address. A nested function that
 reads parent-local bindings is ineligible as a first-class value until a capture and
 lifetime contract exists; a direct nested call retains its implicit activation link.
 Further eligible-value lifetime rules and physical encoding remain open.
@@ -1063,7 +1084,7 @@ other independent assignment errors, and it prescribes no particular proof algor
 **Calling-convention worked placements:** Each width is one fixed source argument, not a
 number of separate arguments. `byte` and `short` each take one register or one 32-bit block
 slot; `3` and `4` denote three- and four-word values. Block offsets are in 32-bit slots
-from the address in `g12`; `g13` is the number of occupied slots.
+from the address in `g12`; `g13` is the total used slot extent, including any internal padding.
 
 | Fixed widths in source order | `g0`–`g11` fixed prefix | `g12` block and `g13` | Diagnostic |
 | --- | --- | --- | --- |
@@ -1072,15 +1093,22 @@ from the address in `g12`; `g13` is the number of occupied slots.
 | `1, 3, 4, 4, 1` | `g0`; `g1`–`g3`; `g4`–`g7`; `g8`–`g11` | Fifth argument at slot 0; `g13 = 1` | Triple alignment warning; fixed spill diagnostic. |
 | `4, 4, 2, 3, 1` | `g0`–`g3`; `g4`–`g7`; `g8`–`g9`; `g10`–`g11` unused | Triple at slots 0–2, word at slot 3; `g13 = 4` | Fixed spill diagnostic; no argument split. |
 | `byte, short, 3, 4` | `g0`; `g1`; `g2`–`g4`; `g5`–`g8` | Empty; `g13 = 0` | Triple and quad alignment warnings. |
+| `1, 3 ALIGNED, 1` | `g0`; `g1`–`g3` skipped; `g4`–`g6`; `g7` | Empty; `g13 = 0` | None. |
+| `4, 4, 4, 1, 3 ALIGNED` | `g0`–`g3`; `g4`–`g7`; `g8`–`g11` | Word at slot 0; padding at slots 1–3; triple at slots 4–6; `g13 = 7` | Fixed spill diagnostic. |
 
 With fixed widths `4, 4, 2, 3, 1`, a final typed `$?rest` and two additional word
 arguments yield slots 0–2 for the spilled triple, slot 3 for the spilled word, and
 slots 4–5 for the variadic words. Thus `g13 = 6`, and the callee obtains a two-element
 multifield after its four fixed spill words. With no fixed spill and two variadic words,
 they start at slots 0–1 regardless of the number of unused `g0`–`g11` registers.
+With widths `4, 4, 4, 1, 3 ALIGNED` and two variadic words, the fixed portion ends after
+slot 6; the variadic words use slots 7–8, so `g13 = 9`. The callee subtracts the
+seven-slot fixed extent (including three padding slots) to find two wildcard elements.
 Adjacent narrow fixed arguments in the block each receive a distinct full word slot;
-neither memory padding nor packing changes `g13`. Word-slot contents outside a narrow
-argument's own value are unspecified. These warnings do not make a call invalid.
+packing does not combine them. Padding before an aligned fixed argument increases
+`g13`; otherwise packed arguments introduce none. Word-slot contents outside a
+narrow argument's own value, and all padding-slot contents, are unspecified. These
+warnings do not make a call invalid.
 
 **Direction established for parameter type restrictions:** Every parameter explicitly declares the
 type of argument value it accepts after its variable name; the compiler/interpreter does not infer
@@ -1171,11 +1199,13 @@ through the builtins and hardware-required uses are distinct from automatic allo
 does not alter the separate calling convention's argument and result registers.
 
 **Calling convention established:** An assembly caller of a lang0 routine and an assembly
-implementation exposed as a routine use the same `g0`–`g11` fixed-argument prefix and
-`g12` wildcard-block pointer/`g13` word count, including a final typed variadic tail,
-and the same declared return-register prefix in `g0`–`g3`. There is no per-routine
-assembly exception or call-site adapter. This does not decide other register
-preservation, assembly loading, or implicit nested-function activation-link lowering.
+implementation exposed as a routine use the same `g0`–`g11` fixed-argument prefix,
+including any declared `ALIGNED` fixed-parameter placement, and the `g12` wildcard-block
+pointer/`g13` used-slot extent, including alignment padding. A final typed variadic tail
+follows the statically known fixed block portion; the declared return-register prefix remains
+`g0`–`g3`. There is no per-routine assembly exception or call-site adapter. This does not
+decide other register preservation, assembly loading, or implicit nested-function
+activation-link lowering.
 
 **Still to settle:** The precise builtin set and how either assembly path is assembled and loaded by
 an on-device interactive system.

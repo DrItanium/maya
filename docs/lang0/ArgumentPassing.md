@@ -1,49 +1,58 @@
-# Extension to argument passing to routines
+# Argument passing to routines
 
-In lang0, at layer0 you define the arguments that are going to be passed to it in terms of how many registers will be consumed
-by that type. Anything that is smaller than four bytes will fit in a single register. At layer0, the largest types are 4 registers in size.
+Each fixed parameter declares a source type whose footprint determines its number of 32-bit
+argument words. A fixed parameter may additionally carry the transport modifier `ALIGNED` after
+its bare source type, as in `(?a LONG-ORDINAL ALIGNED)`; `LONG-ORDINAL` is illustrative because
+type-designator spellings remain open. The modifier does not change the source type or make the
+parameter a reference. A one-word or subword parameter occupies one full register or block slot;
+`ALIGNED` has no placement effect on it and never packs subword values together. A programmer must
+explicitly construct a shared word to pass subword values together. The final typed wildcard
+parameter cannot carry `ALIGNED`: each of its elements is one 32-bit word.
 
-Anything larger than that needs to be passed by reference (generally a pointer but it doesn't have to be). 
+## Fixed argument registers
 
-When it comes to argument layout, lang0 uses a _packed_ design (by default) where arguments are packed one after another even if it isn't optimal for the i960
-itself. The programmer can opt for an _aligned_ parameter for a given multi-register type which will introduce some new rules. Applying this to a single register 
-value will not cause arguments smaller than a register to get packed together. It is up to the programmer to do that. 
+Process fixed parameters in source order, starting with `g0` and using at most `g0`–`g11`. Without
+`ALIGNED`, each argument starts at the next register after the preceding argument, even when a
+wide argument begins at a nonpreferred register. This is the default packed convention. With
+`ALIGNED`, a two-word argument starts at the next even register number; a three- or four-word
+argument starts at the next register number divisible by four. Each argument occupies consecutive
+registers. Skipped registers are unavailable to later arguments and may be used for internal work
+when doing so preserves the call's values. The compiler never reorders arguments or their
+left-to-right evaluation to improve placement.
 
-When the programmer opts for a parameter to be _aligned_ it states that instead of choosing the next available register to use as the base, it will look for the 
-next aligned register given its requirements. Any register that is _skipped_ over is moved over into the set of registers used for internal operations. 
+For widths `1, 3 ALIGNED, 1`, placement is `g0`, `g4`–`g6`, then `g7`; `g1`–`g3` are skipped.
+Without `ALIGNED`, the same arguments use `g0`, `g1`–`g3`, then `g4`, with a performance warning for
+the unaligned triple. If the next argument cannot fit wholly through `g11`, including when
+alignment would move its base beyond `g11`, that argument and every later fixed argument spill.
+Unused trailing argument registers do not receive later arguments; they may be used internally
+when safe. A fixed spill still triggers the existing call-site diagnostic.
 
-> The compiler will never rearrange arguments since that isn't consistent nor easy to debug by a programmer. 
+## Spilled fixed arguments and the wildcard block
 
-If a type won't fit in the set of remaining registers then it is added to the wildcard's internally but is denoted as a variable externally. It is up to the
-compiler to manage this 
+The caller supplies a 16-byte-aligned block base in `g12`. Its fixed portion contains every spilled
+fixed argument in source order, whether or not the function declares a wildcard parameter. Packed
+fixed arguments occupy consecutive 32-bit slots without padding. An `ALIGNED` two-word argument
+starts at the next even slot offset from `g12` (an 8-byte boundary); an `ALIGNED` three- or
+four-word argument starts at the next slot offset divisible by four (a 16-byte boundary). Insert
+only the padding necessary before such an argument. Padding slots are not argument values and
+their contents are unspecified. Every argument occupies its full width without being split.
 
+If the function declares a final typed wildcard, its words follow the entire fixed portion
+immediately, even when registers remain available. They are never aligned or padded individually.
+`g13` counts the block's total used extent in 32-bit slots, **including internal padding**, from
+`g12` through the final argument slot. It excludes unused space after that slot. With no block
+slots, `g13` is zero and `g12` is ignored. The callee calculates the fixed portion's slot extent
+from its declared widths and alignment modifiers, then subtracts that extent from `g13` to
+determine the number of wildcard elements. Spilled fixed arguments remain distinct source-level
+parameters; they do not become elements of the wildcard binding.
 
-Normally, the compiler will just do what is explicitly stated by the code but it isn't afraid to tell the user if the layout of arguments is sub-optimal. 
+For fixed widths `4, 4, 4, 1, 3 ALIGNED` followed by two wildcard words, the first three
+arguments use `g0`–`g11`. In the block, the next fixed word is at slot 0, slots 1–3 are padding,
+the aligned triple occupies slots 4–6, and the wildcard words occupy slots 7–8. Thus `g13` is 9,
+the statically known fixed portion is 7 slots, and the wildcard has `9 - 7 = 2` elements.
 
-## Argument Register Allocation Algorithm
-
-There are two argument register allocation algorithms to use based on the type of argument. By default arguments are "packed" but can also be explicitly marked as "aligned".
-
-Both algorithms operate on a g0-g11 model where you start from g0 and work your way through the set of registers until you run out of registers for binding or arguments. When you run out of
-arguments but not registers then it means all registers that are left in the argument set are free for use by the function. 
-
-The algorithm is as follows given an argument:
-
-1. Determine the number of registers required for the argument
-2. From the set of free argument registers choose the next argument that meets the requirements of the given mode (see the modes below for more detail)
-3. If any registers are skipped over in this process, then add them to the list of free registers the register allocator can use for whatever.
-4. If there are not enough registers left to allocate for a given type then add the type to the internal argument storage block and mark all of the remaining registers as free. 
-5. Repeat until you have resolved all arguments.
-
-Once allocation is complete if the argument storage block was used then it is necessary to count how many 32-bit words were allocated and use that as a base for g13. 
-
-### Packed (default) mode
-
-When choosing the register to start the argument choose the first free register in order from g0-g11 that is left.
-
-### Aligned mode
-
-When choosing the register to start the argument choose the first free register that is divisible by the width of the type. For two register types the base register must be even (0, 2, 4, 6, 8, 10). 
-For three and four register types, the base register must be divisible by four (0, 4, 8). 
-
-
+`routine` and `extern-routine` declarations must agree on each fixed parameter's resolved source
+type and `ALIGNED` modifier, including across translation units. The modifier is part of a
+function value's argument-transport signature. Direct, indirect, and assembly calls honor the
+declared placement without a call-site layout selector or runtime adapter. Return placement is
+unchanged.

@@ -22,10 +22,11 @@ documentation string is a source error. The count may be omitted for any result 
 supplied, the count must match that footprint; writing a matching count is valid even though it
 can be inferred. Each parameter has a bare source-type designator after its variable name,
 as in `(?value <source-type>)`; there is no enclosing `(type ...)` restriction form.
-A final typed `($?rest <32-bit-source-type>)` is permitted, with no later parameter.
-The header has no argument-register layout declaration. A declaration with no body uses
-`extern-routine` instead of `routine` and exposes the same header shape: `[name]`, required
-documentation string, result, and parameters. It has no executable body; an
+A fixed parameter may add `ALIGNED` after its source type to select aligned argument
+transport; a final typed `($?rest <32-bit-source-type>)` has no such modifier and permits
+no later parameter. The header has no arbitrary register-layout declaration. A declaration
+with no body uses `extern-routine` instead of `routine` and exposes the same header shape:
+`[name]`, required documentation string, result, and parameters. It has no executable body; an
 empty `routine` is not an external declaration. Type-designator spellings, remaining parameter-list
 and external-declaration details, and other individual type-to-footprint assignments remain open.
 The required external documentation string may differ from the corresponding `routine` string,
@@ -85,16 +86,18 @@ remain open; ordinary global references do not themselves yield address values.
 ## Boundaries
 An `extern-routine` must expose the same source result type (or `void`) and footprint to its
 callers as the function's definition; its documentation string need not match the definition's
-documentation string. Across units, compare resolved canonical source-type identity, not textual
-type spelling or equal register footprints. A type alias is transparent: it names the same
-canonical source type rather than establishing a new nominal type.
+documentation string. Across units, compare resolved canonical source-type identity and
+per-fixed-parameter `ALIGNED` modifiers, not textual type spelling or equal register
+footprints. A type alias is transparent: it names the same canonical source type rather
+than establishing a new nominal type.
 Different spellings that resolve to the same type may match; identical spelling resolving
 to different types does not. Signature-bearing function types are structurally equivalent
-when their resolved fixed parameter types in order, presence and element type of a
-final wildcard, argument transport, source result type (or `void`), and fixed return
-footprint match. Parameter variable names do not distinguish the types; argument
-transport follows the same convention for all functions. This equivalence concerns
-types, not the identity of callable functions.
+when their resolved fixed parameter types and `ALIGNED` modifiers in order, presence
+and element type of a final wildcard, argument transport, source result type (or `void`),
+and fixed return footprint match. Parameter variable names do not distinguish the
+types; argument transport follows the same packed-by-default convention with
+per-fixed-parameter alignment for all functions. This equivalence concerns types,
+not the identity of callable functions.
 Alias declaration syntax, identity-resolution mechanics, and cross-unit linkage remain open.
 At an indirect call with more than one possible callee, the existing requirement for one usable
 site-specific result contract now requires the same declared source result type (or all `void`) and

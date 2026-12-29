@@ -171,10 +171,11 @@ rather than inferred for the whole catalog.
   The count is optional for any result type and, when supplied, must match the footprint
   inferred from that type. `VOID` and `void` are equivalent and imply zero return registers.
   Each parameter uses a bare source-type designator after its variable name, as in
-  `(?value <source-type>)`, without an enclosing `(type ...)` form. A final
+  `(?value <source-type>)`, without an enclosing `(type ...)` form. A fixed
+  parameter may append the transport modifier `ALIGNED` after that type. A final
   `($?rest <32-bit-source-type>)` accepts zero or more words of that declared type;
-  nothing may follow it. The header has no argument-register layout declaration;
-  type-designator vocabulary remains open.
+  nothing may follow it, and it cannot carry `ALIGNED`. The header has no arbitrary
+  argument-register layout declaration; type-designator vocabulary remains open.
 - **Contract:** All calls use the single register-prefix/wildcard-block convention
   below. A bodyless `extern-routine` uses the same header, including a required
   documentation string, and exposes the same result and argument transport contract;
@@ -203,45 +204,54 @@ rather than inferred for the whole catalog.
   ordinary multifield argument copies one two-word pointer/count descriptor; it does
   not expand its elements. A wide-value argument also remains one source argument.
   Explicit expansion remains deferred. Fixed machine arguments use at most
-  `g0`–`g11`; they start at `g0` in source order, without automatic alignment
-  padding or reordering.
+  `g0`–`g11`; they start at `g0` in source order without reordering. Unmarked
+  parameters are packed; marked `ALIGNED` parameters may skip registers.
   One-word and subword values each take one register without packing; wide values take consecutive
-  registers. Even bases for two-word values and four-register-aligned bases for three- and
-  four-word values are preferred for performance, not required. An unaligned wide value is valid
-  but receives a performance warning: after a word in `g0`, a triple may take `g1`–`g3`, rather
-  than moving to `g4`–`g6`. The next word uses `g4`; a triple beginning at an aligned base
-  leaves its fourth group slot for the next one-register argument. No alignment gaps or
-  reordering are introduced. All direct and indirect calls use this
-  sequential placement without an alternate layout or adapter. Runtime argument-expression
-  code remains in written order; register location does not change evaluation order.
+  registers. Even bases for two-word values and bases divisible by four for three- and
+  four-word values are preferred for packed arguments; unaligned ones are valid but
+  receive a performance warning. After a word in `g0`, an unmarked triple takes
+  `g1`–`g3`, then the next word takes `g4`. If marked `ALIGNED`, that triple starts
+  at `g4` and the next word uses `g7`; the skipped `g1`–`g3` cannot receive later
+  arguments but may be used internally when safe. A marked double starts at the next
+  even base, and a marked triple or quad at the next base divisible by four. `ALIGNED`
+  has no placement effect on one-register arguments. Direct and indirect calls use
+  the declared packed-or-aligned placement without an arbitrary layout or adapter.
+  Runtime argument-expression code remains in written order; register location does not
+  change evaluation order.
   When the actual target and body are known, the compiler may inline the call or omit its
   machine call if it preserves the result type, argument and body evaluation order, reached
   explicit operations, and observable effects. A four-word ordinal constructed from four
   consecutive word parameters can reuse their `g0`–`g3` argument values as `g0`–`g3` result
   lanes when already in place; another context may require moves. This does not make
   a bodyless `extern-routine` transparent or change the calling convention.
-  If a fixed argument would cross `g11`, the whole argument and all subsequent
-  fixed arguments use the wildcard block; any remaining register slots stay unused.
+  If a fixed argument would cross `g11`, including after its required alignment,
+  the whole argument and all subsequent fixed arguments use the wildcard block;
+  any remaining register slots stay unused for arguments.
   All variadic arguments use the block even when fixed arguments leave registers free.
-  `g12` points to its 16-byte-aligned base, and `g13` counts its occupied 32-bit slots.
-  The spilled fixed slots precede variadic words, whose number the callee derives by
-  subtracting its statically known fixed spill count. When empty, `g13` is zero and
-  `g12` is ignored. Narrow fixed arguments each use one full word slot, while wide
-  fixed arguments occupy consecutive slots without alignment padding or splitting.
-  Crossing a preferred memory boundary can cost performance but is valid. A fixed
-  spill gets a call-site diagnostic, not an error; a variadic tail alone does not.
+  `g12` points to its 16-byte-aligned base, and `g13` counts its used 32-bit slot
+  extent including internal padding, not trailing unused storage. Unmarked spilled
+  fixed arguments use consecutive slots; `ALIGNED` doubles begin at even block
+  offsets, and triples and quads at offsets divisible by four. Padding slots are
+  not argument values and have unspecified contents. Variadic words immediately
+  follow the padded fixed portion; the callee subtracts its statically known slot
+  extent from `g13` to derive their count. When empty, `g13` is zero and `g12`
+  is ignored. Narrow fixed arguments each use one full word slot, while wide fixed
+  arguments occupy consecutive slots without splitting. Crossing a preferred memory
+  boundary in packed mode can cost performance but is valid. A fixed spill gets a
+  call-site diagnostic, not an error; a variadic tail alone does not.
 
   Argument transport follows the single register-prefix/wildcard-block convention
-  determined by fixed widths and any typed wildcard. An `extern-routine` exposes it
-  when the body is unavailable, and a callable function value preserves it.
+  determined by fixed widths, alignment modifiers, and any typed wildcard. An
+  `extern-routine` must match the routine's fixed parameter types and alignment
+  modifiers, including across translation units; a callable function value preserves them.
   An indirect call must have one known compatible transport contract across its possible
   callees before lowering; it does not choose a layout or install an adapter at runtime.
   Remaining compatibility-checking mechanics remain open.
   Source type grammar provides a signature-bearing type for a first-class function value: it
-  records fixed parameter restrictions, any final typed wildcard element type, transport,
-  declared source result type (or `void`), and fixed return footprint. Such types are
-  structurally equivalent when these resolved signature components match,
-  independently of parameter variable names or function identity.
+  records fixed parameter restrictions and alignment modifiers, any final typed wildcard
+  element type, transport, declared source result type (or `void`), and fixed return
+  footprint. Such types are structurally equivalent when these resolved signature
+  components match, independently of parameter variable names or function identity.
   An eligible function value occupies one opaque 32-bit register independently of its
   function's return footprint; it is not a source-visible machine code address.
   Nested functions reading parent locals are not first-class values until a capture
@@ -263,10 +273,10 @@ rather than inferred for the whole catalog.
   type (or all `void`) and return footprint, even when the call result is ignored.
   Equal footprints do not suffice for different types; a later view or conversion
   cannot repair this mismatch. Cross-unit function declarations compare resolved canonical
-  source-type identity, not text or register footprint alone. Aliases are transparent
-  to canonical identity; alias declaration and resolution mechanics, other
-  compatibility rules, and proof mechanisms remain open. See the
-  [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
+  source-type identity and fixed-parameter alignment modifiers, not text or register
+  footprint alone. Aliases are transparent to canonical identity; alias declaration
+  and resolution mechanics, other compatibility rules, and proof mechanisms remain open.
+  See the [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
   An unannotated local may be rebound to callable functions with incompatible signatures; their
   difference alone is not an error at either binding, even if the local is never called. Each

@@ -87,31 +87,40 @@ crazy!
 
 The `routine` operation defines a body of reusable code that is visited via the `call` operator. It has a name
 associated with it that other functions can use to call it. Argument and result transport follow
-the fixed lang0 calling convention; the routine cannot declare a different register layout.
+the packed-by-default lang0 calling convention; fixed parameters can request `ALIGNED` transport,
+but the routine cannot declare an arbitrary register layout.
 
 ```lisp
 
 (routine [name] ; required INSTANCE_NAME token
          ?doc-string ; required string literal, including ""
          (result ?type) ; or (result ?type ?register-count)
-         ($?args) ; fixed (?name ?type) parameters, optionally ending in ($?rest ?word-type)
+         ($?args) ; fixed (?name ?type [ALIGNED]) parameters, optionally ending in ($?rest ?word-type)
          $?body ; the actual contents of the function. Last expression returns its value (so remember to discard)
          )
 ```
 
 The result type determines the number of return registers, including zero for `void` or `VOID`,
 which are equivalent spellings. If a count is supplied, it must match the type's fixed footprint.
-Fixed arguments use consecutive `g0`–`g11` registers in parameter order, without
-splitting an argument that does not fit. Such an argument and later fixed arguments
-use consecutive 32-bit slots in the wildcard block. A final typed `$?rest` parameter
-captures zero or more additional arguments of its declared 32-bit source type; they
-always use that block, even when registers are free. No parameter may follow it.
-`g12` points to the 16-byte-aligned block, and `g13` counts all its occupied 32-bit
-words, including spilled fixed arguments. With zero words, `g13` is zero and `g12`
-is ignored. Passing `$?rest` as one ordinary multifield argument copies its
-two-word pointer/count descriptor into its fixed-argument location; it does not
-expand the elements. There is no per-routine argument-register layout declaration
-for either `routine` or `extern-routine`.
+Unmarked fixed arguments use consecutive `g0`–`g11` registers in parameter order.
+An `ALIGNED` two-word fixed argument starts at an even register base; a marked three-
+or four-word argument starts at a base divisible by four, skipping any intervening
+argument registers. A one-register `ALIGNED` argument is unchanged. An argument
+that cannot fit after alignment and all later fixed arguments use the wildcard block
+without splitting; unmarked arguments use consecutive 32-bit slots, while marked
+arguments receive the padding needed for even or four-slot-aligned block offsets.
+A final typed `$?rest` parameter captures zero or more additional arguments of its
+declared 32-bit source type; they always use that block, even when registers are free.
+It cannot carry `ALIGNED`, and no parameter may follow it. `g12` points to the
+16-byte-aligned block, and `g13` counts its used extent in 32-bit slots, including
+padding before aligned spilled fixed arguments but excluding trailing unused storage.
+The wildcard starts after the statically known padded fixed portion; subtracting its
+slot extent from `g13` gives the number of wildcard elements. With no slots, `g13`
+is zero and `g12` is ignored. Passing `$?rest` as one ordinary multifield argument
+copies its two-word pointer/count descriptor into its fixed-argument location; it
+does not expand the elements. `routine` and `extern-routine` must agree on each fixed
+parameter's resolved source type and alignment modifier. There is no arbitrary
+per-routine argument-register layout declaration for either.
 
 The documentation string immediately follows the routine name. It is mandatory even when the
 routine needs no additional documentation: use `""` to state that intent explicitly. Omitting

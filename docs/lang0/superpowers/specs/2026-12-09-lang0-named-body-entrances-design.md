@@ -214,29 +214,40 @@ exact. No parameter may follow it. Passing `$?name` as one ordinary multifield a
 copies a two-word pointer/count descriptor rather than splicing its elements; a wide value
 also remains one source argument. Explicit argument expansion remains a separate design.
 Fixed machine arguments use at most `g0`–`g11`; they start at `g0` in source order
-without padding or reordering. One-word and subword fixed arguments each use one
-register, with no subword packing; wide fixed arguments use consecutive registers.
-Even bases for double words and four-register-aligned bases for triple and quad words are preferred,
-not mandatory. An unaligned wide argument is valid but receives a performance warning: after a word
-in `g0`, a triple uses `g1`–`g3` rather than being moved to `g4`–`g6`. The next
-one-register argument uses `g4`; after an aligned triple it uses the fourth group slot.
-No alignment gaps or reordering are introduced. Direct and indirect calls use
-this same placement; calls have no alternate layout or adapter.
+without reordering. Unmarked arguments pack consecutively; one-word and subword
+fixed arguments each use one register without subword packing, and wide fixed
+arguments use consecutive registers. Even bases for doubles and four-register-aligned
+bases for triples and quads are preferred for unmarked parameters, not mandatory.
+An unaligned packed wide argument is valid with a performance warning: after a word
+in `g0`, an unmarked triple uses `g1`–`g3`, then the next word uses `g4`.
+An `ALIGNED` fixed parameter instead starts a double at the next even register,
+or a triple or quad at the next base divisible by four: the marked triple uses
+`g4`–`g6`, and the next word uses `g7`. Skipped registers cannot carry later arguments
+but may be used internally when safe. One-register `ALIGNED` parameters have no
+placement effect. Direct and indirect calls use the declared placement without
+arbitrary layout selection or a runtime adapter.
 Register placement does not change source evaluation order. The compiler lays out remaining
 runtime argument-expression code in written order. If a fixed argument would cross
-`g11`, that whole argument and all later fixed arguments go into the wildcard block;
-any unused register slots remain free. Every variadic word also goes into the block
-even if the registers have room. `g12` points to its 16-byte-aligned base, and `g13`
-counts all occupied 32-bit slots, with spilled fixed words first. The callee subtracts
-its known fixed spill count to locate the variadic tail. When `g13` is zero, `g12` is
-ignored. Each narrow fixed argument uses one slot, wide fixed arguments use consecutive
-slots, and there is no inter-argument padding. Memory alignment crossings may cost
-performance but do not make the call invalid. Report a fixed spill at the call site;
-variadic words alone do not trigger that diagnostic.
+`g11`, including after advancing to its required aligned base, that whole argument
+and all later fixed arguments go into the wildcard block; any unused register slots
+remain free for internal work but not for later arguments. Every variadic word goes into
+the block even if the registers have room. `g12` points to its 16-byte-aligned base, and `g13`
+counts the used 32-bit slot extent, including padding before aligned spilled fixed
+arguments but excluding trailing unused storage. Unmarked fixed arguments use consecutive
+slots; aligned doubles start at even offsets and aligned triples and quads at offsets
+divisible by four. Padding slots are not argument values and their contents are
+unspecified. The callee subtracts the statically known padded fixed portion's slot
+extent from `g13` to count the variadic tail. When `g13` is zero, `g12` is ignored.
+Each narrow fixed argument uses one slot, and wide fixed arguments use consecutive
+slots. Memory alignment crossings for packed arguments may cost performance but are
+valid. Report a fixed spill at the call site; variadic words alone do not trigger
+that diagnostic. A final typed wildcard parameter itself does not accept `ALIGNED`.
 
 Argument transport follows the single register-prefix/wildcard-block convention
-determined by fixed widths and any final typed wildcard. An `extern-routine` exposes
-that contract when the body is unavailable. An indirect call must have one known
+determined by fixed widths, alignment modifiers, and any final typed wildcard.
+An `extern-routine` must match the defining routine's fixed parameter types and
+`ALIGNED` modifiers across translation units. A callable function value preserves
+those modifiers in its transport signature. An indirect call must have one known
 compatible transport contract across its possible callees before lowering; it does
 not choose a layout or install an adapter at runtime. How compatibility is established
 and checked remains open.

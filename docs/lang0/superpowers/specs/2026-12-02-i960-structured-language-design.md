@@ -183,7 +183,9 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   is a source error. Each parameter has a bare source-type designator after its variable,
   as in `(?value <source-type>)`. A final typed `($?rest <32-bit-source-type>)`
   parameter captures zero or more extra words; a subsequent parameter is invalid.
-  The header has no custom register-placement declaration.
+  Fixed parameters may carry an `ALIGNED` transport modifier after the bare source type;
+  the header has no arbitrary register-placement declaration. The final typed wildcard
+  parameter does not accept `ALIGNED`.
   An `extern-routine` uses the same required header fields, including a documentation
   string, without a body. Its string may differ from the matching routine's string,
   including when one is `""`; this does not invalidate the declaration. The final form's
@@ -239,17 +241,17 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   captured `$?rest` passed to a fixed multifield parameter is one two-word pointer/count
   descriptor, not an implicit expansion; a wide value is likewise one argument.
   Fixed machine argument placement uses at most `g0`–`g11`. It begins at `g0` in
-  source order, without alignment padding or reordering. A one-word or smaller fixed
-  value takes one register, without subword packing; two-, three-, and four-word
-  fixed values take consecutive registers. Even bases for double words and
-  four-register-aligned bases for triple and quad words are preferred for performance,
-  not required for valid placement. An unaligned wide value produces a
-  performance warning; after a one-word argument in `g0`, a triple may use `g1`–`g3` rather than
-  moving to `g4`–`g6`. The next one-register argument uses `g4`; a triple beginning at an aligned
-  base occupies only three registers, so the following one-register argument uses its fourth group
-  slot. The convention adds no alignment gaps.
-  Direct and indirect calls use the same placement; neither a declaration nor a
-  call site can choose another layout or request an adapter.
+  source order without reordering. Unmarked fixed arguments are packed consecutively;
+  a one-word or smaller value takes one register without subword packing, and two-, three-,
+  and four-word values take consecutive registers. Even bases for doubles and bases
+  divisible by four for triples and quads are preferred in packed mode, not required.
+  An unaligned packed wide value produces a performance warning: after a word in `g0`,
+  an unmarked triple takes `g1`–`g3` and the next word takes `g4`. Marking that triple
+  `ALIGNED` instead advances to `g4`–`g6` and puts the next word in `g7`. Skipped
+  registers are unavailable to later arguments but may be used internally when safe.
+  A one-register `ALIGNED` parameter has no placement effect. Direct and indirect
+  calls use the declared packed-or-aligned placement; neither an arbitrary register
+  mapping nor a call-site adapter is available.
   The compiler lays out remaining runtime argument-expression code in written order.
   Register location does not change left-to-right argument evaluation.
   A known routine body may be inlined or its machine call omitted when this preserves the
@@ -260,22 +262,29 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   and types do not prove that it performs this construction or has no effects.
   A future extension could add explicit, verifiable behavioral guarantees for such declarations;
   no such guarantee is available now.
-  If a fixed argument would cross `g11`, it and every later fixed argument instead
-  occupy a block without splitting a value; free trailing registers remain unused.
+  If a fixed argument would cross `g11`, including after advancing to a required
+  aligned base, it and every later fixed argument instead occupy a block without
+  splitting a value; free trailing registers remain unused for arguments.
   Every variadic word also occupies the block, whether or not fixed arguments fill
   the registers. `g12` points to its 16-byte-aligned base, and `g13` counts the
-  occupied 32-bit slots, including spilled fixed words before any variadic tail.
-  With zero occupied slots, `g13` is zero and `g12` is ignored. The callee knows
-  its spilled fixed footprint and subtracts it to find the number of captured words.
-  Each subword fixed argument gets a separate full word slot; wide fixed arguments
-  use consecutive slots, with no alignment padding or implicit expansion. Crossings
-  of preferred memory alignment boundaries may cost performance but are valid.
+  used 32-bit slot extent, including any padding before aligned spilled fixed
+  arguments but not unused trailing storage. With zero slots, `g13` is zero and
+  `g12` is ignored. Unmarked fixed arguments occupy consecutive slots;
+  `ALIGNED` doubles begin at even block offsets and triples and quads at offsets
+  divisible by four. Padding slots have unspecified contents and are not argument
+  values. Each subword fixed argument gets a separate full word slot; wide fixed
+  arguments use consecutive slots without implicit expansion. Variadic words
+  immediately follow the statically known padded fixed portion; the callee subtracts
+  its slot extent from `g13` to obtain the captured count. Crossings of preferred
+  memory alignment boundaries in packed mode may cost performance but are valid.
   A fixed spill produces a call-site diagnostic; variadic words alone do not.
 
   Argument transport follows one register-prefix/wildcard-block convention determined by
-  fixed widths and any final typed wildcard. An `extern-routine` exposes it without a body,
-  and a callable function value preserves it. Source type grammar provides a signature-bearing
-  type for such values, recording fixed parameter restrictions, optional wildcard element type,
+  fixed widths, alignment modifiers, and any final typed wildcard. An `extern-routine`
+  must match the defining routine's fixed parameter types and `ALIGNED` modifiers,
+  including across translation units; a callable function value preserves that transport.
+  Source type grammar provides a signature-bearing type for such values, recording fixed
+  parameter restrictions and alignment modifiers, optional wildcard element type,
   transport, source result type (or `void`), and fixed return footprint. Function types are
   structurally equivalent when those resolved components match; aliases are
   transparent to canonical type identity. An eligible function value itself occupies
@@ -300,8 +309,8 @@ the required `cortex/tokenizer.clp` first-pass behavior.
   Equal footprints do not suffice for different types; an explicit view
   or conversion after the call cannot repair this mismatch. Type-designator vocabulary,
   alias-resolution mechanics, other compatibility rules, and proof mechanisms remain open.
-  Cross-unit function declarations compare resolved canonical source-type identities, not textual
-  spellings or shared register footprints. See the
+  Cross-unit function declarations compare resolved canonical source-type identities and
+  fixed-parameter alignment modifiers, not textual spellings or shared register footprints. See the
   [indirect-call result design](2026-12-18-lang0-indirect-call-result-identity-design.md).
 
   An unannotated local may be rebound to callable functions with incompatible signatures; their
@@ -629,8 +638,9 @@ and returns the loaded four-word value as the routine's result.
   possibly aliased memory operations? Which further forms are `void` rather than value-producing?
 - `routine` and `extern-routine` are settled function heads; both require a documentation string
   immediately after the name, with `""` valid when no additional text is needed. Result
-  declarations use `(result <source-type-or-void> [<register-count>])`, and parameters use bare
-  type designators after variable names. All functions share the fixed calling convention.
+  declarations use `(result <source-type-or-void> [<register-count>])`, and fixed parameters
+  use bare type designators after variable names with optional `ALIGNED` transport.
+  All functions share the packed-by-default calling convention with that declared option.
   Specify type-designator grammar; the value-then-address store order is also settled.
 - Layer 0 `global` declares source-file-unit bindings; `$?*name*` and `?*name*` denote the same
   binding, not direct register access or an implicit address. An explicit `import` names the
