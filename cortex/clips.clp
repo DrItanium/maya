@@ -55,15 +55,15 @@
              (visibility public)
              (default ?NONE)))
 
-
-
 (defclass clips-common::construct
   (is-a has-parent
         associated-with-translation-unit))
+
 (defclass clips-common::titled-construct
   (is-a construct
         decomposable-title
         has-comment))
+
 (defclass clips-common::defmodule-construct
   (is-a titled-construct)
   (multislot port-specifications))
@@ -142,6 +142,7 @@
 ; ---
 (defclass clips-common::defgeneric-construct
   (is-a titled-construct))
+; ---
 (defclass clips-common::deffacts-construct
   (is-a titled-construct)
   (multislot patterns
@@ -1104,6 +1105,34 @@
 (defmodule identify-function-arguments
            (import clips-common
                    ?ALL))
+(deftemplate identify-function-arguments::parameter-variable-link
+             (slot owning-construct
+                   (default ?NONE))
+             (slot parameter-variable
+                   (default ?NONE))
+             (slot action-variable
+                   (default ?NONE))
+             (slot variable-title
+                   (type SYMBOL)
+                   (default ?NONE)))
+(defgeneric clips-common::demultifield-variable)
+(defmethod clips-common::demultifield-variable
+  ((?var LEXEME
+         (has-prefix ?current-argument
+                     "$")))
+  (sym-cat (sub-string 2 
+                       (str-length ?var)
+                       ?var)))
+
+(defclass clips-common::argument-link
+          (is-a has-parent
+                associated-with-translation-unit)
+          (slot argument
+                (type INSTANCE)
+                (default ?NONE))
+          (slot variable-title
+                (type SYMBOL)
+                (default ?NONE)))
 (defrule identify-function-arguments::convert-deffunctions-args:has-args
          (object (is-a has-parameters)
                  (parameters ?params))
@@ -1145,16 +1174,7 @@
                         (translation-unit ?tu)
                         (singlefield-arguments)
                         (multifield-argument)))
-(deftemplate clips-common::parameter-variable-link
-             (slot owning-construct
-                   (default ?NONE))
-             (slot parameter-variable
-                   (default ?NONE))
-             (slot action-variable
-                   (default ?NONE))
-             (slot variable-title
-                   (type SYMBOL)
-                   (default ?NONE)))
+
 (defrule identify-function-arguments::connect-function-parameters-to-action-body
          (object (is-a function-arguments)
                  (parent ?function)
@@ -1180,15 +1200,6 @@
                                           (parameter-variable ?var)
                                           (action-variable ?target-variable)
                                           (variable-title ?proc-arg))))
-(defgeneric clips-common::demultifield-variable)
-(defmethod clips-common::demultifield-variable
-  ((?var LEXEME
-         (has-prefix ?current-argument
-                     "$")))
-  (sym-cat (sub-string 2 
-                       (str-length ?var)
-                       ?var)))
-
             
 (defrule identify-function-arguments::connect-wild-parameter
          (object (is-a function-arguments)
@@ -1216,6 +1227,22 @@
                                           (action-variable ?target-variable)
                                           (variable-title (demultifield-variable ?proc-arg)))))
 
+(defrule identify-function-arguments::perform-connection-linkage
+         ?f <- (parameter-variable-link (parameter-variable ?var)
+                                        (action-variable ?location)
+                                        (variable-title ?title))
+         ?v <- (object (is-a variable)
+                       (name ?location)
+                       (parent ?p)
+                       (translation-unit ?tu))
+         =>
+         (retract ?f)
+         (unmake-instance ?v)
+         (make-instance ?location of argument-link
+                        (parent ?p)
+                        (translation-unit ?tu)
+                        (argument ?var)
+                        (variable-title ?title)))
 ; ----
 ; [x] defgeneric construct
 ; ----
