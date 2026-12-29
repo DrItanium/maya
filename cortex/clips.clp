@@ -345,7 +345,6 @@
 (defmodule identify-defrule-constructs
            (import clips-common
                    ?ALL))
-
 (defrule identify-defrule-constructs::create-defrule-construct-full
          (declare (salience 1))
          ?expr <- (object (is-a expression)
@@ -797,6 +796,10 @@
                         (comment ?comment)
                         (parameters ?params)
                         (actions $?actions)))
+(defrule identify-defmethod-constructs::connect-arguments
+         (declare (salience -1))
+         =>
+         (focus identify-function-arguments))
 ; ----
 ; [x] definstances construct
 ; ----
@@ -918,7 +921,8 @@
 
 
 ; ----
-; [x] form defmodule constructs
+; [x] defmodule constructs
+; ----
 (defmodule identify-defmodule-constructs
            (import clips-common
                    ?ALL))
@@ -1053,8 +1057,6 @@
 
 ; ----
 ; [x] deffunction construct
-; ----
-
 ; ----
 (defmodule identify-deffunction-constructs
            (import clips-common

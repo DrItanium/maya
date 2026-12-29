@@ -50,6 +50,9 @@
                   (path cortex/tests/clips.clp))
               (of translation-unit
                   (path cortex/binops.clp))
+              ; test cases
+              (of translation-unit
+                  (path cortex/tests/clips/methods.clp))
               (of translation-unit
                   (path /this/is/not/a/real/path)))
 
