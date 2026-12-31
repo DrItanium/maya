@@ -252,7 +252,7 @@
              "takes in a 24-bit color and returns all possible numeric combinations that are possible"
              (?color)
              (if (bind ?decomposition
-                   (decompose-into-rgb ?color)) then
+                       (decompose-into-rgb ?color)) then
                (bind ?r
                      (nth$ 1 
                            ?decomposition))
@@ -262,12 +262,21 @@
                (bind ?b
                      (nth$ 3
                            ?decomposition))
-               (create$ (make-color24 ?r ?g ?b) ; original
-                        (make-color24 ?r ?b ?g) 
-                        (make-color24 ?g ?b ?r) 
-                        (make-color24 ?g ?r ?b)
-                        (make-color24 ?b ?g ?r)
-                        (make-color24 ?b ?r ?g))))
+               (bind ?result
+                     (create$))
+               (progn$ (?a (create$ (make-color24 ?r ?g ?b) ; original
+                                    (make-color24 ?r ?b ?g) 
+                                    (make-color24 ?g ?b ?r) 
+                                    (make-color24 ?g ?r ?b)
+                                    (make-color24 ?b ?g ?r)
+                                    (make-color24 ?b ?r ?g)))
+                       (if (not (member$ ?a
+                                         ?result)) then
+                         (bind ?result
+                               ?result
+                               ?a)))
+               ?result))
+                         
 (deffunction display-color-combos
              (?router ?color)
              (if (bind ?result
