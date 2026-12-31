@@ -31,9 +31,10 @@
              (?fg ?bg)
              (format nil
                      "%c%c%d;%dm"
-                     27 [
+                     27 "["
                      ?fg
                      ?bg))
+
 (defglobal MAIN
            ?*reset-colors* = (generate-color-sequence 39 49)
            ?*background-sequences* = (create$ 40 41 42 43 44 45 46 47
@@ -54,3 +55,16 @@
                                        ?*reset-colors*))
                      (printout stdout
                                crlf)))
+
+(deffunction color-swatch-test:8bit
+             (?router)
+             (loop-for-count (?idx 0 255)
+                             (if (= (mod ?idx 16) 0) then
+                               (printout ?router crlf))
+                            (printout ?router
+                                      (format ?router
+                                              "%c%c48;5;%dm"
+                                              27 "["
+                                              ?idx)
+                                      " "
+                                      ?*reset-colors*)))
