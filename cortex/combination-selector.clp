@@ -39,7 +39,11 @@
              (slot parent
                    (type SYMBOL)
                    (default ?NONE))
-             (multislot elements))
+             (multislot elements)
+             (slot sum
+                   (type SYMBOL
+                         INTEGER)
+                   (allowed-symbols FALSE)))
 
 (deffacts generator-expressions
           (combination-generator (id four-instructions)
@@ -78,4 +82,14 @@
                  (elements $?items 
                            ?one)))
 
-
+(defrule do-summation
+         ?f <- (combination (parent ?id)
+                            (elements $?items)
+                            (sum FALSE))
+         (combination-generator (id ?id)
+                                (length =(length$ ?items))
+                                (zero ?zero&:(numberp ?zero))
+                                (one ?one&:(numberp ?one)))
+         =>
+         (modify ?f 
+                 (sum (+ (expand$ ?items)))))
