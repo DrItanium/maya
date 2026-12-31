@@ -20,21 +20,112 @@
 ;ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 ;(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 ;SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+          
+(defgeneric make-escape-sequence)
+(defmethod make-escape-sequence
+  ((?value INTEGER
+           LEXEME))
+  (format nil
+          "%c%c"
+          (hexidecimal->decimal 0x1b)
+          ?value))
+(defglobal MAIN
+           ?*ESC* = (hexidecimal->decimal 0x1b)
+           ?*SS2* = (make-escape-sequence N)
+           ?*SS3* = (make-escape-sequence O)
+           ?*DCS* = (make-escape-sequence P)
+           ?*CSI* = (make-escape-sequence "[")
+           ?*ST* = (make-escape-sequence \)
+           ?*OSC* = (make-escape-sequence "]")
+           ?*SOS* = (make-escape-sequence X)
+           ?*PM* = (make-escape-sequence ^)
+           ?*APC* = (make-escape-sequence _)
+           )
+(deffunction ansi-control-modifier:single-arg
+             (?n ?code)
+             (format nil
+                     "%s%d%c"
+                     ?*CSI*
+                     ?n
+                     ?code))
+(deffunction ansi-control-modifier:two-arg
+             (?a ?b ?code)
+             (format nil
+                     "%s%d;%d%c"
+                     ?*CSI*
+                     ?a
+                     ?b
+                     ?code))
+(deffunction cursor:up (?n) (ansi-control-modifier:single-arg ?n A))
+(deffunction cursor:down (?n) (ansi-control-modifier:single-arg ?n B))
+(deffunction cursor:forward (?n) (ansi-control-modifier:single-arg ?n C))
+(deffunction cursor:back (?n) (ansi-control-modifier:single-arg ?n D))
+(deffunction cursor:next-line (?n) (ansi-control-modifier:single-arg ?n E))
+(deffunction cursor:previous-line (?n) (ansi-control-modifier:single-arg ?n F))
+(deffunction cursor:horizontal-absolute (?n) (ansi-control-modifier:single-arg ?n G))
 
+(deffunction cursor:position
+             (?row ?column)
+             (ansi-control-modifier:two-arg ?row
+                                            ?column
+                                            H))
 
-(deffunction generate-escape-code
-             (?index)
-             (format nil 
-                     "%c"
-                     ?index))
+(deffunction erase-in-display (?n) (ansi-control-modifier:single-arg ?n J))
+(deffunction erase-in-line (?n) (ansi-control-modifier:single-arg ?n K))
+(deffunction scroll-up (?n) (ansi-control-modifier:single-arg ?n S))
+(deffunction scroll-down (?n) (ansi-control-modifier:single-arg ?n T))
+(deffunction horizontal-vertical-position
+             (?row ?column)
+             (ansi-control-modifier:two-arg ?row
+                                            ?column
+                                            f))
+
+(defmethod select-graphic-rendition-operation
+             ((?n LEXEME))
+             (format nil
+                     "%s%sm"
+                     ?*CSI*
+                     ?n))
+(defmethod select-graphic-rendition-operation
+  ((?n INTEGER))
+  (format nil
+          "%s%dm"
+          ?*CSI*
+          ?n))
+(defmethod select-graphic-rendition-operation
+  ((?fg INTEGER)
+   (?bg INTEGER))
+  (select-graphic-rendition-operation (format nil
+                                              "%d;%d"
+                                              ?fg
+                                              ?bg)))
+
 (deffunction generate-color-sequence
              (?fg ?bg)
-             (format nil
-                     "%c%c%d;%dm"
-                     27 "["
-                     ?fg
-                     ?bg))
+             (select-graphic-rendition-operation ?fg
+                                                 ?bg))
 
+(deffunction sgr:reset-all () (select-graphic-rendition-operation 0))
+(deffunction sgr:bold-font () (select-graphic-rendition-operation 1))
+(deffunction sgr:dim-font () (select-graphic-rendition-operation 2))
+(deffunction sgr:italic () (select-graphic-rendition-operation 3))
+(deffunction sgr:underline () (select-graphic-rendition-operation 4))
+(deffunction sgr:slow-blink () (select-graphic-rendition-operation 5))
+(deffunction sgr:fast-blink () (select-graphic-rendition-operation 6))
+(deffunction sgr:invert () (select-graphic-rendition-operation 7))
+(deffunction sgr:conceal () (select-graphic-rendition-operation 8))
+(deffunction sgr:strike () (select-graphic-rendition-operation 9))
+(deffunction sgr:primary-font () (select-graphic-rendition-operation 10))
+(deffunction sgr:alternative-font (?n) (select-graphic-rendition-operation (+ ?n 10)))
+(deffunction sgr:double-underline () (select-graphic-rendition-operation 21))
+(deffunction sgr:not-bold () (select-graphic-rendition-operation 21))
+(deffunction sgr:normal-font () (select-graphic-rendition-operation 22))
+(deffunction sgr:italic-off () (select-graphic-rendition-operation 23))
+(deffunction sgr:underline-off () (select-graphic-rendition-operation 24))
+(deffunction sgr:blink-off () (select-graphic-rendition-operation 25))
+(deffunction sgr:not-reversed () (select-graphic-rendition-operation 27))
+(deffunction sgr:reveal () (select-graphic-rendition-operation 28))
+(deffunction sgr:not-crossed-out () (select-graphic-rendition-operation 29))
 (defglobal MAIN
            ?*reset-colors* = (generate-color-sequence 39 49)
            ?*background-sequences* = (create$ 40 41 42 43 44 45 46 47
