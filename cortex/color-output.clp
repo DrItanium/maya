@@ -277,23 +277,103 @@
                                ?a)))
                ?result))
                          
-(deffunction display-color-combos
-             (?router ?color)
-             (if (bind ?result
-                       (generate-color-combos ?color)) then
-               (progn$ (?value ?result) 
-                       (format ?router
-                               "0x%x: "
-                               ?value)
-                       (loop-for-count (?i 1 10) do
-                                       (printout ?router
-                                                 (set-rgb-background-color ?value)
-                                                 " "))
-                       (printout ?router 
-                                 ?*reset-colors* 
-                                 crlf)
-               )))
+(defmethod display-color-combos-vertically
+  ((?router SYMBOL)
+   (?color INTEGER
+           SYMBOL))
+  (if (bind ?result
+            (generate-color-combos ?color)) then
+    (progn$ (?value ?result) 
+            (format ?router
+                    "0x%06x: "
+                    ?value)
+            (loop-for-count (?i 1 10) do
+                            (printout ?router
+                                      (set-rgb-background-color ?value)
+                                      " "))
+            (printout ?router 
+                      ?*reset-colors* 
+                      crlf)
+            )))
+(defmethod display-color-combos-vertically
+  ((?router SYMBOL)
+   ($?colors INTEGER
+             LEXEME))
+  (progn$ (?color ?colors)
+          (display-color-combos-vertically ?router
+                                           ?color)))
 
 
 
 
+
+
+(defmethod display-color-swatch
+  ((?router SYMBOL)
+   (?color INTEGER
+           LEXEME))
+  (loop-for-count (?i 1 10) do
+                  (printout ?router
+                            (set-rgb-background-color ?color)
+                            " "
+                            ?*reset-colors*)))
+(defmethod display-colors-vertically 
+  ((?router SYMBOL)
+   ($?colors INTEGER
+            LEXEME))
+  (progn$ (?color $?colors)
+          (display-color-swatch ?router
+                                ?color)
+          (printout ?router 
+                    crlf)))
+(defmethod display-colors-vertically
+  ((?router SYMBOL)
+   (?colors MULTIFIELD))
+  (display-colors-vertically ?router
+                             (expand$ ?colors)))
+
+(defmethod display-colors-horizontally
+  ((?router SYMBOL)
+   ($?colors INTEGER
+             LEXEME))
+  (printout ?router 
+            "| ")
+  (progn$ (?color $?colors)
+          (display-color-swatch ?router
+                                ?color)
+          (printout ?router 
+                    " | "))
+  (printout ?router
+            crlf))
+(defmethod display-colors-horizontally
+  ((?router SYMBOL)
+   (?colors MULTIFIELD))
+  (display-colors-horizontally ?router
+                               (expand$ ?colors)))
+
+(defmethod display-color-combos-horizontally
+  ((?router SYMBOL)
+   (?color INTEGER))
+  (if (bind ?result
+            (generate-color-combos ?color)) then
+    (format ?router
+            "0x%06x:"
+            ?color)
+    (display-colors-horizontally ?router
+                                 ?result)))
+
+(defmethod display-color-combos-horizontally
+  ((?router SYMBOL)
+   (?color LEXEME))
+  (if (bind ?converted
+            (hexidecimal->decimal ?color)) then
+    (display-color-combos-horizontally ?router
+                                       ?converted)))
+
+(defmethod display-color-combos-horizontally
+  ((?router SYMBOL)
+   ($?colors INTEGER
+             LEXEME))
+  (progn$ (?color ?colors)
+          (display-color-combos-horizontally ?router
+                                             ?color)))
