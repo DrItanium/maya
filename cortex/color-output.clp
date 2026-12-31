@@ -62,9 +62,24 @@
                              (if (= (mod ?idx 16) 0) then
                                (printout ?router crlf))
                             (printout ?router
-                                      (format ?router
+                                      (format nil
                                               "%c%c48;5;%dm"
                                               27 "["
                                               ?idx)
-                                      " "
-                                      ?*reset-colors*)))
+                                      (format nil
+                                              "%c%c38;5;%dm"
+                                              27 "["
+                                              (if (or (<= 8 ?idx 15)
+                                                      (<= 34 ?idx 51)
+                                                      (<= 70 ?idx 87)
+                                                      (<= 106 ?idx 123)
+                                                      (<= 142 ?idx 159)
+                                                      (<= 178 ?idx 195)
+                                                      (<= 214 ?idx 231)
+                                                      (<= 244 ?idx 255)) then 0 else 15))
+
+
+                                      "x"
+                                      ?*reset-colors*))
+             (printout ?router
+                       crlf))
