@@ -126,8 +126,9 @@
 (deffunction sgr:not-reversed () (select-graphic-rendition-operation 27))
 (deffunction sgr:reveal () (select-graphic-rendition-operation 28))
 (deffunction sgr:not-crossed-out () (select-graphic-rendition-operation 29))
+(deffunction sgr:reset-colors () (generate-color-sequence 39 49))
 (defglobal MAIN
-           ?*reset-colors* = (generate-color-sequence 39 49)
+           ?*reset-colors* = (sgr:reset-colors)
            ?*background-sequences* = (create$ 40 41 42 43 44 45 46 47
                                               100 101 102 103 104 105 106 107)
            ?*foreground-sequences* = (create$ 30 31 32 33 34 35 36 37
@@ -146,13 +147,15 @@
                                        ?*reset-colors*))
                      (printout stdout
                                crlf)))
-(deffunction compute-color-8bit
-             (?r ?g ?b)
-             (+ (* 36 
-                   (mod ?r 
+(defmethod rgb-to-indexed-color
+             ((?r INTEGER)
+              (?g INTEGER)
+              (?b INTEGER))
+             (+ (* 36
+                   (mod ?r
                         6))
-                (* 6 
-                   (mod ?g 
+                (* 6
+                   (mod ?g
                         6))
                 (mod ?b 
                      6)
@@ -160,14 +163,14 @@
 (deffunction set-background-color:8bit
              (?index)
              (format nil 
-                     "%c%c48;5;%dm"
-                     27 "["
+                     "%s48;5;%dm"
+                     ?*CSI*
                      ?index))
 (deffunction set-foreground-color:8bit
              (?index)
              (format nil 
-                     "%c%c38;5;%dm"
-                     27 "["
+                     "%s38;5;%dm"
+                     ?*CSI*
                      ?index))
 (deffunction color-swatch-test:8bit
              (?router)
@@ -199,9 +202,11 @@
                                              (printout ?router (set-foreground-color:8bit (if (<= 3 ?g 5) then 232 else 255)))
                                              (loop-for-count (?b 0 5) do
                                                              (bind ?idx
-                                                                   (compute-color-8bit ?r ?g ?b))
+                                                                   (rgb-to-indexed-color ?r 
+                                                                                         ?g 
+                                                                                         ?b))
                                                              (printout ?router
-                                                                       (set-background-color:8bit (compute-color-8bit ?r ?g ?b))
+                                                                       (set-background-color:8bit ?idx)
                                                                        (format nil
                                                                                " %3d" 
                                                                                ?idx))))
@@ -209,18 +214,6 @@
                                        ?*reset-colors*
                                        crlf)))
 
-(deffunction set-rgb-color
-             (?loc ?r ?g ?b)
-             (format nil
-                     "%c%c%d;2;%d;%d;%dm"
-                     27 "["
-                     ?loc
-                     (mod ?r 
-                          256)
-                     (mod ?g 
-                          256)
-                     (mod ?b 
-                          256)))
 (defglobal MAIN
            ?*24bit-mask* = (hexidecimal->decimal 0xFFFFFF)
            ?*8bit-mask* = (hexidecimal->decimal 0xFF))
@@ -233,6 +226,15 @@
              (?value)
              (bitwise-and (hexidecimal->decimal 0xFF)
                           ?value))
+(deffunction set-rgb-color
+             (?loc ?r ?g ?b)
+             (format nil
+                     "%s%d;2;%d;%d;%dm"
+                     ?*CSI*
+                     ?loc
+                     (make-8bit-value ?r)
+                     (make-8bit-value ?g)
+                     (make-8bit-value ?b)))
 
 (defgeneric make-color24)
 
@@ -468,3 +470,75 @@
   (progn$ (?color ?colors)
           (display-color-combos-horizontally ?router
                                              ?color)))
+
+
+(defmethod symbol->simple-foreground-color
+  ((?color-name SYMBOL))
+  (switch (lowcase ?color-name)
+          (case black then 30)
+          (case red then 31)
+          (case green then 32)
+          (case yellow then 33)
+          (case blue then 34)
+          (case magenta then 35)
+          (case cyan then 36)
+          (case white then 37)
+          (case grey then 90)
+          (case bright-red then 91)
+          (case bright-green then 92)
+          (case bright-yellow then 93)
+          (case bright-blue then 94)
+          (case bright-magenta then 95)
+          (case bright-cyan then 96)
+          (case bright-white then 97)
+          (default FALSE)))
+
+(defmethod symbol->simple-background-color
+  ((?color-name SYMBOL))
+  (if (bind ?result
+            (symbol->simple-foreground-color ?color-name)) then
+    (+ ?result 10)))
+
+
+(defmethod symbol->simple-indexed-color
+  ((?color-name SYMBOL))
+  (switch (lowcase ?color-name)
+          (case black then 0)
+          (case red then 1)
+          (case green then 2)
+          (case yellow then 3)
+          (case blue then 4)
+          (case magenta then 5)
+          (case cyan then 6)
+          (case white then 7)
+          (case grey then 8)
+          (case bright-red then 9)
+          (case bright-green then 10)
+          (case bright-yellow then 11)
+          (case bright-blue then 12)
+          (case bright-magenta then 13)
+          (case bright-cyan then 14)
+          (case bright-white then 15)
+          (default FALSE)))
+
+(defmethod symbol->rgb-color
+  ((?color-name SYMBOL))
+  (switch (lowcase ?color-name)
+          ; xterm colors
+          (case black then (create$ 0 0 0))
+          (case red then (create$ 205 0 0))
+          (case green then (create$ 0 205 0))
+          (case yellow then (create$ 205 205 0))
+          (case blue then (create$ 0 0 205))
+          (case magenta then (create$ 205 0 205))
+          (case cyan then (create$ 0 205 205))
+          (case white then (create$ 229 229 229))
+          (case grey then (create$ 127 127 127))
+          (case bright-red then (create$ 255 0 0))
+          (case bright-green then (create$ 0 255 0))
+          (case bright-yellow then (create$ 255 255 0))
+          (case bright-blue then (create$ 92 92 255))
+          (case bright-magenta then (create$ 255 0 255))
+          (case bright-cyan then (create$ 0 255 255))
+          (case bright-white then (create$ 255 255 255))
+          (default FALSE)))
