@@ -27,8 +27,9 @@
 #include "electron/MultifieldBuilder.h"
 #include "fs/path.h"
 #include <string>
-#include <boost/tokenizer.hpp>
 #include <sstream>
+#include <bitset>
+#include <boost/tokenizer.hpp>
 
 extern "C" {
 #include "clips/clips.h"
@@ -44,6 +45,7 @@ static void boostTokenizeString_CharSeparator(UDF_ARGS__);
 static void boostTokenizeString_EscapedListSeparator(UDF_ARGS__);
 static void boostTokenizeString_OffsetSeparator(UDF_ARGS__);
 static void hexidecimalToDecimal(UDF_ARGS__);
+static void binaryToDecimal(UDF_ARGS__);
 
 void
 InitializeParsingExtensions(RawEnvironment* env)
@@ -63,6 +65,7 @@ InitializeParsingExtensions(RawEnvironment* env)
             boostTokenizeString_OffsetSeparator,
             "boostTokenizeString_OffsetSeparator");
     theEnv.addFunction("hexidecimal->decimal", "lb", 1, 1, "sy", hexidecimalToDecimal, "hexidecimalToDecimal");
+    theEnv.addFunction("binary->decimal", "lb", 1, 1, "sy", binaryToDecimal, "binaryToDecimal");
 }
 
 void
@@ -78,6 +81,30 @@ hexidecimalToDecimal(UDF_ARGS__) {
             converter >> std::hex >> value;
             if (converter.eof()) {
                 out->integerValue = theEnv.createInteger(value);
+            } else {
+                out->lexemeValue = theEnv.falseSymbol();
+            }
+        } else {
+            out->lexemeValue = theEnv.falseSymbol();
+        }
+    }
+}
+
+void
+binaryToDecimal(UDF_ARGS__) {
+    auto& theEnv = Environment::fromRaw(env);
+    if (UDFValue arg0; !theEnv.firstArgument(context, ArgumentBits::Lexeme, &arg0)) {
+        out->lexemeValue = theEnv.falseSymbol();
+        return;
+    } else {
+        if (std::string str(arg0.lexemeValue->contents); str.starts_with("0b") || str.starts_with("0B")) {
+            uint64_t value = 0;
+
+            std::istringstream converter(str.substr(2));
+            std::bitset<64> binaryRepresentation;
+            converter >> binaryRepresentation;
+            if (converter.eof()) {
+                out->integerValue = theEnv.createInteger(binaryRepresentation.to_ullong());
             } else {
                 out->lexemeValue = theEnv.falseSymbol();
             }
