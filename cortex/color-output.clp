@@ -55,20 +55,37 @@
                                        ?*reset-colors*))
                      (printout stdout
                                crlf)))
-
+(deffunction compute-color-8bit
+             (?r ?g ?b)
+             (+ (* 36 
+                   (mod ?r 
+                        6))
+                (* 6 
+                   (mod ?g 
+                        6))
+                (mod ?b 
+                     6)
+                16))
+(deffunction set-background-color:8bit
+             (?index)
+             (format nil 
+                     "%c%c48;5;%dm"
+                     27 "["
+                     ?index))
+(deffunction set-foreground-color:8bit
+             (?index)
+             (format nil 
+                     "%c%c38;5;%dm"
+                     27 "["
+                     ?index))
 (deffunction color-swatch-test:8bit
              (?router)
              (loop-for-count (?idx 0 255)
                              (if (= (mod ?idx 16) 0) then
                                (printout ?router crlf))
                             (printout ?router
-                                      (format nil
-                                              "%c%c48;5;%dm"
-                                              27 "["
-                                              ?idx)
-                                      (format nil
-                                              "%c%c38;5;%dm"
-                                              27 "["
+                                      (set-background-color:8bit ?idx)
+                                      (set-foreground-color:8bit
                                               (if (or (<= 8 ?idx 15)
                                                       (<= 34 ?idx 51)
                                                       (<= 70 ?idx 87)
@@ -83,3 +100,22 @@
                                       ?*reset-colors*))
              (printout ?router
                        crlf))
+
+(deffunction color-swatch-test:8bit-2
+             (?router)
+             (loop-for-count (?r 0 5) do
+                             (loop-for-count (?g 0 5) do
+                                             (printout ?router (set-foreground-color:8bit (if (<= 3 ?g 5) then 232 else 255)))
+                                             (loop-for-count (?b 0 5) do
+                                                             (bind ?idx
+                                                                   (compute-color-8bit ?r ?g ?b))
+                                                             (printout ?router
+                                                                       (set-background-color:8bit (compute-color-8bit ?r ?g ?b))
+                                                                       (format nil
+                                                                               " %3d" 
+                                                                               ?idx))))
+                             (printout ?router
+                                       ?*reset-colors*
+                                       crlf)))
+                                                                       
+                                                             
