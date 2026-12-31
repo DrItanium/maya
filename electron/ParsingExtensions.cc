@@ -28,6 +28,8 @@
 #include "fs/path.h"
 #include <string>
 #include <boost/tokenizer.hpp>
+#include <sstream>
+
 extern "C" {
 #include "clips/clips.h"
 }
@@ -41,6 +43,7 @@ static void canBeTreatedAsLogicalName(UDF_ARGS__);
 static void boostTokenizeString_CharSeparator(UDF_ARGS__);
 static void boostTokenizeString_EscapedListSeparator(UDF_ARGS__);
 static void boostTokenizeString_OffsetSeparator(UDF_ARGS__);
+static void hexidecimalToDecimal(UDF_ARGS__);
 
 void
 InitializeParsingExtensions(RawEnvironment* env)
@@ -59,6 +62,29 @@ InitializeParsingExtensions(RawEnvironment* env)
     theEnv.addFunction("tokenize-string:offset-separator", "m", 1, 1, "sy", 
             boostTokenizeString_OffsetSeparator,
             "boostTokenizeString_OffsetSeparator");
+    theEnv.addFunction("hexidecimal->decimal", "lb", 1, 1, "sy", hexidecimalToDecimal, "hexidecimalToDecimal");
+}
+
+void
+hexidecimalToDecimal(UDF_ARGS__) {
+    auto& theEnv = Environment::fromRaw(env);
+    if (UDFValue arg0; !theEnv.firstArgument(context, ArgumentBits::Lexeme, &arg0)) {
+        out->lexemeValue = theEnv.falseSymbol();
+        return;
+    } else {
+        if (std::string str(arg0.lexemeValue->contents); str.starts_with("0x") || str.starts_with("0X")) {
+            uint64_t value = 0;
+            std::istringstream converter(str);
+            converter >> std::hex >> value;
+            if (converter.eof()) {
+                out->integerValue = theEnv.createInteger(value);
+            } else {
+                out->lexemeValue = theEnv.falseSymbol();
+            }
+        } else {
+            out->lexemeValue = theEnv.falseSymbol();
+        }
+    }
 }
 
 void
