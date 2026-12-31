@@ -130,25 +130,35 @@
                           256)
                      (mod ?b 
                           256)))
+(defglobal MAIN
+           ?*24bit-mask* = (hexidecimal->decimal 0xFFFFFF)
+           ?*8bit-mask* = (hexidecimal->decimal 0xFF))
+(deffunction is-8bit-value
+             (?value)
+             (<= 0 
+                 ?value 
+                 ?*8bit-mask*))
+(deffunction make-8bit-value
+             (?value)
+             (bitwise-and (hexidecimal->decimal 0xFF)
+                          ?value))
+
 (deffunction decompose-into-rgb
              (?value)
-             (create$ (bitwise-and 255
-                                   (bitwise-right-shift ?value
-                                                        16))
-                      (bitwise-and 255
-                                   (bitwise-right-shift ?value
-                                                        8))
-                      (bitwise-and 255
-                                   ?value)))
+             (create$ (make-8bit-value (bitwise-right-shift ?value 
+                                                            16))
+                      (make-8bit-value (bitwise-right-shift ?value
+                                                            8))
+                      (make-8bit-value ?value)))
 (defmethod set-rgb-foreground-color
-             ((?r INTEGER
-                  (<= 0 ?current-argument 255))
-              (?g INTEGER
-                  (<= 0 ?current-argument 255))
-              (?b INTEGER
-                  (<= 0 ?current-argument 255)))
-             (set-rgb-color 38 
-                            ?r ?g ?b))
+  ((?r INTEGER
+       (is-8bit-value ?current-argument))
+   (?g INTEGER
+       (is-8bit-value ?current-argument))
+   (?b INTEGER
+       (is-8bit-value ?current-argument)))
+  (set-rgb-color 38 
+                 ?r ?g ?b))
 (defmethod set-rgb-foreground-color
   ((?value INTEGER
            (>= ?current-argument 0)))
@@ -166,6 +176,18 @@
   ((?value INTEGER
            (>= ?current-argument 0)))
   (set-rgb-background-color (expand$ (decompose-into-rgb ?value))))
+(defmethod set-rgb-background-color
+  ((?value LEXEME))
+  (if (bind ?converted-number
+            (hexidecimal->decimal ?value)) then
+    (set-rgb-background-color ?converted-number)))
+(defmethod set-rgb-foreground-color
+  ((?value LEXEME))
+  (if (bind ?converted-number
+            (hexidecimal->decimal ?value)) then
+    (set-rgb-foreground-color ?converted-number)))
+
+  
 
 (deffunction print-color-quad
              (?router ?dominant ?supporting ?neutral ?accent)
@@ -189,3 +211,18 @@
              (printout ?router
                        ?*reset-colors*
                        crlf))
+
+
+(defglobal MAIN
+           ?*terracotta-e-terra* = (create$ 0xC66E3C
+                                            0x8C4A28
+                                            0xEAE5E0
+                                            0x787D82)
+           ?*pietra-serena* = (create$ 0x787D82
+                                       0x50555A
+                                       0xD2C8BC
+                                       0xEAE5E0)
+           )
+
+(def
+
