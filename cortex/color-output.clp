@@ -117,5 +117,75 @@
                              (printout ?router
                                        ?*reset-colors*
                                        crlf)))
-                                                                       
-                                                             
+
+(deffunction set-rgb-color
+             (?loc ?r ?g ?b)
+             (format nil
+                     "%c%c%d;2;%d;%d;%dm"
+                     27 "["
+                     ?loc
+                     (mod ?r 
+                          256)
+                     (mod ?g 
+                          256)
+                     (mod ?b 
+                          256)))
+(deffunction decompose-into-rgb
+             (?value)
+             (create$ (bitwise-and 255
+                                   (bitwise-right-shift ?value
+                                                        16))
+                      (bitwise-and 255
+                                   (bitwise-right-shift ?value
+                                                        8))
+                      (bitwise-and 255
+                                   ?value)))
+(defmethod set-rgb-foreground-color
+             ((?r INTEGER
+                  (<= 0 ?current-argument 255))
+              (?g INTEGER
+                  (<= 0 ?current-argument 255))
+              (?b INTEGER
+                  (<= 0 ?current-argument 255)))
+             (set-rgb-color 38 
+                            ?r ?g ?b))
+(defmethod set-rgb-foreground-color
+  ((?value INTEGER
+           (>= ?current-argument 0)))
+  (set-rgb-foreground-color (expand$ (decompose-into-rgb ?value))))
+(defmethod set-rgb-background-color
+  ((?r INTEGER
+       (<= 0 ?current-argument 255))
+   (?g INTEGER
+       (<= 0 ?current-argument 255))
+   (?b INTEGER
+       (<= 0 ?current-argument 255)))
+  (set-rgb-color 48 
+                 ?r ?g ?b))
+(defmethod set-rgb-background-color
+  ((?value INTEGER
+           (>= ?current-argument 0)))
+  (set-rgb-background-color (expand$ (decompose-into-rgb ?value))))
+
+(deffunction print-color-quad
+             (?router ?dominant ?supporting ?neutral ?accent)
+             (loop-for-count (?i 1 50) do
+                             (printout ?router
+                                       (set-rgb-background-color ?dominant)
+                                       " "))
+             (loop-for-count (?i 1 30) do
+                             (printout ?router
+                                       (set-rgb-background-color ?supporting)
+                                       " "))
+             (loop-for-count (?i 1 15) do
+                             (printout ?router
+                                       (set-rgb-background-color ?neutral)
+                                       " "))
+             (loop-for-count (?i 1 5) do
+                             (printout ?router
+                                       (set-rgb-background-color ?accent)
+                                       " "))
+
+             (printout ?router
+                       ?*reset-colors*
+                       crlf))
