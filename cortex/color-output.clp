@@ -222,7 +222,9 @@
                                        0x50555A
                                        0xD2C8BC
                                        0xEAE5E0)
+           ?*blu-mediterraneo* = (create$ 0x2d5a82
+                                          0x1b365d
+                                          0xc66e3c
+                                          0xe6ccb2)
            )
-
-(def
 
