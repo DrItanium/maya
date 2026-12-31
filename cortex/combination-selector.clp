@@ -25,7 +25,7 @@
 (deftemplate combination-generator
              (slot id
                    (type SYMBOL)
-                   (default (gensym*)))
+                   (default-dynamic (gensym*)))
              (slot zero
                    (default ?NONE))
              (slot one
@@ -35,11 +35,47 @@
                    (range 1 ?VARIABLE)
                    (default ?NONE)))
 
+(deftemplate combination
+             (slot parent
+                   (type SYMBOL)
+                   (default ?NONE))
+             (multislot elements))
+
 (deffacts generator-expressions
-          (combination-generator (zero 4)
+          (combination-generator (id four-instructions)
+                                 (zero 4)
                                  (one 8)
                                  (length 4))
-          (combination-generator (zero 4)
+          (combination-generator (id eight-instructions)
+                                 (zero 4)
                                  (one 8)
                                  (length 8)))
+
+(defrule generate-initial-combination
+         (combination-generator (id ?id)
+                                (zero ?zero)
+                                (one ?one))
+         =>
+         (assert (combination (parent ?id)
+                              (elements ?zero))
+                 (combination (parent ?id)
+                              (elements ?one))))
+
+(defrule next-generation-combination
+         ?f <- (combination (parent ?id)
+                            (elements $?items))
+         (combination-generator (id ?id)
+                                (length ?length)
+                                (zero ?zero)
+                                (one ?one))
+         (test (< (length$ ?items)
+                  ?length))
+         =>
+         (duplicate ?f
+                    (elements $?items 
+                              ?zero))
+         (modify ?f
+                 (elements $?items 
+                           ?one)))
+
 
