@@ -143,13 +143,33 @@
              (bitwise-and (hexidecimal->decimal 0xFF)
                           ?value))
 
-(deffunction decompose-into-rgb
-             (?value)
-             (create$ (make-8bit-value (bitwise-right-shift ?value 
-                                                            16))
-                      (make-8bit-value (bitwise-right-shift ?value
-                                                            8))
-                      (make-8bit-value ?value)))
+(defgeneric make-color24)
+
+(defmethod make-color24
+  ((?r INTEGER)
+   (?g INTEGER)
+   (?b INTEGER))
+  (bitwise-or (bitwise-left-shift (make-8bit-value ?r)
+                          16)
+              (bitwise-or (bitwise-left-shift (make-8bit-value ?g)
+                                      8)
+                          (make-8bit-value ?b))))
+
+(defgeneric decompose-into-rgb)
+(defmethod decompose-into-rgb
+  ((?value INTEGER))
+  (create$ (make-8bit-value (bitwise-right-shift ?value 
+                                                 16))
+           (make-8bit-value (bitwise-right-shift ?value
+                                                 8))
+           (make-8bit-value ?value)))
+(defmethod decompose-into-rgb
+  ((?value LEXEME))
+  (if (bind ?converted-value
+        (hexidecimal->decimal ?value)) then
+    (decompose-into-rgb ?converted-value)))
+
+
 (defmethod set-rgb-foreground-color
   ((?r INTEGER
        (is-8bit-value ?current-argument))
@@ -161,8 +181,9 @@
                  ?r ?g ?b))
 (defmethod set-rgb-foreground-color
   ((?value INTEGER
-           (>= ?current-argument 0)))
+           LEXEME))
   (set-rgb-foreground-color (expand$ (decompose-into-rgb ?value))))
+
 (defmethod set-rgb-background-color
   ((?r INTEGER
        (<= 0 ?current-argument 255))
@@ -174,7 +195,7 @@
                  ?r ?g ?b))
 (defmethod set-rgb-background-color
   ((?value INTEGER
-           (>= ?current-argument 0)))
+           LEXEME))
   (set-rgb-background-color (expand$ (decompose-into-rgb ?value))))
 (defmethod set-rgb-background-color
   ((?value LEXEME))
@@ -227,4 +248,43 @@
                                           0xc66e3c
                                           0xe6ccb2)
            )
+(deffunction generate-color-combos
+             "takes in a 24-bit color and returns all possible numeric combinations that are possible"
+             (?color)
+             (if (bind ?decomposition
+                   (decompose-into-rgb ?color)) then
+               (bind ?r
+                     (nth$ 1 
+                           ?decomposition))
+               (bind ?g
+                     (nth$ 2
+                           ?decomposition))
+               (bind ?b
+                     (nth$ 3
+                           ?decomposition))
+               (create$ (make-color24 ?r ?g ?b) ; original
+                        (make-color24 ?r ?b ?g) 
+                        (make-color24 ?g ?b ?r) 
+                        (make-color24 ?g ?r ?b)
+                        (make-color24 ?b ?g ?r)
+                        (make-color24 ?b ?r ?g))))
+(deffunction display-color-combos
+             (?router ?color)
+             (if (bind ?result
+                       (generate-color-combos ?color)) then
+               (progn$ (?value ?result) 
+                       (format ?router
+                               "0x%x: "
+                               ?value)
+                       (loop-for-count (?i 1 10) do
+                                       (printout ?router
+                                                 (set-rgb-background-color ?value)
+                                                 " "))
+                       (printout ?router 
+                                 ?*reset-colors* 
+                                 crlf)
+               )))
+
+
+
 
