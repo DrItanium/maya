@@ -131,12 +131,51 @@
                  (elements $?items)
                  (finished TRUE)
                  (name ?comb))
+         (object (is-a combination-generator)
+                 (name ?generator))
          =>
-         (make-instance of combination
-                        (parent ?comb)
-                        (elements $?items)
-                        (finished FALSE)))
+         ; create different algorithms to test
+         (assert (expanded-combination (make-instance of combination
+                                                      (parent ?comb)
+                                                      (elements greedy $?items)
+                                                      (finished FALSE))))
+         )
+; greedy algorithm
+(defrule greedy-capture-four-elements
+         (expanded-combination ?comb)
+         ?v <- (object (is-a combination)
+                       (parent ?orig)
+                       (name ?comb)
+                       (elements $?before greedy $?choice $?rest))
+         (test (= (length$ ?choice) 
+                  4))
+         =>
+         (modify-instance ?v
+                          (elements $?before
+                                    (make-instance of combination
+                                                   (parent ?comb)
+                                                   (elements $?choice)
+                                                   (finished TRUE))
 
+                                    (if (< 0 (length$ ?rest) 4) then
+                                      (make-instance of combination
+                                                     (parent ?comb)
+                                                     (elements $?rest)
+                                                     (finished TRUE))
+                                      else
+                                      (switch (length$ ?rest)
+                                              (case 0 then (create$))
+                                              (default (create$ greedy 
+                                                                $?rest)))))))
 
-
+(defrule finished-expanded-element
+         (declare (salience -1000))
+         (expanded-combination ?comb)
+         ?v <- (object (is-a combination)
+                       (parent ?orig)
+                       (name ?comb)
+                       (finished FALSE))
+         =>
+         (modify-instance ?v
+                          (finished TRUE)))
 
