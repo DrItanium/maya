@@ -22,82 +22,105 @@
 ;SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ; convert two sizes (4 and 8 byte into 0 and 1 respectively) to generate sequences of instructions
-(deftemplate combination-generator
-             (slot id
-                   (type SYMBOL)
-                   (default-dynamic (gensym*)))
-             (slot zero
-                   (default ?NONE))
-             (slot one
-                   (default ?NONE))
-             (slot length
-                   (type INTEGER)
-                   (range 1 ?VARIABLE)
-                   (default ?NONE)))
+(include cortex/common.clp)
+(defmodule MAIN
+           (import common
+                   ?ALL))
+(defclass combination-generator
+  (is-a USER)
+  (slot zero
+        (default ?NONE))
+  (slot one
+        (default ?NONE))
+  (slot length
+        (type INTEGER)
+        (range 1 ?VARIABLE)
+        (default ?NONE))
+  (slot keep-intermediates
+        (type SYMBOL)
+        (allowed-symbols FALSE
+                         TRUE)))
 
-(deftemplate combination
-             (slot parent
-                   (type SYMBOL)
-                   (default ?NONE))
-             (multislot elements)
-             (slot sum
-                   (type SYMBOL
-                         INTEGER)
-                   (allowed-symbols FALSE)))
+(defclass combination
+  (is-a has-parent)
+  (multislot elements)
+  (slot finished
+        (type SYMBOL)
+        (allowed-symbols FALSE
+                         TRUE)))
 
-(deffacts generator-expressions
-          (combination-generator (id four-instructions:words)
-                                 (zero 1)
-                                 (one 2)
-                                 (length 4))
-          (combination-generator (id eight-instructions:words)
-                                 (zero 1)
-                                 (one 2)
-                                 (length 8))
-          (combination-generator (id four-instructions:bytes)
-                                 (zero 4)
-                                 (one 8)
-                                 (length 4))
-          (combination-generator (id eight-instructions:bytes)
-                                 (zero 4)
-                                 (one 8)
-                                 (length 8)))
+(defclass single-element
+  (is-a USER)
+  (slot value
+        (default ?NONE)))
+(defclass multi-element
+  (is-a USER)
+  (multislot contents
+             (default ?NONE)))
+(definstances combination-generators
+              ([normal-i960-instruction] of single-element
+                                    (value 4))
+              ; it is the same as two i960 instructions
+              ([memb-displacement-instruction] of multi-element
+                                               (contents [normal-i960-instruction]
+                                                         [normal-i960-instruction]))
+              (of combination-generator
+                  (zero [normal-i960-instruction])
+                  (one [memb-displacement-instruction])
+                  (length 8)
+                  (keep-intermediates TRUE))
+              )
+
 
 (defrule generate-initial-combination
-         (combination-generator (id ?id)
-                                (zero ?zero)
-                                (one ?one))
+         (object (is-a combination-generator) 
+                 (name ?id)
+                 (zero ?zero)
+                 (one ?one))
          =>
-         (assert (combination (parent ?id)
-                              (elements ?zero))
-                 (combination (parent ?id)
-                              (elements ?one))))
+         (make-instance of combination
+                        (parent ?id)
+                        (elements ?zero))
+         (make-instance of combination
+                        (parent ?id)
+                        (elements ?one)))
 
 (defrule next-generation-combination
-         ?f <- (combination (parent ?id)
-                            (elements $?items))
-         (combination-generator (id ?id)
-                                (length ?length)
-                                (zero ?zero)
-                                (one ?one))
+         ?f <- (object (is-a combination)
+                       (parent ?id)
+                       (elements $?items)
+                       (finished FALSE))
+         (object (is-a combination-generator)
+                 (name ?id)
+                 (length ?length)
+                 (zero ?zero)
+                 (one ?one)
+                 (keep-intermediates ?ki))
          (test (< (length$ ?items)
                   ?length))
          =>
-         (duplicate ?f
-                    (elements $?items 
-                              ?zero))
-         (modify ?f
-                 (elements $?items 
-                           ?one)))
-
-(defrule do-summation
-         ?f <- (combination (parent ?id)
-                            (elements $?items)
-                            (sum FALSE))
-         (combination-generator (id ?id)
-                                (length =(length$ ?items))
-                                (zero ?zero&:(numberp ?zero))
-                                (one ?one&:(numberp ?one)))
+         (duplicate-instance ?f
+                             (elements $?items
+                                       ?one))
+         (if ?ki then
+           (duplicate-instance ?f
+                               (elements $?items
+                                         ?zero))
+           (modify-instance ?f
+                            (finished TRUE))
+           else
+           (modify-instance ?f
+                            (elements $?items
+                                      ?zero))))
+(defrule mark-combination-finished
+         ?f <- (object (is-a combination)
+                       (parent ?generator)
+                       (elements $?items)
+                       (finished FALSE))
+         (object (is-a combination-generator)
+                 (name ?generator)
+                 (length =(length$ ?items)))
          =>
-         (modify ?f 
-                 (sum (+ (expand$ ?items)))))
+         (modify-instance ?f
+                          (finished TRUE)))
+
