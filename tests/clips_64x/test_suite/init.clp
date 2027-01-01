@@ -13,9 +13,8 @@
                                ?entry))))
              ?test-cases)
 
-(deffunction init
+(deffunction begin
              ()
-             
              (printout stdout 
                        "Running clips 64x test cases" crlf)
              (progn$ (?tc (build-test-case-list))
