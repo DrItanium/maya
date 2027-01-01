@@ -2,7 +2,8 @@
  * @file
  * Implementation of the extensions to electron which provide file system related abilities
  * @copyright
- * Copyright (c) 2015-2022 Parasoft Corporation
+ * Copyright (c) 2015-2027 Parasoft Corporation
+ * Copyright (c) 2027 Joshua Scoggins
  *
  * This software is provided 'as-is', without any express or implied
  * warranty. In no event will the authors be held liable for any damages
@@ -24,6 +25,7 @@
 
 #include "electron/FileSystemExtensions.h"
 #include "electron/Environment.h"
+#include "electron/MultifieldBuilder.h"
 #include "fs/path.h"
 #include <string>
 extern "C" {
@@ -54,6 +56,9 @@ static void stemPath(UDF_ARGS__);
 /// get the filename of the given path
 static void getFileName(UDF_ARGS__);
 
+/// get the list of files in the given directory
+static void getDirectoryContents(UDF_ARGS__);
+
 void
 InitializeFilesystemExtensions(RawEnvironment* env)
 {
@@ -65,6 +70,32 @@ InitializeFilesystemExtensions(RawEnvironment* env)
     theEnv.addFunction("build-fs-path", "sy", 0, UNBOUNDED, "sy", buildPath, "buildPath");
     theEnv.addFunction("fs-stem", "sy", 1, 1, "sy;sy", stemPath, "stemPath");
     theEnv.addFunction("get-filename", "sy", 1, 1, "sy;sy", getFileName, "getFileName");
+    theEnv.addFunction("get-directory-contents", "mb", 1, 1, "sy;sy", getDirectoryContents, "getDirectoryContents");
+}
+
+void
+getDirectoryContents(UDF_ARGS__) 
+{
+    auto& theEnv = Environment::fromRaw(env);
+    UDFValue arg0;
+    if (!theEnv.firstArgument(context, ArgumentBits::Lexeme, &arg0)) {
+        out->lexemeValue = theEnv.falseSymbol();
+        return;
+    } else {
+        try {
+            if (Neutron::Path directoryPath(arg0.lexemeValue->contents); Neutron::isDirectory(directoryPath)) {
+                MultifieldBuilder bldr(theEnv);
+                for (auto const& entry : Neutron::DirectoryIterator{directoryPath}) {
+                    bldr.append(entry.path(), TreatLexemeAsString{});
+                }
+                out->multifieldValue = bldr.create();
+            } else {
+                out->lexemeValue = theEnv.falseSymbol();
+            }
+        } catch (Neutron::FilesystemError& err) { // parasoft-suppress EXCEPT-04 "If an exception happens then we have to handle it here, we can't throw exceptions back through C code!"
+            out->lexemeValue = theEnv.falseSymbol();
+        }
+    }
 }
 
 void

@@ -2,7 +2,7 @@
  * @file
  * Wrapper around boost's path class
  * @copyright
- * Copyright (c) 2015-2022 Parasoft Corporation
+ * Copyright (c) 2015-2027 Parasoft Corporation
  * Copyright (c) 2027 Joshua Scoggins
  *
  * This software is provided 'as-is', without any express or implied
@@ -53,6 +53,7 @@ namespace Neutron
     using std::filesystem::is_regular_file;
     using std::filesystem::rename;
     using DirectoryIterator = std::filesystem::directory_iterator;
+    using DirectoryEntry = std::filesystem::directory_entry;
     using std::filesystem::is_directory;
     using std::filesystem::is_empty;
     //using boost::filesystem::unique_path;
