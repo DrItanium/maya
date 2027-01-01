@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  04/03/19             */
+   /*            CLIPS Version 6.43  10/10/26             */
    /*                                                     */
    /*               CLASS INITIALIZATION MODULE           */
    /*******************************************************/
@@ -41,26 +41,28 @@
 /*            imported modules are search when locating a     */
 /*            named construct.                                */
 /*                                                            */
-/*      6.31: Optimization of slot ID creation previously    */
-/*            provided by NewSlotNameID function.            */
-/*                                                           */
-/*            Changed allocation of multifield slot default  */
-/*            from ephemeral to explicit deallocation.       */
-/*                                                           */
+/*      6.31: Optimization of slot ID creation previously     */
+/*            provided by NewSlotNameID function.             */
+/*                                                            */
+/*            Changed allocation of multifield slot default   */
+/*            from ephemeral to explicit deallocation.        */
+/*                                                            */
 /*      6.40: Pragma once and other inclusion changes.        */
 /*                                                            */
-/*            Added support for booleans with <stdbool.h>.   */
-/*                                                           */
-/*            Removed use of void pointers for specific      */
-/*            data structures.                               */
-/*                                                           */
-/*            UDF redesign.                                  */
-/*                                                           */
+/*            Added support for booleans with <stdbool.h>.    */
+/*                                                            */
+/*            Removed use of void pointers for specific       */
+/*            data structures.                                */
+/*                                                            */
+/*            UDF redesign.                                   */
+/*                                                            */
 /*            Removed initial-object support.                 */
 /*                                                            */
-/*            Pretty print functions accept optional logical */
-/*            name argument.                                 */
-/*                                                           */
+/*            Pretty print functions accept optional logical  */
+/*            name argument.                                  */
+/*                                                            */
+/*      6.43: Fixed MAIN module import bug.                   */
+/*                                                            */
 /**************************************************************/
 
 /* =========================================
@@ -804,18 +806,26 @@ static void UpdateDefclassesScope(
   Environment *theEnv,
   void *context)
   {
-   unsigned i;
+   unsigned i, j;
    Defclass *theDefclass;
    unsigned long newModuleID;
    unsigned int count;
    char *newScopeMap;
-   unsigned short newScopeMapSize;
+   unsigned short newScopeMapSize, defmoduleCount;
    const char *className;
    Defmodule *matchModule;
+   bool redefiningMain = false;
+   Defmodule *theDefmodule;
 
-   newModuleID = GetCurrentModule(theEnv)->header.bsaveID;
-   newScopeMapSize = (sizeof(char) * ((GetNumberOfDefmodules(theEnv) / BITS_PER_BYTE) + 1));
+   theDefmodule = GetCurrentModule(theEnv);
+   newModuleID = theDefmodule->header.bsaveID;
+   defmoduleCount = GetNumberOfDefmodules(theEnv);
+   newScopeMapSize = (sizeof(char) * ((defmoduleCount / BITS_PER_BYTE) + 1));
    newScopeMap = (char *) gm2(theEnv,newScopeMapSize);
+   
+   if (strcmp(theDefmodule->header.name->contents,"MAIN") == 0)
+     { redefiningMain = true; }
+
    for (i = 0 ; i < CLASS_TABLE_HASH_SIZE ; i++)
      for (theDefclass = DefclassData(theEnv)->ClassTable[i] ;
           theDefclass != NULL ;
@@ -827,6 +837,18 @@ static void UpdateDefclassesScope(
         GenCopyMemory(char,theDefclass->scopeMap->size,
                    newScopeMap,theDefclass->scopeMap->contents);
         DecrementBitMapReferenceCount(theEnv,theDefclass->scopeMap);
+                   
+        if (redefiningMain && (! theDefclass->system))
+          {
+           for (j = 1 ; j < defmoduleCount; j++)
+             {
+              if (TestBitMap(newScopeMap,j))
+                { SetBitMap(newScopeMap,j-1); }
+              else
+                { ClearBitMap(newScopeMap,j-1); }
+             }
+          }
+          
         if (theDefclass->system)
           SetBitMap(newScopeMap,newModuleID);
         else if (FindImportedConstruct(theEnv,"defclass",matchModule,

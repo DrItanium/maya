@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  08/06/16             */
+   /*            CLIPS Version 6.43  07/16/25             */
    /*                                                     */
    /*              DEFFACTS DEFINITION MODULE             */
    /*******************************************************/
@@ -45,6 +45,9 @@
 /*            data structures.                               */
 /*                                                           */
 /*            ALLOW_ENVIRONMENT_GLOBALS no longer supported. */
+/*                                                           */
+/*      6.43: Fixed NULL pointer reference issue in          */
+/*            GetNextConstructItem calls.                    */
 /*                                                           */
 /*************************************************************/
 
@@ -296,7 +299,14 @@ Deffacts *GetNextDeffacts(
   Environment *theEnv,
   Deffacts *deffactsPtr)
   {
-   return (Deffacts *) GetNextConstructItem(theEnv,&deffactsPtr->header,DeffactsData(theEnv)->DeffactsModuleIndex);
+   ConstructHeader *theHeader;
+   
+   if (deffactsPtr == NULL)
+     { theHeader = NULL; }
+   else
+     { theHeader = &deffactsPtr->header; }
+
+   return (Deffacts *) GetNextConstructItem(theEnv,theHeader,DeffactsData(theEnv)->DeffactsModuleIndex);
   }
 
 /*******************************************************/

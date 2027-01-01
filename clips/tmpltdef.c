@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  11/01/16             */
+   /*            CLIPS Version 6.43  07/16/25             */
    /*                                                     */
    /*                 DEFTEMPLATE MODULE                  */
    /*******************************************************/
@@ -54,6 +54,9 @@
 /*            data structures.                               */
 /*                                                           */
 /*            ALLOW_ENVIRONMENT_GLOBALS no longer supported. */
+/*                                                           */
+/*      6.43: Fixed NULL pointer reference issue in          */
+/*            GetNextConstructItem calls.                    */
 /*                                                           */
 /*************************************************************/
 
@@ -288,7 +291,14 @@ Deftemplate *GetNextDeftemplate(
   Environment *theEnv,
   Deftemplate *deftemplatePtr)
   {
-   return (Deftemplate *) GetNextConstructItem(theEnv,&deftemplatePtr->header,DeftemplateData(theEnv)->DeftemplateModuleIndex);
+   ConstructHeader *theHeader;
+   
+   if (deftemplatePtr == NULL)
+     { theHeader = NULL; }
+   else
+     { theHeader = &deftemplatePtr->header; }
+     
+   return (Deftemplate *) GetNextConstructItem(theEnv,theHeader,DeftemplateData(theEnv)->DeftemplateModuleIndex);
   }
 
 /**********************************************************/

@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  07/30/16             */
+   /*            CLIPS Version 6.43  10/10/26             */
    /*                                                     */
    /*           DEFMODULE CONSTRUCTS-TO-C MODULE          */
    /*******************************************************/
@@ -35,6 +35,8 @@
 /*                                                           */
 /*            Removed use of void pointers for specific      */
 /*            data structures.                               */
+/*                                                           */
+/*      6.43: Fixed MAIN module import bug.                  */
 /*                                                           */
 /*************************************************************/
 
@@ -134,7 +136,7 @@ static void InitDefmoduleCode(
      { fprintf(initFP,"   SetListOfDefmodules(theEnv,%s%d_1);\n",DefmodulePrefix(),imageID); }
    else
      { fprintf(initFP,"   SetListOfDefmodules(theEnv,NULL);\n"); }
-   fprintf(initFP,"   SetCurrentModule(theEnv,GetNextDefmodule(theEnv,NULL));\n");
+   fprintf(initFP,"   SetCurrentModule(theEnv,FindDefmodule(theEnv,\"MAIN\"));\n");
   }
 
 /***********************************************************/

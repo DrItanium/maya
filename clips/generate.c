@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  07/30/16             */
+   /*            CLIPS Version 6.43  05/29/25             */
    /*                                                     */
    /*                   GENERATE MODULE                   */
    /*******************************************************/
@@ -32,6 +32,11 @@
 /*            the referring variable is always the closest   */
 /*            and unification does not occur within the same */
 /*            non/and group.                                 */
+/*                                                           */
+/*      6.32: Fixed return value constraint crash when used  */
+/*            in pattern constraint with one multifield      */
+/*            variable or wildcard that proceeds the         */
+/*            return value constraint.                       */
 /*                                                           */
 /*      6.40: Pragma once and other inclusion changes.       */
 /*                                                           */
@@ -663,10 +668,12 @@ static struct expr *GenJNEq(
    else
      { top = GenConstant(theEnv,FCALL,ExpressionData(theEnv)->PTR_EQ); }
 
+   theField->pnType = SF_WILDCARD_NODE;
    if (isNand)
      { top->argList = (*theField->patternType->genGetJNValueFunction)(theEnv,theField,NESTED_RHS); }
    else
      { top->argList = (*theField->patternType->genGetJNValueFunction)(theEnv,theField,RHS); }
+   theField->pnType = RETURN_VALUE_CONSTRAINT_NODE;
 
    top->argList->nextArg = conversion;
 
@@ -703,7 +710,10 @@ static struct expr *GenPNEq(
    else
      { top = GenConstant(theEnv,FCALL,ExpressionData(theEnv)->PTR_EQ); }
 
+   theField->pnType = SF_WILDCARD_NODE;
    top->argList = (*theField->patternType->genGetPNValueFunction)(theEnv,theField);
+   theField->pnType = RETURN_VALUE_CONSTRAINT_NODE;
+
    top->argList->nextArg = conversion;
 
    return(top);

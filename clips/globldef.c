@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.42  07/21/24             */
+   /*            CLIPS Version 6.43  07/16/25             */
    /*                                                     */
    /*                  DEFGLOBAL MODULE                   */
    /*******************************************************/
@@ -67,6 +67,9 @@
 /*                                                           */
 /*      6.42: Fixed garbage collection issue with defglobal  */
 /*            assigned its current value.                    */
+/*                                                           */
+/*      6.43: Fixed NULL pointer reference issue in          */
+/*            GetNextConstructItem calls.                    */
 /*                                                           */
 /*************************************************************/
 
@@ -318,7 +321,14 @@ Defglobal *GetNextDefglobal(
   Environment *theEnv,
   Defglobal *defglobalPtr)
   {
-   return (Defglobal *) GetNextConstructItem(theEnv,&defglobalPtr->header,DefglobalData(theEnv)->DefglobalModuleIndex);
+   ConstructHeader *theHeader;
+   
+   if (defglobalPtr == NULL)
+     { theHeader = NULL; }
+   else
+     { theHeader = &defglobalPtr->header; }
+
+   return (Defglobal *) GetNextConstructItem(theEnv,theHeader,DefglobalData(theEnv)->DefglobalModuleIndex);
   }
 
 /********************************************************/

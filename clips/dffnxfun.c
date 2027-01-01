@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  07/02/18             */
+   /*            CLIPS Version 6.43  07/16/25             */
    /*                                                     */
    /*                 DEFFUNCTION MODULE                  */
    /*******************************************************/
@@ -65,6 +65,9 @@
 /*                                                           */
 /*            Pretty print functions accept optional logical */
 /*            name argument.                                 */
+/*                                                           */
+/*      6.43: Fixed NULL pointer reference issue in          */
+/*            GetNextConstructItem calls.                    */
 /*                                                           */
 /*************************************************************/
 
@@ -461,8 +464,15 @@ Deffunction *GetNextDeffunction(
   Environment *theEnv,
   Deffunction *theDeffunction)
   {
+   ConstructHeader *theHeader;
+   
+   if (theDeffunction == NULL)
+     { theHeader = NULL; }
+   else
+     { theHeader = &theDeffunction->header; }
+
    return (Deffunction *)
-          GetNextConstructItem(theEnv,&theDeffunction->header,
+          GetNextConstructItem(theEnv,theHeader,
                                DeffunctionData(theEnv)->DeffunctionModuleIndex);
   }
 

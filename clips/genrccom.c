@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.42  05/10/24             */
+   /*            CLIPS Version 6.43  07/16/25             */
    /*                                                     */
    /*                                                     */
    /*******************************************************/
@@ -73,6 +73,9 @@
 /*                                                           */
 /*      6.42: Bug fix for watching methods with a specific   */
 /*            method index.                                  */
+/*                                                           */
+/*      6.43: Fixed NULL pointer reference issue in          */
+/*            GetNextConstructItem calls.                    */
 /*                                                           */
 /*************************************************************/
 
@@ -464,7 +467,14 @@ Defgeneric *GetNextDefgeneric(
   Environment *theEnv,
   Defgeneric *theDefgeneric)
   {
-   return (Defgeneric *) GetNextConstructItem(theEnv,&theDefgeneric->header,DefgenericData(theEnv)->DefgenericModuleIndex);
+   ConstructHeader *theHeader;
+   
+   if (theDefgeneric == NULL)
+     { theHeader = NULL; }
+   else
+     { theHeader = &theDefgeneric->header; }
+
+   return (Defgeneric *) GetNextConstructItem(theEnv,theHeader,DefgenericData(theEnv)->DefgenericModuleIndex);
   }
 
 /***********************************************************

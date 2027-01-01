@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  10/01/16             */
+   /*            CLIPS Version 6.43  10/10/26             */
    /*                                                     */
    /*              DEFMODULE PARSER MODULE                */
    /*******************************************************/
@@ -35,6 +35,8 @@
 /*            data structures.                               */
 /*                                                           */
 /*            Callbacks must be environment aware.           */
+/*                                                           */
+/*      6.43: Fixed MAIN module import bug.                  */
 /*                                                           */
 /*************************************************************/
 
@@ -345,6 +347,23 @@ bool ParseDefmodule(
       else DefmoduleData(theEnv)->LastDefmodule->header.next = &newDefmodule->header;
       DefmoduleData(theEnv)->LastDefmodule = newDefmodule;
       newDefmodule->header.bsaveID = DefmoduleData(theEnv)->NumberOfDefmodules++;
+     }
+   else if (DefmoduleData(theEnv)->ListOfDefmodules != DefmoduleData(theEnv)->LastDefmodule)
+     {
+      Defmodule *ptr;
+      
+      DefmoduleData(theEnv)->ListOfDefmodules = (Defmodule *) DefmoduleData(theEnv)->ListOfDefmodules->header.next;
+      DefmoduleData(theEnv)->LastDefmodule->header.next = &newDefmodule->header;
+      DefmoduleData(theEnv)->LastDefmodule = newDefmodule;
+      newDefmodule->header.next = NULL;
+      
+      ptr = DefmoduleData(theEnv)->ListOfDefmodules;
+      ptr = DefmoduleData(theEnv)->LastDefmodule;
+
+      for (ptr = DefmoduleData(theEnv)->ListOfDefmodules, i = 0; 
+           ptr != NULL; 
+           ptr = (Defmodule *) ptr->header.next, i++)
+        { ptr->header.bsaveID = i; }
      }
 
    SetCurrentModule(theEnv,newDefmodule);

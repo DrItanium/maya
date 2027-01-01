@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  07/02/18             */
+   /*            CLIPS Version 6.43  07/16/25             */
    /*                                                     */
    /*                  DEFINSTANCES MODULE                */
    /*******************************************************/
@@ -62,6 +62,9 @@
 /*                                                           */
 /*            Pretty print functions accept optional logical */
 /*            name argument.                                 */
+/*                                                           */
+/*      6.43: Fixed NULL pointer reference issue in          */
+/*            GetNextConstructItem calls.                    */
 /*                                                           */
 /*************************************************************/
 
@@ -339,7 +342,14 @@ Definstances *GetNextDefinstances(
   Environment *theEnv,
   Definstances *theDefinstances)
   {
-   return (Definstances *) GetNextConstructItem(theEnv,&theDefinstances->header,
+   ConstructHeader *theHeader;
+   
+   if (theDefinstances == NULL)
+     { theHeader = NULL; }
+   else
+     { theHeader = &theDefinstances->header; }
+
+   return (Definstances *) GetNextConstructItem(theEnv,theHeader,
                                                 DefinstancesData(theEnv)->DefinstancesModuleIndex);
   }
 

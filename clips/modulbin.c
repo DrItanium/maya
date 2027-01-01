@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  07/30/16             */
+   /*            CLIPS Version 6.43  10/10/26             */
    /*                                                     */
    /*             DEFMODULE BSAVE/BLOAD MODULE            */
    /*******************************************************/
@@ -26,6 +26,8 @@
 /*                                                           */
 /*            Removed use of void pointers for specific      */
 /*            data structures.                               */
+/*                                                           */
+/*      6.43: Fixed MAIN module import bug.                  */
 /*                                                           */
 /*************************************************************/
 
@@ -435,7 +437,7 @@ static void BloadBinaryItem(
    BloadandRefresh(theEnv,DefmoduleData(theEnv)->NumberOfPortItems,sizeof(struct bsavePortItem),UpdatePortItem);
 
    SetListOfDefmodules(theEnv,DefmoduleData(theEnv)->DefmoduleArray);
-   SetCurrentModule(theEnv,GetNextDefmodule(theEnv,NULL));
+   SetCurrentModule(theEnv,FindDefmodule(theEnv,"MAIN")); 
   }
 
 /******************************************/

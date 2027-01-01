@@ -1,7 +1,7 @@
    /*******************************************************/
    /*      "C" Language Integrated Production System      */
    /*                                                     */
-   /*            CLIPS Version 6.40  08/06/16             */
+   /*            CLIPS Version 6.43  07/16/25             */
    /*                                                     */
    /*                   DEFRULE MODULE                    */
    /*******************************************************/
@@ -63,6 +63,9 @@
 /*            data structures.                               */
 /*                                                           */
 /*            ALLOW_ENVIRONMENT_GLOBALS no longer supported. */
+/*                                                           */
+/*      6.43: Fixed NULL pointer reference issue in          */
+/*            GetNextConstructItem calls.                    */
 /*                                                           */
 /*************************************************************/
 
@@ -322,7 +325,14 @@ Defrule *GetNextDefrule(
   Environment *theEnv,
   Defrule *defrulePtr)
   {
-   return (Defrule *) GetNextConstructItem(theEnv,&defrulePtr->header,DefruleData(theEnv)->DefruleModuleIndex);
+   ConstructHeader *theHeader;
+   
+   if (defrulePtr == NULL)
+     { theHeader = NULL; }
+   else
+     { theHeader = &defrulePtr->header; }
+
+   return (Defrule *) GetNextConstructItem(theEnv,theHeader,DefruleData(theEnv)->DefruleModuleIndex);
   }
 
 /******************************************************/
