@@ -124,3 +124,19 @@
          (modify-instance ?f
                           (finished TRUE)))
 
+
+(defrule create-expanded-combination
+         (object (is-a combination)
+                 (parent ?generator)
+                 (elements $?items)
+                 (finished TRUE)
+                 (name ?comb))
+         =>
+         (make-instance of combination
+                        (parent ?comb)
+                        (elements $?items)
+                        (finished FALSE)))
+
+
+
+
