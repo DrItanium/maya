@@ -28,6 +28,7 @@
 #include "electron/MultifieldBuilder.h"
 #include "fs/path.h"
 #include <string>
+#include <memory>
 extern "C" {
 #include "clips/clips.h"
 }
@@ -59,6 +60,9 @@ static void getFileName(UDF_ARGS__);
 /// get the list of files in the given directory
 static void getDirectoryContents(UDF_ARGS__);
 
+/// spawn a separate environment and do a batch star of a given path
+static void doBatchStarInSeparateEnvironment(UDF_ARGS__);
+
 void
 InitializeFilesystemExtensions(RawEnvironment* env)
 {
@@ -71,6 +75,34 @@ InitializeFilesystemExtensions(RawEnvironment* env)
     theEnv.addFunction("fs-stem", "sy", 1, 1, "sy;sy", stemPath, "stemPath");
     theEnv.addFunction("get-filename", "sy", 1, 1, "sy;sy", getFileName, "getFileName");
     theEnv.addFunction("get-directory-contents", "mb", 1, 1, "sy;sy", getDirectoryContents, "getDirectoryContents");
+    theEnv.addFunction("in-separate-environment:batch*", "b", 1, 1, "sy;sy", doBatchStarInSeparateEnvironment, "doBatchStarInSeparateEnvironment");
+}
+void
+doBatchStarInSeparateEnvironment(UDF_ARGS__) 
+{
+    auto& theEnv = Environment::fromRaw(env);
+    // okay this one is a little specific but useful when wanting to batch* something in isolation without corrupting the current environment
+    UDFValue arg0;
+    if (!theEnv.firstArgument(context, ArgumentBits::Lexeme, &arg0)) {
+        out->lexemeValue = theEnv.falseSymbol();
+        return;
+    } else {
+        try {
+            if (Neutron::Path path(arg0.lexemeValue->contents); Neutron::exists(path)) {
+                auto childEnv = std::make_unique<Electron::Environment>();
+                out->lexemeValue = theEnv.createBool(childEnv->batchFile(path));
+            } else {
+                out->lexemeValue = theEnv.falseSymbol();
+            }
+        } catch (Neutron::FilesystemError& err) { // parasoft-suppress EXCEPT-04 "If an exception happens then we have to handle it here, we can't throw exceptions back through C code!"
+            out->lexemeValue = theEnv.falseSymbol();
+            /// @todo probably want to report the failure here in this case
+        } catch (const Neutron::Exception& ex) {
+            out->lexemeValue = theEnv.falseSymbol();
+            //std::cerr << ex.what() << std::endl;
+            /// @todo probably want to report the failure here in this case
+        }
+    }
 }
 
 void
