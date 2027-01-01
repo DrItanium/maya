@@ -430,6 +430,7 @@ target_link_libraries(maya PUBLIC
 		clips
 		Boost::regex
 		Boost::filesystem
+		Boost::program_options
 	)
 
 

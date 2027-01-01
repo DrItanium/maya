@@ -32,6 +32,12 @@ extern "C" {
     #include "clips/clips.h"
 }
 #include "electron/Environment.h"
+#include <boost/program_options.hpp>
+#include "fs/path.h"
+#include <iostream>
+#include <string>
+#include <vector>
+#include <list>
 
 #if   UNIX_V || LINUX || DARWIN || UNIX_7 || WIN_GCC || WIN_MVC
 #include <signal.h>
@@ -48,8 +54,7 @@ extern "C" {
 /***************************************/
 /* LOCAL INTERNAL VARIABLE DEFINITIONS */
 /***************************************/
-
-Electron::Environment* mainEnv = nullptr;
+Electron::Environment mainEnv ;
 
 /****************************************/
 /* main: Starts execution of the expert */
@@ -61,15 +66,97 @@ int main(
   {
       // need to allocate and destroy it ahead of time to make sure we don't
       // have dangling memory references
-    mainEnv = new Electron::Environment();
 #if UNIX_V || LINUX || DARWIN || UNIX_7 || WIN_GCC || WIN_MVC
    signal(SIGINT,CatchCtrlC);
 #endif
-   mainEnv->addToIncludePathFront(".");
-   RerouteStdin(*mainEnv, argc, argv);
-   CommandLoop(*mainEnv);
+   try {
+       boost::program_options::options_description desc{"Options"};
+       //clang-format off
+       desc.add_options()
+               ("help,h", "Help screen")
+               ("include,I", boost::program_options::value<std::vector<Neutron::Path>>(), "add the given path to the back of include path")
+               ("working-dir,w", boost::program_options::value<Neutron::Path>()->default_value("."),
+                "Set the root of this application")
+               ("reset-run", boost::program_options::bool_switch()->default_value(false),
+                "call reset and run before entering repl or exiting")
+               ("exit", boost::program_options::bool_switch()->default_value(false),
+                "call exit immediately instead of entering the repl")
+               ("batch,f", boost::program_options::value<std::vector<Neutron::Path>>(), "files to batch")
+               ("batch-star", boost::program_options::value<std::vector<Neutron::Path>>(), "files to batch*")
+               ("f2", boost::program_options::value<std::vector<Neutron::Path>>(), "files to batch*")
+               ("load,l", boost::program_options::value<std::vector<Neutron::Path>>(), "files to load");
+       boost::program_options::variables_map vm;
+       boost::program_options::store(boost::program_options::parse_command_line(argc, argv, desc), vm);
+       boost::program_options::notify(vm);
+       // clang-format on
+       if (vm.count("help")) {
+           std::cerr << desc << std::endl;
+           return 1;
+       }
+       if (vm.count("include")) {
+           for (const auto &path: vm["include"].as<std::vector<Neutron::Path>>()) {
+               mainEnv.addToIncludePathBack(path);
+           }
+       }
+       // use the working-dir as a way to override where the application is located if necessary
+       // do nothing and we get . added to the front of the path
+       auto value = vm["working-dir"].as<Neutron::Path>();
+       mainEnv.addToIncludePathFront(value);
+       // do the batch operations
+       if (vm.count("batch")) {
+           for (const auto &path: vm["batch"].as<std::vector<Neutron::Path>>()) {
+               if (!mainEnv.batchFile(path, false)) {
+                   std::cerr << "couldn't batch "  << path << std::endl;
+                   return 1;
+               }
+           }
+       }
+       // do the batch-star operations
+       if (vm.count("batch-star")) {
+           for (const auto &path: vm["batch-star"].as<std::vector<Neutron::Path>>()) {
+               if (!mainEnv.batchFile(path)) {
+                   std::cerr << "couldn't batch* " << path <<  std::endl;
+                   return 1;
+               }
+           }
+       }
+       // do the batchFile version
+       if (vm.count("f2")) {
+           for (const auto &path: vm["f2"].as<std::vector<Neutron::Path>>()) {
+               if (!mainEnv.batchFile(path)) {
+                   std::cerr << "couldn't batch* " << path <<  std::endl;
+                   return 1;
+               }
+           }
+       }
+       // do the load version
+       if (vm.count("load")) {
+           for (const auto& path : vm["load"].as<std::vector<Neutron::Path>>()) {
+               mainEnv.loadFile(path);
+           }
+       }
+       // after everything is loaded we are here :)
+       bool shouldResetRun = vm["reset-run"].as<bool>();
+       if (shouldResetRun) {
+           mainEnv.reset();
+           mainEnv.run(-1);
+       }
+       // if we should exit instead of entering the repl
+       bool exitImmediately = vm["exit"].as<bool>();
+       if (!exitImmediately) {
+           // enter into the repl
+           CommandLoop(mainEnv);
+           return -1;
+       }
+       return 0;
+   } catch (const Neutron::Exception& ex) {
+       std::cerr << ex.what() << std::endl;
+       return 1;
+   } catch (const boost::program_options::error& ex) {
+       std::cerr << ex.what() << std::endl;
+       return 1;
+   }
 
-    delete mainEnv;
    return -1;
   }
 
@@ -77,11 +164,9 @@ int main(
 /***************/
 /* CatchCtrlC: */
 /***************/
-static void CatchCtrlC(
-  int sgnl)
-  {
-   SetHaltExecution(*mainEnv,true);
-   CloseAllBatchSources(*mainEnv);
-   signal(SIGINT,CatchCtrlC);
-  }
+static void CatchCtrlC( int sgnl) {
+    SetHaltExecution(mainEnv,true);
+    CloseAllBatchSources(mainEnv);
+    signal(SIGINT,CatchCtrlC);
+}
 #endif
