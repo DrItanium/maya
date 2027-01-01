@@ -89,8 +89,9 @@ doBatchStarInSeparateEnvironment(UDF_ARGS__)
     } else {
         try {
             if (Neutron::Path path(arg0.lexemeValue->contents); Neutron::exists(path)) {
-                auto childEnv = std::make_unique<Electron::Environment>();
-                out->lexemeValue = theEnv.createBool(childEnv->batchFile(path));
+                Electron::Environment childEnv;
+                childEnv.call("clear");
+                out->lexemeValue = theEnv.createBool(childEnv.batchFile(path, false));
             } else {
                 out->lexemeValue = theEnv.falseSymbol();
             }
@@ -101,7 +102,7 @@ doBatchStarInSeparateEnvironment(UDF_ARGS__)
             out->lexemeValue = theEnv.falseSymbol();
             //std::cerr << ex.what() << std::endl;
             /// @todo probably want to report the failure here in this case
-        }
+        } 
     }
 }
 
