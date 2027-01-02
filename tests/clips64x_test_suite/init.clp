@@ -27,5 +27,6 @@
 
 
 
-; from the test_suite directory do
-; maya --f2 ../runner.clp --exit
+; from this directory do
+; maya-app
+; to run the test suites

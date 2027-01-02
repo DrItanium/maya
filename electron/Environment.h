@@ -1026,6 +1026,10 @@ public:
     void addPathToIncludedFileSet(const Neutron::Path& p);
     bool fileAlreadyIncluded(const Neutron::Path& p);
     void clearIncludedFileSet() noexcept;
+    /**
+     * Calls the CLIPS "clear" function
+     */
+    bool clear() noexcept;
 public:
     /**
      * Parses the input string and tries to build a construct off of it; 

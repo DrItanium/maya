@@ -33,6 +33,7 @@
 extern "C" {
 #include "clips/clips.h"
 #include "clips/factfile.h"
+#include "clips/constrct.h"
 }
 
 namespace Electron
@@ -543,6 +544,12 @@ Environment::batchFile(const Neutron::Path& path, bool silent)
     } else {
         return ::Batch(_env, path.string().c_str());
     }
+}
+
+bool
+Environment::clear() noexcept 
+{
+    return ::Clear(_env);
 }
 
 } // end namespace Electron

@@ -90,8 +90,9 @@ doBatchStarInSeparateEnvironment(UDF_ARGS__)
         try {
             if (Neutron::Path path(arg0.lexemeValue->contents); Neutron::exists(path)) {
                 Electron::Environment childEnv;
-                childEnv.call("clear");
                 out->lexemeValue = theEnv.createBool(childEnv.batchFile(path, false));
+                // clear it before doing the destroy operation to make sure that we don't do anything like a double free, etc
+                childEnv.clear(); 
             } else {
                 out->lexemeValue = theEnv.falseSymbol();
             }
