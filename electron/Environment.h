@@ -90,6 +90,19 @@ constexpr auto FactAddress = FACT_ADDRESS_TYPE;
 constexpr auto InstanceAddress = INSTANCE_ADDRESS_TYPE;
 constexpr auto InstanceName = INSTANCE_NAME_TYPE;
 constexpr auto Void = VOID_TYPE;
+constexpr auto Bitmap = BITMAP_TYPE;
+constexpr auto FunctionCall = FCALL;
+constexpr auto GenericCall = GCALL;
+constexpr auto ProcedureCall = PCALL;
+constexpr auto GlobalVariable = GBL_VARIABLE;
+constexpr auto MultifieldGlobalVariable = MF_GBL_VARIABLE;
+constexpr auto SinglefieldVariable = SF_VARIABLE;
+constexpr auto MultifieldfieldVariable = MF_VARIABLE;
+constexpr auto BitmapArray = BITMAPARRAY;
+constexpr auto FactPatternNetworkCompare1 = FACT_PN_CMP1;
+constexpr auto FactJoinNetworkCompare1 = FACT_JN_CMP1;
+constexpr auto FactJoinNetworkCompare2 = FACT_JN_CMP2;
+constexpr auto FactSlotLength = FACT_SLOT_LENGTH;
 } // end namespace Types
 
 #define DefSingleTypeCheck(operation, compare) \
